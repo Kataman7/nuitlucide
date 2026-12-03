@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planche de style · Nuit Lucide</title>
+  <meta name="description" content="La direction artistique de Nuit Lucide, le musée qui se réveille : palette de nuit, lumière de la lampe, cartels, typographie et mouvement.">
+  <meta name="theme-color" content="#0b0f18">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="preload" as="image" href="/assets/hall-nuit.webp" imagesrcset="/assets/hall-nuit-800.webp 800w, /assets/hall-nuit.webp 1600w" imagesizes="100vw">
+</head>
+<body class="planche">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="planche-entete">
+    <a class="marque" href="/">Nuit Lucide</a>
+    <p class="planche-version">Planche de style, version du 3 décembre 2026</p>
+  </header>
+
+  <main id="contenu">
+    <section id="hall" class="eclairage planche-hall" aria-labelledby="titre-hall">
+      <img class="eclairage-nuit" src="/assets/hall-nuit.webp" srcset="/assets/hall-nuit-800.webp 800w, /assets/hall-nuit.webp 1600w" sizes="100vw" width="1600" height="900" fetchpriority="high" decoding="async" alt="Le grand hall du musée, la nuit : un sol de pierre usé, trois arches ouvertes sur des galeries noires, une grande horloge sans chiffres. Une lampe éclaire une seule vitrine.">
+      <img class="eclairage-jour" src="/assets/hall-nuit.webp" srcset="/assets/hall-nuit-800.webp 800w, /assets/hall-nuit.webp 1600w" sizes="100vw" width="1600" height="900" decoding="async" alt="" aria-hidden="true">
+      <div class="planche-hall-texte">
+        <h1 id="titre-hall">Nuit Lucide</h1>
+        <p class="chapeau">La nuit, les souvenirs du futur dorment dans le noir. Ta lampe les réveille.</p>
+        <p class="planche-consigne">Passe la lampe sur le hall. Au clavier ou pour tout voir d’un coup&nbsp;:</p>
+        <button id="tout-eclairer" class="bouton-second" type="button">Tout éclairer</button>
+      </div>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-intention">
+      <h2 id="titre-intention">Un musée fermé, photographié à la lampe</h2>
+      <p class="chapeau">Tout ce qui n’est pas éclairé dort dans un noir bleuté. Ce que la lampe touche retrouve sa couleur, sa netteté et sa voix. La lumière est la seule couleur d’accent&#8239;: elle veut toujours dire «&nbsp;réveillé&nbsp;».</p>
+      <p>Références&nbsp;: les toiles à la veilleuse de Georges de La Tour, l’heure bleue de Gregory Crewdson, les dioramas de musée photographiés par Hiroshi Sugimoto, et les cartels des vrais musées.</p>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-palette">
+      <h2 id="titre-palette">La palette</h2>
+      <p>Un fond, une encre, une lumière. Contrastes calculés selon les WCAG&#8239;; le texte endormi ne descend jamais sous 6,59&nbsp;pour&nbsp;1.</p>
+      <ul class="nuancier">
+        <li class="n-nuit-900"><strong>Nuit profonde</strong><span>#06080D</span><span>Le noir des coins</span></li>
+        <li class="n-nuit-800"><strong>Nuit</strong><span>#0B0F18</span><span>Fond, brouillard de la 3D</span></li>
+        <li class="n-nuit-700"><strong>Plâtre dans l’ombre</strong><span>#121826</span><span>Cartels, socles</span></li>
+        <li class="n-nuit-600"><strong>Filet</strong><span>#1C2435</span><span>Séparations</span></li>
+        <li class="n-brume"><strong>Brume</strong><span>#8D98AC</span><span>Texte endormi, 6,59&nbsp;:&nbsp;1</span></li>
+        <li class="n-lune"><strong>Lune</strong><span>#D9DFE8</span><span>Encre, 14,30&nbsp;:&nbsp;1</span></li>
+        <li class="n-lampe"><strong>Lampe</strong><span>#FFD49A</span><span>L’accent unique, 13,81&nbsp;:&nbsp;1</span></li>
+        <li class="n-filament"><strong>Filament</strong><span>#F2A65A</span><span>Bord du faisceau, légendaire</span></li>
+        <li class="n-luciole"><strong>Luciole</strong><span>#D3F06A</span><span>Réservée aux 20 lucioles</span></li>
+      </ul>
+      <div class="tache" aria-hidden="true"></div>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-typo">
+      <h2 id="titre-typo">La typographie se réveille</h2>
+      <p>Commissioner pour les titres&nbsp;: endormie, elle est fine et nue&#8239;; réveillée, ses fûts s’évasent comme les lettres gravées d’une plaque de musée. Atkinson Hyperlegible Next pour le texte, dessinée pour les lecteurs malvoyants.</p>
+      <p id="specimen" class="specimen" aria-hidden="true">Souvenir</p>
+      <label class="reglage" for="reveil">Réveil de la police
+        <input id="reveil" type="range" min="0" max="100" value="100">
+      </label>
+      <p id="reveil-valeur" class="planche-note" aria-live="polite"></p>
+
+      <dl class="echelle">
+        <div><dt>Géant, 820</dt><dd class="e-geant">2046</dd></div>
+        <div><dt>Titre 1</dt><dd class="e-titre-1">Nuit Lucide</dd></div>
+        <div><dt>Titre 2, salle</dt><dd class="e-titre-2">Climat et énergie</dd></div>
+        <div><dt>Titre 3, œuvre</dt><dd class="e-titre-3">La première image d’un trou noir</dd></div>
+        <div><dt>Chapeau, réveil</dt><dd class="e-chapeau">Huit radiotélescopes ont fait semblant d’être un seul œil grand comme la Terre.</dd></div>
+        <div><dt>Texte</dt><dd class="e-texte">Le texte courant s’arrête à 62 signes par ligne. Il garde les espaces insécables, les guillemets français et les chiffres sans ambiguïté&nbsp;: 0 O, 1 l I, 16&nbsp;h&nbsp;39.</dd></div>
+        <div><dt>Mention</dt><dd class="e-mention">NL-2019-014. Source&nbsp;: ESO, communiqué eso1907, consulté le 3 décembre 2026.</dd></div>
+      </dl>
+    </section>
+
+    <section id="salle-cartels" class="planche-bloc zone-lampe" aria-labelledby="titre-cartel">
+      <h2 id="titre-cartel">Le cartel</h2>
+      <p>Approche la lampe ou donne le focus à un cartel&nbsp;: il s’éclaire, puis se réveille s’il reste dans la lumière une seconde et demie. Laissé dans le noir avant, il se rendort.</p>
+
+      <p class="compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle">/ 40 souvenirs réveillés</span></p>
+
+      <div class="planche-cartels">
+        <article class="cartel" data-reveil="trou-noir-2019" tabindex="0" aria-labelledby="c1-titre">
+          <h3 id="c1-titre" class="cartel-titre">La première image d’un trou noir</h3>
+          <p class="cartel-qui">Collaboration Event Horizon Telescope, plus de 200 chercheurs</p>
+          <p class="cartel-date">10 avril 2019, huit radiotélescopes d’Hawaï au pôle Sud</p>
+          <p class="cartel-reveil">Huit radiotélescopes ont fait semblant d’être un seul œil grand comme la Terre.</p>
+          <p class="cartel-texte">Au cœur de la galaxie M87, à 55 millions d’années-lumière, un trou noir de 6,5 milliards de masses solaires. On ne voit pas le trou lui-même, mais son ombre&nbsp;: un anneau de matière brûlante qui tourne autour du vide. Pour obtenir cette image floue et orange, il a fallu synchroniser des antennes du Chili au pôle Sud, et transporter les données par avion, sur disques durs, parce qu’internet était trop lent.</p>
+          <p class="cartel-mentions">NL-2019-014. Source&nbsp;: <a href="https://www.eso.org/public/news/eso1907/">ESO, communiqué eso1907</a>, consulté le 3 décembre 2026.</p>
+        </article>
+
+        <article class="cartel cartel-futur" data-reveil="tuile-mer-2034" tabindex="0" aria-labelledby="c2-titre">
+          <figure class="oeuvre-visuel">
+            <img src="/assets/futur-tuile-dessalement-800.webp" srcset="/assets/futur-tuile-dessalement-800.webp 800w, /assets/futur-tuile-dessalement.webp 1448w" sizes="(min-width: 60rem) 38rem, 100vw" width="800" height="600" loading="lazy" decoding="async" alt="Sur un socle de chêne, une tuile de céramique vert céladon percée de milliers de petits canaux, avec quelques cristaux de sel, à côté d’une carafe d’eau claire.">
+          </figure>
+          <h3 id="c2-titre" class="cartel-titre">La tuile qui boit la mer</h3>
+          <p class="cartel-qui">Un atelier de céramistes et d’hydrologues, Dakar et Marseille</p>
+          <p class="cartel-date">Souvenir du futur, vers 2034</p>
+          <p class="cartel-reveil">Posée au soleil, elle rend un verre d’eau douce par heure, et un peu de sel pour la soupe.</p>
+          <p class="cartel-texte">Une tuile de terre cuite, pas une usine. Ses canaux plus fins qu’un cheveu laissent l’eau de mer s’évaporer au soleil et retiennent le sel. La vapeur se condense sous une vitre et coule dans une carafe. Ni pompe, ni électricité, ni pièce qui casse&nbsp;: un toit couvert de ces tuiles abreuve une famille. Le prototype exposé a passé trois étés sur un toit de Rufisque.</p>
+          <p class="cartel-mentions">NL-2034-201. Souvenir du futur, rien ne prouve encore qu’il aura lieu. Visuel&nbsp;: image générée, direction artistique de Nuit Lucide.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-boutons">
+      <h2 id="titre-boutons">Boutons, champs, focus</h2>
+      <p>Des plaques, sans arrondi ni ombre. Une seule action principale par écran. Au clavier, le focus est la lampe&nbsp;: un trait chaud et sa lueur.</p>
+      <div class="planche-rangee">
+        <a class="bouton" href="/">Entrer dans le musée</a>
+        <a class="bouton-second" href="/">Visite sans 3D</a>
+        <button class="bouton" type="button" disabled>Tirer, il manque 2 jetons</button>
+        <a href="/credits">Les crédits</a>
+      </div>
+      <form class="planche-champ" role="search" action="/visite">
+        <label for="q">Chercher un souvenir</label>
+        <input id="q" name="q" type="search" placeholder="trou noir, vaccin, 2038…" autocomplete="off">
+      </form>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-compteurs">
+      <h2 id="titre-compteurs">Les compteurs</h2>
+      <p class="compteur"><span class="compteur-nombre nuits-nombre">7</span><span class="compteur-libelle">/ 20 Nuits retrouvées</span></p>
+      <ul class="nuits" aria-label="7 lucioles retrouvées sur 20">
+        <li data-trouvee></li><li data-trouvee></li><li></li><li data-trouvee></li><li></li>
+        <li></li><li data-trouvee></li><li></li><li></li><li></li>
+        <li data-trouvee></li><li></li><li></li><li data-trouvee></li><li></li>
+        <li></li><li></li><li data-trouvee></li><li></li><li></li>
+      </ul>
+      <p class="planche-note">La couleur luciole ne sert qu’ici. Ouvert de 16&nbsp;h&nbsp;39 à 8&nbsp;h&nbsp;01.</p>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-etats">
+      <h2 id="titre-etats">La voix du musée</h2>
+      <p>Un gardien de nuit érudit&nbsp;: phrases courtes, faits vérifiés, humour sec.</p>
+      <p class="etat etat-chargement"><strong>Chargement</strong> Le gardien cherche la bonne clé.</p>
+      <p class="etat etat-vide"><strong>Vide</strong> Rien sur ce socle. Même la poussière est partie.</p>
+      <p class="etat etat-erreur"><strong>Erreur</strong> Ce souvenir s’est effacé. Il reviendra à la prochaine visite.</p>
+      <p class="etat etat-succes"><strong>Succès</strong> Souvenir réveillé. Il ne se rendormira pas tout de suite.</p>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-mouvement">
+      <h2 id="titre-mouvement">Ce qui bouge, c’est la lumière</h2>
+      <p>Le réveil est rapide (900&nbsp;ms), l’oubli est lent (4&nbsp;s). L’interface répond en 160&nbsp;ms. Ni rebond, ni flash, ni fondu au défilement. Avec le mouvement réduit, tout arrive en un fondu de 150&nbsp;ms.</p>
+      <p id="annee" class="effacement" aria-label="2046">2046</p>
+      <button id="rejouer" class="bouton-second" type="button">Rejouer l’effacement</button>
+      <p class="planche-note">Les traits s’amincissent jusqu’à disparaître&nbsp;: c’est l’intro de l’accueil, «&nbsp;tes souvenirs du futur s’effacent&nbsp;».</p>
+    </section>
+
+    <section class="planche-bloc" aria-labelledby="titre-son">
+      <h2 id="titre-son">Le son, coupé par défaut</h2>
+      <p>Un souffle de ventilation et un tic-tac lointain, synthétisés sans fichier. Le réveil d’une œuvre sonne comme un verre frotté, jamais deux fois à la même hauteur. Le jackpot&nbsp;: trois notes de célesta, pas de sirène. Rien ne joue sans un geste, et chaque son a son équivalent écrit.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="/mentions-legales">Mentions légales</a> ·
+    <a href="/confidentialite">Confidentialité</a> ·
+    <a href="/credits">Crédits</a>
+  </footer>
+  <script type="module" src="/planche.js"></script>
+</body>
+</html>
