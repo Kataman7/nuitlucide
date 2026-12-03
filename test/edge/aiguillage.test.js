@@ -26,6 +26,16 @@ describe('aiguillage', () => {
     expect(route('https://nuitlucide.fr/?format=html', { entetes: { 'user-agent': 'curl/8' } })).toBe('statique');
   });
 
+  it('sert les fichiers depuis l’edge même avec « Accept: */* » (modules JavaScript des navigateurs, curl d’un fichier)', () => {
+    const module = { accept: '*/*', 'user-agent': 'Mozilla/5.0 Chrome/131' };
+    expect(route('https://nuitlucide.fr/musee/moteur/jeu.js', { entetes: module })).toBe('statique');
+    expect(route('https://nuitlucide.fr/musee/3d/medias.json', { entetes: module })).toBe('statique');
+    expect(route('https://nuitlucide.fr/styles.css', { entetes: { accept: '*/*', 'user-agent': 'curl/8' } })).toBe('statique');
+    expect(route('https://nuitlucide.fr/', { entetes: module })).toBe('origine');
+    expect(route('https://nuitlucide.fr/labo', { entetes: module })).toBe('origine');
+    expect(route('https://nuitlucide.fr/api/musee.json', { entetes: module })).toBe('origine');
+  });
+
   it('renvoie un navigateur venu en http vers https, mais sert curl en http', () => {
     const r = aiguiller({ methode: 'GET', url: new URL('http://nuitlucide.fr/musee/?a=1'), entetes: new Headers(NAVIGATEUR) });
     expect(r).toEqual({ type: 'redirection', vers: 'https://nuitlucide.fr/musee/?a=1' });
