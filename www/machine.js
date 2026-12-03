@@ -138,13 +138,13 @@ export function demarrer(doc = document, options = {}) {
   const bouton = $('tirer');
   const annonce = $('annonce-machine');
   let musee = { oeuvres: [], salles: [] };
+  let enCours = false;
 
   function afficherJetons() {
     $('jetons-nombre').textContent = String(caisse.jetons);
     $('jetons-pluriel').textContent = caisse.jetons > 1 ? 'jetons' : 'jeton';
     const pile = $('jetons-pile');
     pile.replaceChildren(...Array.from({ length: Math.min(caisse.jetons, 12) }, () => element(doc, 'span', 'jeton')));
-    bouton.disabled = false;
     bouton.textContent = caisse.jetons > 0 ? 'Tirer, 1 jeton' : 'Il te manque un jeton';
   }
 
@@ -233,7 +233,7 @@ export function demarrer(doc = document, options = {}) {
   }
 
   async function lancer() {
-    if (machine.dataset.etat === 'tourne' || !musee.oeuvres.length) return null;
+    if (enCours || !musee.oeuvres.length) return null;
     if (!caisse.depenser()) {
       annonce.textContent = 'Il te manque un jeton. Réveille un souvenir dans la visite : un jeton par souvenir.';
       $('sans-jeton').hidden = false;
@@ -241,7 +241,9 @@ export function demarrer(doc = document, options = {}) {
     }
     delete machine.dataset.jackpot;
     $('sans-jeton').hidden = true;
-    bouton.disabled = true;
+    // Pendant le tirage, un second clic est ignoré ; le bouton ne change pas d'aspect.
+    enCours = true;
+    machine.setAttribute('aria-busy', 'true');
     annonce.textContent = 'Rien ne va plus.';
     const oeuvre = tirer(musee.oeuvres, hasard(), { garantie: caisse.sansLegendaire >= GARANTIE - 1 });
     const legendaire = oeuvre.rarete === 'légendaire';
@@ -251,6 +253,8 @@ export function demarrer(doc = document, options = {}) {
     await faireTourner(valeurs);
     if (gagne) caisse.ajouter(gagne);
     machine.dataset.etat = 'arrete';
+    machine.removeAttribute('aria-busy');
+    enCours = false;
     if (legendaire) {
       machine.dataset.jackpot = '';
       son.jackpot();
