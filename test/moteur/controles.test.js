@@ -83,7 +83,7 @@ describe('touches', () => {
 
 describe('état et intention de marche', () => {
   it('part immobile, regard donné ou droit devant', () => {
-    expect(creerEtat()).toEqual({ actions: new Set(), yaw: 0, pitch: 0, vx: 0, vz: 0, joystick: { x: 0, y: 0 }, pas: 0 });
+    expect(creerEtat()).toEqual({ actions: new Set(), yaw: 0, pitch: 0, vx: 0, vz: 0, joystick: { x: 0, y: 0 }, pas: 0, courirTactile: false, elan: 0 });
     expect(creerEtat({ yaw: 1, pitch: -0.5 })).toMatchObject({ yaw: 1, pitch: -0.5 });
   });
 
@@ -132,7 +132,7 @@ describe('vitesse lissée', () => {
     expect(premier.dx).toBe(0);
     expect(premier.dz).toBeLessThan(0);
     expect(-etat.vz).toBeLessThan(MARCHE / 4);
-    for (let i = 0; i < 120; i++) avancer(etat, 1 / 60);
+    for (let i = 0; i < 240; i++) avancer(etat, 1 / 60);
     expect(etat.vz).toBeCloseTo(-MARCHE, 6);
     expect(etat.vx).toBe(0);
   });
@@ -141,7 +141,7 @@ describe('vitesse lissée', () => {
     const etat = creerEtat();
     etat.actions.add('avant');
     etat.actions.add('courir');
-    for (let i = 0; i < 120; i++) avancer(etat, 1 / 60);
+    for (let i = 0; i < 240; i++) avancer(etat, 1 / 60);
     expect(etat.vz).toBeCloseTo(-COURSE, 6);
   });
 
@@ -164,8 +164,8 @@ describe('vitesse lissée', () => {
     const vif = creerEtat();
     lent.actions.add('avant');
     vif.actions.add('avant');
-    avancer(lent, 0.1, { reactivite: 2 });
-    avancer(vif, 0.1, { reactivite: 30 });
+    avancer(lent, 0.1, { acceleration: 2 });
+    avancer(vif, 0.1, { acceleration: 30 });
     expect(-lent.vz).toBeLessThan(-vif.vz);
   });
 

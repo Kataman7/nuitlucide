@@ -3,7 +3,18 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { monterCartel, monterCompteur } from './cartel.js';
 import { aVue, deplacer } from './collisions.js';
-import { activerGyroscope, avancer, balancement, brancherClavier, brancherTactile, creerEtat, lireCamera, orienterCamera, tourner } from './controles.js';
+import {
+  activerGyroscope,
+  avancer,
+  balancement,
+  brancherClavier,
+  brancherTactile,
+  champDeVision,
+  creerEtat,
+  lireCamera,
+  orienterCamera,
+  tourner,
+} from './controles.js';
 import { construireMusee } from './hall.js';
 import { brancherJetons, chargerFiches, fusionnerFiches, oeuvreDeAncre, placeDevant } from './liens.js';
 import { creerMoteur } from './moteur.js';
@@ -27,6 +38,7 @@ export function lancerJeu({
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
+  const FOV_BASE = camera.fov;
   const { tactile } = moteur;
   const calme = Boolean(fenetre.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   scene.background = new THREE.Color(NUIT);
@@ -108,6 +120,18 @@ export function lancerJeu({
         bouton.style.transform = `translate(${dx}px, ${dy}px)`;
       },
     });
+    // bouton « Courir » : tenu, il fait courir (en plus du joystick poussé au bord)
+    const courir = doc.querySelector('#courir');
+    if (courir) {
+      courir.hidden = false;
+      const tenir = (v) => (e) => {
+        etat.courirTactile = v;
+        courir.setAttribute('aria-pressed', String(v));
+        e.preventDefault?.();
+      };
+      courir.addEventListener('pointerdown', tenir(true));
+      for (const fin of ['pointerup', 'pointercancel', 'pointerleave']) courir.addEventListener(fin, tenir(false));
+    }
     const gyro = doc.querySelector('#gyro');
     if (gyro && fenetre.DeviceOrientationEvent) {
       gyro.hidden = false;
@@ -155,6 +179,12 @@ export function lancerJeu({
     if (souris?.isLocked) lireCamera(camera, etat);
     if (manette.x || manette.y) tourner(etat, manette.x * 900 * dt, manette.y * 600 * dt);
     const { dx, dz } = avancer(etat, dt);
+    // champ de vision un peu plus large à la course (sauf mouvement réduit)
+    const fov = champDeVision(FOV_BASE, etat, calme);
+    if (Math.abs(camera.fov - fov) > 0.05) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     deplacer(pos, dx, dz, RAYON, monde.boites);
     camera.position.set(pos.x, HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);

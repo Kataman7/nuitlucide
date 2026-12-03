@@ -18,21 +18,27 @@ export const TOUCHES = {
 // repli par caractère si le code est inconnu (dispositions exotiques)
 const CARACTERES = { z: 'avant', w: 'avant', s: 'arriere', q: 'gauche', a: 'gauche', d: 'droite' };
 
-export const MARCHE = 1.9;
-export const COURSE = 3.4;
+// vitesses en m/s : une marche de visite, et la course (Maj, joystick poussé au bord, bouton « Courir ») deux fois plus vite
+export const MARCHE = 2.6;
+export const COURSE = 5.2;
 export const TANGAGE_MAX = 1.45;
+// joystick poussé au-delà de ce rayon : on court
+export const BORD_JOYSTICK = 0.92;
+// élargissement du champ de vision à pleine course (degrés)
+export const FOV_COURSE = 7;
 
 export function actionDe(evenement) {
   return TOUCHES[evenement.code] ?? CARACTERES[String(evenement.key ?? '').toLowerCase()] ?? null;
 }
 
 export function creerEtat({ yaw = 0, pitch = 0 } = {}) {
-  return { actions: new Set(), yaw, pitch, vx: 0, vz: 0, joystick: { x: 0, y: 0 }, pas: 0 };
+  return { actions: new Set(), yaw, pitch, vx: 0, vz: 0, joystick: { x: 0, y: 0 }, pas: 0, courirTactile: false, elan: 0 };
 }
 
 // intention de marche dans le repère du regard : x à droite, z en avant, longueur ≤ 1
 export function intention(etat) {
   const a = etat.actions;
+  const jl = Math.hypot(etat.joystick.x, etat.joystick.y);
   let x = (a.has('droite') ? 1 : 0) - (a.has('gauche') ? 1 : 0) + etat.joystick.x;
   let z = (a.has('avant') ? 1 : 0) - (a.has('arriere') ? 1 : 0) - etat.joystick.y;
   const l = Math.hypot(x, z);
@@ -40,11 +46,12 @@ export function intention(etat) {
     x /= l;
     z /= l;
   }
-  return { x, z, courir: a.has('courir') };
+  return { x, z, courir: a.has('courir') || Boolean(etat.courirTactile) || jl >= BORD_JOYSTICK };
 }
 
-// vitesse lissée (accélération douce, arrêt sans glissade) ; rend le déplacement de l'image dans le monde
-export function avancer(etat, dt, { reactivite = 11 } = {}) {
+// vitesse lissée : on accélère en douceur, on ralentit un peu plus vite, sans glissade ; rend le déplacement de l'image.
+// etat.elan (0 à 1) suit la course réelle : il sert à élargir le champ de vision.
+export function avancer(etat, dt, { acceleration = 6, freinage = 9 } = {}) {
   const { x, z, courir } = intention(etat);
   const v = courir ? COURSE : MARCHE;
   const s = Math.sin(etat.yaw);
@@ -52,15 +59,24 @@ export function avancer(etat, dt, { reactivite = 11 } = {}) {
   // avant = -z du monde quand yaw = 0
   const cibleX = (x * c - z * s) * v;
   const cibleZ = (-x * s - z * c) * v;
-  const k = 1 - Math.exp(-reactivite * dt);
+  const plusVite = cibleX * cibleX + cibleZ * cibleZ > etat.vx * etat.vx + etat.vz * etat.vz;
+  const k = 1 - Math.exp(-(plusVite ? acceleration : freinage) * dt);
   etat.vx += (cibleX - etat.vx) * k;
   etat.vz += (cibleZ - etat.vz) * k;
   if (Math.abs(etat.vx) < 1e-4) etat.vx = 0;
   if (Math.abs(etat.vz) < 1e-4) etat.vz = 0;
+  const vitesse = Math.hypot(etat.vx, etat.vz);
+  const cibleElan = Math.min(1, Math.max(0, (vitesse - MARCHE) / (COURSE - MARCHE)));
+  etat.elan += (cibleElan - etat.elan) * (1 - Math.exp(-4 * dt));
   const dx = etat.vx * dt;
   const dz = etat.vz * dt;
   etat.pas += Math.hypot(dx, dz);
   return { dx, dz };
+}
+
+// champ de vision : un léger élargissement à la course, jamais avec prefers-reduced-motion
+export function champDeVision(base, etat, calme = false) {
+  return calme ? base : base + FOV_COURSE * etat.elan;
 }
 
 export function tourner(etat, dx, dy, sensibilite = 0.0022) {
