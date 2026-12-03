@@ -86,6 +86,15 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 }
 .courir[aria-pressed='true'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
 /* borne visée : l'invitation à l'ouvrir, sous le viseur */
+/* le son : le choix à l'entrée, un bouton pour couper toujours visible, les sous-titres en bas de l'écran */
+.entree-choix { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
+.son { position: fixed; right: var(--e-3); top: var(--e-3); z-index: 3; }
+.sous-titre {
+  position: fixed; left: 50%; bottom: var(--e-6); translate: -50% 0; z-index: 3; margin: 0;
+  max-width: min(46rem, calc(100vw - 2 * var(--e-3))); padding: var(--e-2) var(--e-3);
+  background: var(--nuit-voile); color: var(--lune); border-radius: var(--rayon); text-align: center;
+}
+.sous-titre[hidden] { display: none; }
 /* le final de 16 h 39 : la plaque des fondateurs, puis le retour en 2026 */
 .fin-1639 {
   position: fixed; left: 50%; top: 50%; translate: -50% -50%; z-index: 6;

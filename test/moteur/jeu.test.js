@@ -65,6 +65,8 @@ function preparerPage() {
     <p><strong id="compteur-nombre"></strong> <span id="compteur"></span></p>
     <div id="joystick"><span></span></div>
     <button id="borne" hidden></button>
+    <button id="son" aria-pressed="false"></button>
+    <p id="sous-titre" hidden></p>
     <button id="gyro" hidden aria-pressed="false"></button>`;
   const canvas = document.querySelector('#scene');
   canvas.requestPointerLock = vi.fn();
@@ -561,6 +563,88 @@ describe('lancerJeu : le guide propose', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(fenetre.fetch).toHaveBeenCalledWith('/api/visites/AB2CDE');
     expect(jeu.guidage.proposition).toMatchObject({ id: 'tuile-mer-2034', source: 'visite' });
+  });
+});
+
+describe('lancerJeu : le son', () => {
+  const attendre = () => new Promise((r) => setTimeout(r, 0));
+  const VOIX = {
+    version: 1,
+    sons: [
+      { id: 'accueil', declencheur: { type: 'evenement', cle: 'entree-avec-son' }, texte: 'Approche.', url: '/a/accueil.mp3', duree: 1, volume: 1 },
+      { id: 'amb-hall', declencheur: { type: 'ambiance', cle: 'hall' }, texte: null, url: '/a/amb.mp3', duree: 42, volume: 0.25, boucle: true },
+      { id: 'lampe', declencheur: { type: 'effet', cle: 'lampe-eteindre' }, texte: null, url: '/a/lampe.mp3', duree: 0.5, volume: 0.5 },
+    ],
+  };
+  function fauxAudio() {
+    const param = () => ({ value: 1, setTargetAtTime(v) {
+      this.value = v;
+    } });
+    const joues = [];
+    return {
+      joues,
+      currentTime: 0,
+      destination: {},
+      listener: {},
+      createGain: () => ({ connect() {}, gain: param() }),
+      createPanner: () => ({ connect() {}, positionX: param(), positionY: param(), positionZ: param() }),
+      createBufferSource: () => {
+        const s = { connect() {}, start: vi.fn(), stop() {}, loop: false };
+        joues.push(s);
+        return s;
+      },
+      decodeAudioData: async () => ({}),
+    };
+  }
+  const fenetreSon = () => {
+    const f = fausseFenetre();
+    f.fetch = vi.fn(async (url) => ({ ok: true, json: async () => (String(url) === '/api/voix' ? VOIX : { total: 1 }), arrayBuffer: async () => new ArrayBuffer(4) }));
+    return f;
+  };
+
+  it('avec le son : accueil sous-titré, ambiance du hall, bruit de la lampe ; le bouton coupe', async () => {
+    const fenetre = fenetreSon();
+    const audio = fauxAudio();
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), audio });
+    await attendre();
+    let now = 1000;
+    for (let i = 0; i < 4; i++) ici.renderer.boucle((now += 16));
+    await attendre();
+    const sousTitre = document.querySelector('#sous-titre');
+    expect(sousTitre.textContent).toBe('Approche.');
+    const bouton = document.querySelector('#son');
+    expect(bouton.textContent).toBe('Couper le son');
+    clavier(fenetre, 'keydown', 'KeyF');
+    await attendre();
+    expect(audio.joues.length).toBeGreaterThanOrEqual(2);
+    bouton.click();
+    expect(bouton.textContent).toBe('Activer le son');
+    expect(jeu.modules.sons.actif).toBe(false);
+    manette(fenetre, { type: 'bouton', id: 'son', appui: true });
+    expect(bouton.textContent).toBe('Couper le son');
+    // marcher fait passer le temps du son sans rien casser
+    clavier(fenetre, 'keydown', 'KeyW');
+    for (let i = 0; i < 90; i++) ici.renderer.boucle((now += 16));
+    clavier(fenetre, 'keyup', 'KeyW');
+  });
+
+  it('sans le son : rien ne joue, puis le bouton l’active (ce clic est le geste)', async () => {
+    const fenetre = fenetreSon();
+    const audio = fauxAudio();
+    fenetre.AudioContext = function () {
+      return audio;
+    };
+    const { jeu } = lancer({ fenetre });
+    await attendre();
+    const bouton = document.querySelector('#son');
+    expect(bouton.textContent).toBe('Activer le son');
+    expect(jeu.modules.sons.actif).toBe(false);
+    bouton.click();
+    await attendre();
+    await attendre();
+    expect(bouton.textContent).toBe('Couper le son');
   });
 });
 
