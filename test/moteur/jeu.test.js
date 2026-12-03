@@ -164,7 +164,7 @@ describe('lancerJeu : boucle', () => {
     const { jeu, fenetre, images } = lancer();
     const ocean = OEUVRES.find((o) => o.id === 'tuile-mer-2034');
     const recus = [];
-    fenetre.addEventListener('souvenir-reveille', (e) => recus.push(e.detail));
+    document.addEventListener('souvenir-reveille', (e) => recus.push(e.detail));
     // le départ fait face à la première œuvre
     images(60 * 4);
     expect(recus.map((d) => d.id)).toEqual([ocean.id]);
