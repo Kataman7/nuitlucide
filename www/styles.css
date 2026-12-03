@@ -879,6 +879,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .n-lampe { background: var(--lampe); color: var(--encre); }
 .n-filament { background: var(--filament); color: var(--encre); }
 .n-luciole { background: var(--luciole); color: var(--encre); }
+.n-tapis { background: var(--tapis); color: var(--lune); }
 .tache {
   height: clamp(10rem, 24vw, 18rem);
   margin-top: var(--gouttiere);
