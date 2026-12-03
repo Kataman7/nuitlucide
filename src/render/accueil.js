@@ -44,6 +44,15 @@ export function pageAccueil(musee, { site }) {
   const intro = reelles
     ? `Il fait nuit : ${reelles} réussites de l’Humanité et ${futurs} souvenirs du futur dorment dans le noir, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nUne étoile (*) marque un souvenir du futur : il est imaginé.`
     : `Il fait nuit, en 2046 : ${futurs} souvenirs de ce que l’Humanité a réussi depuis 2026 dorment dans le noir, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nCes souvenirs sont imaginés${racines}.`;
+  // Une salle puis un cartel, pris dans les collections : les deux commandes à essayer ensuite.
+  const detail = salles.find((s) => s.oeuvres.length);
+  const essais = detail
+    ? [{
+        titre: 'Entrer dans une salle',
+        texte: 'Chaque salle se lit avec la commande de ses cartels, et chaque cartel avec sa source.',
+        brut: ['', `  curl -sL ${adresse}/salle/${detail.id}`, `  curl -sL ${adresse}/oeuvre/${detail.oeuvres[0].id}`],
+      }]
+    : [];
   return renderPage({
     titre: 'Nuit Lucide',
     sousTitre: 'Le musée qui se réveille. Ouvert de 16h39 à 8h01.',
@@ -51,6 +60,7 @@ export function pageAccueil(musee, { site }) {
       { texte: intro },
       ...salles.filter((s) => s.oeuvres.length).map((s) => ({ titre: s.nom, brut: s.oeuvres.flatMap(lignes) })),
       { titre: 'Les autres salles', liste: salles.filter((s) => !s.oeuvres.length && s.type !== 'accueil').map((s) => `${s.nom} : ${s.description}`) },
+      ...essais,
       {
         titre: 'Brancher ton assistant sur le musée (serveur MCP)',
         texte: 'Il cherche une œuvre, décrit une salle, raconte, prépare une visite, et peut réveiller un souvenir pour tous les visiteurs.',
