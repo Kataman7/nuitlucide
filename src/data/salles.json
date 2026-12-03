@@ -76,15 +76,6 @@
           ],
           "orientation": 180,
           "support": "socle"
-        },
-        {
-          "id": "atelier-vaccins-2031",
-          "position": [
-            1.8,
-            4.1
-          ],
-          "orientation": 180,
-          "support": "socle"
         }
       ]
     }
@@ -137,15 +128,6 @@
           "id": "pave-orage-2030",
           "position": [
             2.8,
-            -4.1
-          ],
-          "orientation": 0,
-          "support": "socle"
-        },
-        {
-          "id": "courbe-redescend-2033",
-          "position": [
-            -1.8,
             -4.1
           ],
           "orientation": 0,

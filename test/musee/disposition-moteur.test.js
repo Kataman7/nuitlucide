@@ -37,10 +37,11 @@ describe('le contenu des salles dans le plan du moteur', () => {
     }
   });
 
-  it('expose toutes les œuvres des salles thématiques, aux places données', () => {
+  it('expose toutes les œuvres des salles thématiques, aux places données ; les phares restent au hall', () => {
     const exposees = plan.exposition.flatMap((e) => e.oeuvres.map((o) => o.id));
-    const disposees = musee.salles.flatMap((s) => s.disposition?.oeuvres?.map((o) => o.id) ?? []);
-    expect(disposees.length).toBeGreaterThanOrEqual(37);
+    const disposees = musee.salles.flatMap((s) => s.disposition?.oeuvres?.map((o) => o.id) ?? []).filter((id) => !plan.phares.includes(id));
+    expect(plan.phares).toHaveLength(3);
+    expect(disposees.length + plan.phares.length).toBe(musee.oeuvres.length);
     for (const id of disposees) expect(exposees).toContain(id);
   });
 });
