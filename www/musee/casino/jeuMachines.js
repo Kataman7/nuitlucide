@@ -2,9 +2,10 @@
 // rouleaux tournent sur la machine 3D et s'arrêtent sur une vraie œuvre du musée. Le tirage, les
 // raretés, la garantie et l'album sont ceux de la machine à souvenirs (www/machine.js) : même
 // caisse, même album. Le guide (une IA qui consulte le musée) commente l'œuvre tirée.
-import { commentaireDeRepli, GAINS, GARANTIE, NOMS_RARETE, questionGuide, reglerTirage, sansAdresses, tirer } from '../../machine.js';
+import { GAINS, GARANTIE, NOMS_RARETE, reglerTirage, tirer } from '../../machine.js';
 import { angleA, angleCible, dureeRouleau, faceDe, valeursPour } from './rouleaux.js';
 import { pluriel } from './interface.js';
+import { commentaireGuide } from './souvenir.js';
 
 export const DUREE_LEVIER = 0.5;
 export const DUREE_JACKPOT = 4;
@@ -40,18 +41,7 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
   };
 
   async function commenter(oeuvre, n) {
-    const reveillees = caisse.reveilles.map((id) => musee.oeuvres.find((o) => o.id === id)).filter(Boolean);
-    let texte;
-    let source;
-    try {
-      const r = await demanderGuide(questionGuide(oeuvre, reveillees));
-      if (!r?.reponse) throw new Error('vide');
-      texte = sansAdresses(r.reponse);
-      source = 'Commentaire du guide, une IA qui consulte le musée à chaque tirage.';
-    } catch {
-      texte = commentaireDeRepli(oeuvre, musee.oeuvres);
-      source = 'Le guide dort : commentaire écrit à l’avance par l’équipe du musée.';
-    }
+    const { texte, source } = await commentaireGuide({ oeuvre, musee, caisse, demanderGuide });
     if (n === numero) ui.commentaire(texte, source);
     return texte;
   }

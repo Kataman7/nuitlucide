@@ -82,6 +82,9 @@ export function creerModuleCasino({
       voix,
       sons,
       ui,
+      musee,
+      hasard,
+      demanderGuide,
       creerSolo: (place) => creerTableSolo({ place }),
       creerReseau: reseau && WS ? () => creerTableReseau({ table: 1, WS }) : null,
       // le serveur donne une autre place que celle choisie : le visiteur y est déplacé
