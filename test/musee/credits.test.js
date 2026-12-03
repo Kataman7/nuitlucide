@@ -9,19 +9,25 @@ import { natureVisuel, renderCredits } from '../../src/musee/credits.js';
 const musee = chargerMusee();
 
 describe('crédits', () => {
-  it('créditent chaque visuel et citent chaque source d’œuvre réelle', () => {
+  it('créditent chaque visuel, celui de l’œuvre et celui de sa racine, et citent chaque source', () => {
     const html = renderCredits(musee);
-    for (const o of musee.oeuvres.filter((x) => x.visuel)) expect(html).toContain(`href="/visite#oeuvre-${o.id}"`);
-    for (const o of musee.oeuvres.filter((x) => x.type === 'reelle')) expect(html).toContain(o.source.replaceAll('&', '&amp;'));
+    for (const o of musee.oeuvres.filter((x) => x.visuel || x.racine?.visuel)) expect(html).toContain(`href="/visite#oeuvre-${o.id}"`);
+    for (const { racine } of musee.oeuvres.filter((x) => x.racine)) {
+      expect(html).toContain(racine.source.replaceAll('&', '&amp;'));
+      if (racine.creditUrl) expect(html).toContain(racine.creditUrl.replaceAll('&', '&amp;'));
+    }
     expect(html).toContain('Commissioner');
     expect(html).toContain('Atkinson Hyperlegible Next');
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
   it('lie le crédit à la page de la licence quand on la connaît', () => {
-    const html = renderCredits({ oeuvres: [{ id: 'a', titre: 'A', type: 'reelle', annee: 2010, visuel: '/x', credit: 'Auteur, CC BY 4.0', creditUrl: 'https://exemple.org/a', source: 'https://s', sourceNom: 'S', sourceDate: '2026-12-03' }] });
+    const racine = { titre: 'R', annee: 2010, visuel: '/x', credit: 'Auteur, CC BY 4.0', creditUrl: 'https://exemple.org/a', source: 'https://s', sourceNom: 'S', sourceDate: '2026-12-03' };
+    const html = renderCredits({ oeuvres: [{ id: 'a', titre: 'A', type: 'futur', annee: 2031, visuel: '/y', credit: 'Image générée, direction artistique de Nuit Lucide', racine }] });
     expect(html).toContain('<a href="https://exemple.org/a">Auteur, CC BY 4.0</a>');
     expect(html).toContain('Photographie recadrée');
+    expect(html).toContain('R, racine de <a href="/visite#oeuvre-a">A</a>');
+    expect(html).toContain('l’objet n’existe pas encore');
   });
 
   it('distingue les photographies des objets évocateurs générés', () => {

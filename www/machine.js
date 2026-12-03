@@ -11,7 +11,7 @@ export const GAINS = { commune: 0, rare: 1, 'légendaire': 3 };
 export const DOUBLON = 1;
 // Garantie : au plus tard au 12e tirage, la machine sort une légendaire.
 export const GARANTIE = 12;
-export const EPOQUES = [[2006, 2010], [2011, 2015], [2016, 2020], [2021, 2026], [2027, 2036], [2037, 2046]];
+export const EPOQUES = [[2026, 2030], [2031, 2035], [2036, 2040], [2041, 2046]];
 export const NOMS_RARETE = { commune: 'Commune', rare: 'Rare', 'légendaire': 'Légendaire' };
 
 // Hasard du navigateur, sans Math.random : un nombre dans [0, 1[.
@@ -79,13 +79,20 @@ export function reglerTirage(oeuvre, album = []) {
   return { legendaire, nouveau, gagne: gain(oeuvre, nouveau) };
 }
 
+// L'image à montrer : celle de l'œuvre, ou à défaut la photo de sa racine réelle.
+export const imageDe = (o) => (o?.visuel ? o : (o?.racine?.visuel ? o.racine : null));
+
+// « Ses racines : Les vaccins à ARN messager, 2020. » ; rien si l'œuvre est inventée de toutes pièces.
+export const texteRacine = (o) => (o?.racine ? `Ses racines : ${o.racine.titre}, ${o.racine.annee}.` : '');
+
 export function questionGuide(oeuvre, reveillees = []) {
   const deja = reveillees.slice(-4).map((o) => `« ${o.titre} »`).join(', ');
   // Au premier tirage, rien n'est encore réveillé : on ne demande pas de lien avec ce qui a été vu.
   const demande = deja
     ? `J'ai déjà réveillé ${deja}. En deux ou trois phrases : pourquoi ce souvenir compte, quel lien avec ce que j’ai déjà vu, et quelle œuvre du musée aller voir ensuite ?`
     : 'C’est mon premier tirage. En deux ou trois phrases : pourquoi ce souvenir compte, et quelle œuvre du musée aller voir ensuite ?';
-  const q = `Machine à souvenirs : je viens de tirer « ${oeuvre.titre} » (${oeuvre.annee}). ${demande} `
+  const racine = oeuvre.racine ? ` Il est né de « ${oeuvre.racine.titre} » (${oeuvre.racine.annee}).` : '';
+  const q = `Machine à souvenirs : je viens de tirer « ${oeuvre.titre} » (${oeuvre.annee}).${racine} ${demande} `
     + 'Sans adresse web : la source est déjà sur l’œuvre. Ne parle pas de sa rareté : la machine l’affiche déjà.';
   return q.slice(0, 500);
 }
@@ -234,12 +241,14 @@ export function demarrer(doc = document, options = {}) {
     $('resultat-rarete').textContent = oeuvre.rarete === 'légendaire' ? 'Jackpot, légendaire' : NOMS_RARETE[oeuvre.rarete];
     $('resultat-titre').textContent = oeuvre.titre;
     const visuel = $('resultat-visuel');
-    visuel.hidden = !oeuvre.visuel;
-    if (oeuvre.visuel) {
+    const image = imageDe(oeuvre);
+    visuel.hidden = !image;
+    if (image) {
       const img = visuel.querySelector('img');
-      img.src = `${oeuvre.visuel}-800.webp`;
-      img.alt = oeuvre.alt ?? '';
+      img.src = `${image.visuel}-800.webp`;
+      img.alt = image.alt ?? '';
     }
+    $('resultat-racine').textContent = texteRacine(oeuvre);
     $('resultat-qui').textContent = oeuvre.qui;
     $('resultat-reveil').textContent = oeuvre.resume;
     const gains = [nouveau ? 'Nouveau dans ton album.' : 'Déjà dans ton album : la machine te rend un jeton.'];

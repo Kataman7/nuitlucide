@@ -27,10 +27,10 @@ describe('visite sans 3D : le script', () => {
     const { brancherVisite } = await charger();
     const envoyer = vi.fn();
     const visite = brancherVisite(document, { envoyer, chargerGuide: () => Promise.reject(new Error('non')) });
-    const cartel = document.querySelector('[data-reveil="trou-noir-2019"]');
-    cartel.dispatchEvent(new CustomEvent('souvenir-reveille', { bubbles: true, detail: { id: 'trou-noir-2019' } }));
+    const cartel = document.querySelector('[data-reveil="film-trou-noir-2036"]');
+    cartel.dispatchEvent(new CustomEvent('souvenir-reveille', { bubbles: true, detail: { id: 'film-trou-noir-2036' } }));
     expect(document.getElementById('compteur-nombre').textContent).toBe('1');
-    expect(envoyer).toHaveBeenCalledWith('trou-noir-2019');
+    expect(envoyer).toHaveBeenCalledWith('film-trou-noir-2036');
     expect(visite.reveilles).toBe(1);
     cartel.dispatchEvent(new CustomEvent('souvenir-reveille', { bubbles: true }));
     expect(envoyer).toHaveBeenCalledTimes(1);
