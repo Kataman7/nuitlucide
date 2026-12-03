@@ -12,6 +12,7 @@ export function monterCalque(doc, { fenetre = doc.defaultView, surEmote = () => 
   racine.className = 'multi';
   racine.innerHTML = `<div class="multi-noms" aria-hidden="true"></div>
     <p class="multi-presence" role="status" aria-live="polite"></p>
+    <p class="multi-lecteur" aria-live="polite"></p>
     <p class="multi-annonce" role="status" aria-live="assertive"></p>
     <div class="multi-emotes" role="group" aria-label="Faire signe aux autres visiteurs" hidden>
       ${EMOTES.map((e, k) => `<button type="button" class="multi-emote" data-emote="${e}" aria-keyshortcuts="${k + 1}">${TEXTES_EMOTES[e]}</button>`).join('')}
@@ -19,6 +20,7 @@ export function monterCalque(doc, { fenetre = doc.defaultView, surEmote = () => 
   doc.body.append(racine);
   const noms = racine.querySelector('.multi-noms');
   const presence = racine.querySelector('.multi-presence');
+  const lecteur = racine.querySelector('.multi-lecteur');
   const annonce = racine.querySelector('.multi-annonce');
   const barre = racine.querySelector('.multi-emotes');
   const etiquettes = new Map(); // i → élément
@@ -50,6 +52,10 @@ export function monterCalque(doc, { fenetre = doc.defaultView, surEmote = () => 
   return {
     racine,
     /** Nombre de visiteurs dans l'instance (soi compris). */
+    /** Arrivées et départs, dits aux lecteurs d'écran seulement (rien ne s'affiche). */
+    dire(texte) {
+      lecteur.textContent = texte;
+    },
     presence(n, moi) {
       barre.hidden = n < 2;
       presence.textContent = n < 2 ? '' : `${n} lucioles dans le musée. Tu es ${moi}.`;

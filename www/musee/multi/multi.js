@@ -110,8 +110,14 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
       Object.assign(moi, { i: m.i, nom: m.nom, hz: Math.min(m.hz ?? 10, moi.hz), precedent: null, vise: null });
       autres.clear();
       for (const a of m.autres ?? []) ajouter(a.i, a.nom, a.v ? lirePosition(a.v) : null, t);
-    } else if (m.t === 'arrive') ajouter(m.i, m.nom, null, t);
-    else if (m.t === 'part') autres.delete(m.i);
+    } else if (m.t === 'arrive') {
+      ajouter(m.i, m.nom, null, t);
+      calque.dire(`${m.nom} entre dans le musée.`);
+    } else if (m.t === 'part') {
+      const nom = autres.get(m.i)?.nom;
+      autres.delete(m.i);
+      if (nom) calque.dire(`${nom} quitte le musée.`);
+    }
     else if (m.t === 'n') {
       moi.n = m.n;
       calque.presence(m.n, moi.nom);
