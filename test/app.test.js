@@ -100,6 +100,20 @@ describe('bibliothèques servies depuis node_modules', () => {
   });
 });
 
+describe('labo de vérification', () => {
+  it('répond sur /api/labo depuis l’app, en JSON et en texte pour curl', async () => {
+    const { app } = make();
+    const api = await request(app).get('/api/labo');
+    expect(api.status).toBe(200);
+    expect(api.body.resultat).toBeTruthy();
+    expect(Array.isArray(api.body.cas)).toBe(true);
+    expect((await request(app).get('/api/labo/decisions')).status).toBe(200);
+    const texte = await request(app).get('/labo').set(CURL);
+    expect(texte.status).toBe(200);
+    expect(texte.type).toMatch(/text\/plain/);
+  });
+});
+
 describe('journal admin', () => {
   it('reçoit les erreurs client et les affiche en HTML, texte et JSON', async () => {
     const { app } = make({ adminToken: 's3cret' });
