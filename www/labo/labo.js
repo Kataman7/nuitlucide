@@ -145,7 +145,8 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       bouton.disabled = true;
       try {
         const { decision } = await lire('/api/labo/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cas: c.id, choix, motif: motif.value }) });
-        dire(`Décision n° ${decision.numero} enregistrée. Résultat retenu : ${decision.retenu}.`, 'etat-succes');
+        dire(`Décision n° ${decision.numero} enregistrée. Résultat retenu : ${decision.retenu}. `, 'etat-succes');
+        retour.append(creer(doc, 'a', { href: '#registre' }, 'Voir dans le registre'));
         motif.value = '';
         montrerRegistre((await lire('/api/labo/decisions')).decisions);
       } catch (erreur) {
@@ -204,7 +205,10 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       lignes(doc, place('lignes'), bilan.editions);
       place('cas').replaceChildren(...bilan.cas.map(carte));
       montrerRegistre(bilan.decisions);
-      viser(casVise(doc) ?? ouvrir);
+      const vise = casVise(doc) ?? ouvrir;
+      if (vise) viser(vise);
+      // Le registre est sous les cas, qui viennent d'arriver : on y retourne après coup.
+      else if (doc.defaultView?.location.hash === '#registre') doc.getElementById('registre').scrollIntoView?.();
     } catch (erreur) {
       place('phrase').textContent = erreur.message;
       place('facteur').textContent = '—';
