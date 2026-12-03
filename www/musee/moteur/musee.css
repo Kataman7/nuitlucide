@@ -1,0 +1,85 @@
+/* Musée 3D : mise en page de l'accueil et de l'interface par-dessus la scène.
+   Couleurs, polices, tailles et durées : les jetons de /styles.css (direction artistique). */
+
+html, body { height: 100%; }
+body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webkit-tap-highlight-color: transparent; }
+
+/* ---- accueil */
+.accueil {
+  position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--e-4);
+  padding: var(--e-6) var(--marge);
+  background: radial-gradient(ellipse 55% 45% at 30% 42%, var(--lampe-tache), var(--nuit-transparent) 70%), var(--nuit-800);
+}
+.accueil .musee-nom { margin: 0; color: var(--brume); }
+.accueil h1 { margin: 0; max-width: 12ch; font-size: var(--t-titre-2); line-height: var(--interligne-titre); --flair: var(--flair-reveille); }
+.accueil .chapo { margin: 0; font-size: var(--t-chapeau); color: var(--brume); }
+.accueil .bouton { align-self: flex-start; margin-top: var(--e-4); }
+.touches { margin: 0; color: var(--brume); }
+.touches.mobile, .tactile .touches.pc { display: none; }
+.tactile .touches.mobile { display: block; }
+.message:empty { display: none; }
+.message { margin: 0; color: var(--lampe); }
+.accueil .lien { align-self: flex-start; }
+
+/* ---- scène */
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: none; touch-action: none; outline: none; }
+.voile {
+  position: fixed; inset: 0; display: none; place-items: center; background: var(--nuit-800); color: var(--brume);
+  pointer-events: none; transition: opacity var(--duree-oubli) var(--courbe-reveil);
+}
+.voile p { margin: 0; }
+.voile.leve { opacity: 0; }
+.vignette {
+  position: fixed; inset: 0; display: none; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, var(--nuit-transparent) 55%, var(--nuit-voile) 130%);
+}
+.en-visite .accueil { display: none; }
+.en-visite #scene, .en-visite .vignette { display: block; }
+.en-visite .voile { display: grid; }
+.hud { display: none; }
+.en-visite .hud { display: block; }
+
+.hud .compteur { position: fixed; top: max(var(--e-4), env(safe-area-inset-top)); left: var(--e-5); gap: var(--e-2); }
+.hud .compteur-nombre { font-size: var(--t-chapeau); line-height: 1; transition: color var(--duree-reveil) var(--courbe-reveil); }
+.viseur {
+  position: fixed; left: 50%; top: 50%; width: var(--e-1); height: var(--e-1); translate: -50% -50%;
+  border-radius: var(--rayon-rond); background: var(--brume); opacity: 0.6; pointer-events: none;
+}
+.tactile .viseur { display: none; }
+.aide {
+  position: fixed; left: 50%; top: calc(50% + var(--e-6)); translate: -50% 0; margin: 0; padding: var(--e-2) var(--e-4);
+  max-width: none; background: var(--nuit-voile); color: var(--lune); white-space: nowrap;
+  opacity: 0; transition: opacity var(--duree-ui) var(--courbe-ui); pointer-events: none;
+}
+.aide.visible { opacity: 1; }
+
+/* ---- cartel : la plaque du musée, qui apparaît au réveil */
+.hud .cartel {
+  position: fixed; left: max(var(--e-5), env(safe-area-inset-left)); bottom: max(var(--e-5), env(safe-area-inset-bottom));
+  width: min(34rem, calc(100vw - 2 * var(--e-5)));
+  opacity: 0; transition: opacity var(--duree-oubli) var(--courbe-oubli); pointer-events: none;
+}
+.hud .cartel[data-etat='reveille'] { opacity: 1; transition: opacity var(--duree-reveil) var(--courbe-reveil); }
+.hud .cartel-reveil { margin-bottom: 0; }
+
+/* ---- téléphone */
+.joystick {
+  position: fixed; left: 0; top: 0; width: 7.5rem; height: 7.5rem; border-radius: var(--rayon-rond);
+  border: var(--trait) solid var(--brume); opacity: 0; pointer-events: none;
+}
+.joystick.actif { opacity: 0.8; }
+.joystick span { position: absolute; left: 2.375rem; top: 2.375rem; width: 2.75rem; height: 2.75rem; border-radius: var(--rayon-rond); background: var(--lampe); opacity: 0.6; }
+.hud [hidden] { display: none; }
+.gyro { position: fixed; top: max(var(--e-3), env(safe-area-inset-top)); right: var(--e-3); min-height: 44px; }
+.gyro[aria-pressed='true'] { color: var(--lampe); border-color: var(--lampe); }
+
+/* ---- mesure (?perf=1) : lisible à l'écran */
+#resume-perf {
+  position: fixed; left: var(--e-2); right: var(--e-2); bottom: var(--e-2); z-index: 10; padding: var(--e-2) var(--e-3);
+  background: var(--nuit-voile); color: var(--lune); font-size: var(--t-mention); line-height: 1.35; cursor: copy; word-break: break-word;
+}
+body:has(#resume-perf) .hud .cartel { bottom: 5.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud .cartel, .voile, .aide { transition-duration: 150ms; }
+}
