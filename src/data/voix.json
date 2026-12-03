@@ -1,0 +1,888 @@
+{
+  "version": 1,
+  "credit": "Voix et musique générées, direction artistique de Nuit Lucide",
+  "personnages": {
+    "conservateur": {
+      "nom": "Le conservateur de nuit",
+      "volume": 1
+    },
+    "oeuvres-espace": {
+      "nom": "Les œuvres de l’Espace",
+      "volume": 0.9
+    },
+    "oeuvres-sante": {
+      "nom": "Les œuvres de la Santé",
+      "volume": 0.9
+    },
+    "oeuvres-climat": {
+      "nom": "Les œuvres du Climat et de l’énergie",
+      "volume": 0.9
+    },
+    "oeuvres-savoir": {
+      "nom": "Les œuvres du Savoir et du numérique",
+      "volume": 0.9
+    },
+    "oeuvres-entraide": {
+      "nom": "Les œuvres de l’Entraide",
+      "volume": 0.9
+    },
+    "oubli": {
+      "nom": "Les chuchotements de l’oubli",
+      "volume": 0.35
+    },
+    "radio": {
+      "nom": "Radio 2046",
+      "volume": 0.7
+    },
+    "cuvette": {
+      "nom": "La cuvette de 2020",
+      "volume": 0.9
+    },
+    "mule": {
+      "nom": "QrX16, la mule robot",
+      "volume": 0.9
+    },
+    "ch2019": {
+      "nom": "CH2019, le robot du camp",
+      "volume": 0.9
+    },
+    "troll": {
+      "nom": "Le troll de Discord",
+      "volume": 0.9
+    },
+    "lucioles": {
+      "nom": "Les lucioles",
+      "volume": 0.8
+    },
+    "ambiance": {
+      "nom": "Les nappes d’ambiance",
+      "volume": 0.25
+    },
+    "bruitages": {
+      "nom": "Les bruitages",
+      "volume": 0.5
+    }
+  },
+  "sons": [
+    {
+      "id": "conservateur-accueil",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "entree-avec-son"
+      },
+      "texte": "Approche, n’aie pas peur du noir. Ici, rien ne se perd vraiment. Lève ta lampe, et regarde ce que l’humanité a réussi.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-accueil.34f9fb3650.mp3",
+      "duree": 11.74,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-sante",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "sante"
+      },
+      "texte": "La salle de la santé. Des ciseaux, des vaccins, une simple goutte. Ici, on a appris à réparer le vivant.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-sante.0646479f52.mp3",
+      "duree": 9.83,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-espace",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "espace"
+      },
+      "texte": "L’espace. Lève les yeux : un miroir doré, l’ombre d’un trou noir, une laitue sur la Lune. Ici, on a regardé plus loin que jamais.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-espace.7482c3e658.mp3",
+      "duree": 11.9,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-savoir",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "savoir"
+      },
+      "texte": "Savoir et numérique. Un cadenas pour tous, une archive de tout le code, une bibliothèque dans une goutte. Ici, on a appris à partager.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-savoir.665324a958.mp3",
+      "duree": 12.12,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-entraide",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "entraide"
+      },
+      "texte": "Entraide. Trente-trois mineurs, les treize de Tham Luang, une cathédrale rouverte. Ici, personne ne s’en est sorti seul.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-entraide.b51a45a63f.mp3",
+      "duree": 11.03,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-nuit-info",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "nuit-info"
+      },
+      "texte": "Vingt ans de Nuit de l’Info. Vingt lucioles se cachent dans le musée, une par édition. Retrouve-les avant le lever du jour.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-nuit-info.b8902df390.mp3",
+      "duree": 10.08,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-machine",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "machine"
+      },
+      "texte": "La machine à souvenirs. Ici, la banque gagne toujours. Mais c’est toi qu’elle fait gagner.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-machine.5cc268d20c.mp3",
+      "duree": 8.5,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-hall",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "hall"
+      },
+      "texte": "Le hall de l’oubli. Tout ce qui dort ici a existé, ou existera. Trois phares t’y attendent : une tuile qui boit la mer, l’ARN messager, et un traité signé par presque tous les pays.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-hall.fd4bc07ae0.mp3",
+      "duree": 19.79,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-climat",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "climat"
+      },
+      "texte": "Climat et énergie. Un panneau de soleil, une étincelle de fusion, une batterie, un récif de terre cuite. Ici, on a commencé à réparer la maison commune.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-climat.49254ba316.mp3",
+      "duree": 16.02,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-regle",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "premiers-pas"
+      },
+      "texte": "Toutes les œuvres dorment. Éclaire-en une : elle se réveille et te raconte son histoire. Laisse-la dans le noir : elle se rendort.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-regle.5c3f70d145.mp3",
+      "duree": 12.16,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-labo",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "labo"
+      },
+      "texte": "Le labo de vérification. Ici, on ne croit pas un chiffre sur parole : on refait le calcul.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-labo.e90607e056.mp3",
+      "duree": 8.14,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-salle-guide",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "salle",
+        "cle": "guide"
+      },
+      "texte": "Le guide, c’est moi. Pose-moi une question : je te réponds avec ce que le musée sait.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-guide.1ef126dfb7.mp3",
+      "duree": 6.52,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-relance",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "relance"
+      },
+      "texte": "Ta lampe n’est pas qu’un outil. C’est une question : qu’est-ce qui mérite qu’on s’en souvienne ?",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-relance.2b2deae42b.mp3",
+      "duree": 6.82,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-dix-reveils",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "dix-reveils"
+      },
+      "texte": "Dix souvenirs réveillés. Le musée commence à te reconnaître.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-dix-reveils.935fb0d6fe.mp3",
+      "duree": 5.11,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-tous-reveilles",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "tous-reveilles"
+      },
+      "texte": "Tous les souvenirs sont réveillés. Pour cette nuit, plus rien ne s’oublie.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-tous-reveilles.689bdbce4c.mp3",
+      "duree": 6.35,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-hasard",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "hasard"
+      },
+      "texte": "Laisse faire le hasard. Il a souvent bon goût.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-hasard.2c7a93a178.mp3",
+      "duree": 3.71,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-code-1639",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "code-1639"
+      },
+      "texte": "Seize heures trente-neuf… Tu connais mon heure. Plein feu !",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-code-1639.6fe017b343.mp3",
+      "duree": 5.49,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "conservateur-final-1639",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "final-1639"
+      },
+      "texte": "Seize heures trente-neuf. Les vingt Nuits sont réunies. Merci à ceux qui ont allumé la première : Pierre-Alain Muller, Sébastien Mosser et Mireille Blay-Fornarino. Et merci à vingt ans de Nuitudiants, qui ont codé jusqu’au lever du soleil.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-final-1639.d4f05f0bc0.mp3",
+      "duree": 20.74,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "reveil-commun",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "reveil-commun"
+      },
+      "texte": "Deux lampes sur la même œuvre… Elle se réveille pour vous deux. C’est ça, se souvenir ensemble.",
+      "url": "https://medias.nuitlucide.fr/audio/reveil-commun.3895e8dfcf.mp3",
+      "duree": 8.3,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-1",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Par ici… je m’efface…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-1.1724ebcfd4.mp3",
+      "duree": 2.76,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-2",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Éclaire-moi avant que j’oublie…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-2.d3ebd2f0fe.mp3",
+      "duree": 2.54,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-3",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Il y a quelqu’un ?",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-3.8e1a87b7b8.mp3",
+      "duree": 1.51,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-4",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Je suis là… dans le noir…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-4.3433fed6e9.mp3",
+      "duree": 2.63,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-5",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Tu te souviens de moi ?",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-5.6083521f70.mp3",
+      "duree": 1.62,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-6",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Encore un peu de lumière…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-6.204be72d18.mp3",
+      "duree": 2.66,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-7",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "J’ai fait quelque chose de beau, tu sais…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-7.e60d3fb7b7.mp3",
+      "duree": 2.61,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-8",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Plus près… encore…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-8.d473673adc.mp3",
+      "duree": 2.91,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-9",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "Ne me laisse pas m’effacer…",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-9.dce20d1dad.mp3",
+      "duree": 1.87,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "chuchotement-10",
+      "personnage": "oubli",
+      "declencheur": {
+        "type": "endormie"
+      },
+      "texte": "On m’a oublié… pas toi ?",
+      "url": "https://medias.nuitlucide.fr/audio/chuchotement-10.c4ca37f613.mp3",
+      "duree": 2.57,
+      "volume": 0.35,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "radio-fermeture",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Mesdames et messieurs, le musée fermera ses portes à huit heures une. Les visiteurs encore présents seront délicatement transformés en souvenirs. Merci de votre compréhension, et bonne nuit.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-fermeture.53832872b1.mp3",
+      "duree": 15.8,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-meteo",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Ici Radio 2046, la radio qui se souvient de demain. Météo de la nuit : ciel noir sur tout le musée, avec des éclaircies locales sous votre lampe.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-meteo.f7f632fbb3.mp3",
+      "duree": 14.44,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-laitues",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Les nouvelles du futur. En 2039, six laitues ont poussé sur la Lune. Elles avaient un goût de fer. Personne ne s’en est plaint, par politesse.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-laitues.a5c694b9c5.mp3",
+      "duree": 12.9,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-objet-trouve",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Objet trouvé à l’accueil : une adresse mail, oubliée sur Discord. Son propriétaire peut venir la récupérer… s’il se souvient de laquelle.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-objet-trouve.2c621c7ee0.mp3",
+      "duree": 11.86,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-rappel",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Rappel aux visiteurs : les souvenirs du futur sont imaginés. Pour l’instant.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-rappel.0afce17474.mp3",
+      "duree": 6.64,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-orbite",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Info trafic orbital : depuis le filet de 2043, l’orbite est dégagée. Les satellites circulent normalement. Merci de ne rien jeter par la fenêtre.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-orbite.270e20be2e.mp3",
+      "duree": 13.7,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-reparation",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Petite annonce : depuis 2029, réparer coûte moins cher que jeter. Le musée cherche toujours quelqu’un pour réparer sa machine à café.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-reparation.973087a137.mp3",
+      "duree": 7.58,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-cafe",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Le saviez-vous ? En 2046, le pavé boit l’orage, la tuile boit la mer, et les Nuitudiants boivent du café. Certaines choses ne changent pas.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-cafe.6e60e0de65.mp3",
+      "duree": 8.53,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-cuvette",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Avis de la direction : la cuvette de 2020 ne donnera pas d’interview. Merci de respecter sa vie privée.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-cuvette.00aaa0315f.mp3",
+      "duree": 5.32,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-1639",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "radio"
+      },
+      "texte": "Il est seize heures trente-neuf quelque part. Ici Radio 2046, qui vous souhaite une très bonne Nuit de l’Info.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-1639.e4910074e5.mp3",
+      "duree": 5.56,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "radio-404",
+      "personnage": "radio",
+      "declencheur": {
+        "type": "evenement",
+        "cle": "erreur-404"
+      },
+      "texte": "Ce souvenir s’est effacé. Ça arrive, même à la banque.",
+      "url": "https://medias.nuitlucide.fr/audio/radio-404.03cc18cc8c.mp3",
+      "duree": 3.62,
+      "volume": 0.7,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "secret-luciole-2",
+      "personnage": "lucioles",
+      "declencheur": {
+        "type": "secret",
+        "cle": "luciole"
+      },
+      "texte": "Encore une ! Quand nous serons vingt, regarde bien l’horloge.",
+      "url": "https://medias.nuitlucide.fr/audio/secret-luciole-2.0d151a3167.mp3",
+      "duree": 4.84,
+      "volume": 0.8,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "secret-luciole-1",
+      "personnage": "lucioles",
+      "declencheur": {
+        "type": "secret",
+        "cle": "luciole"
+      },
+      "texte": "Tu m’as trouvée ! Je suis une luciole de la Nuit de l’Info. Mes sœurs se cachent mieux que moi.",
+      "url": "https://medias.nuitlucide.fr/audio/secret-luciole-1.13d407efae.mp3",
+      "duree": 6.31,
+      "volume": 0.8,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "secret-cuvette-2020",
+      "personnage": "cuvette",
+      "declencheur": {
+        "type": "secret",
+        "cle": "cuvette-2020"
+      },
+      "texte": "Oui, je suis une cuvette. Oui, j’étais dans le sujet de la Nuit de l’Info 2020. Non, je ne veux pas en parler. Éteins ta lampe, s’il te plaît.",
+      "url": "https://medias.nuitlucide.fr/audio/secret-cuvette-2020.2f62cd89a9.mp3",
+      "duree": 9.39,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "secret-mule-qrx16",
+      "personnage": "mule",
+      "declencheur": {
+        "type": "secret",
+        "cle": "mule-qrx16"
+      },
+      "texte": "Hmpf. QrX16. Robot 4x4 tropicalisé. Nuit de l’Info 2018. Un explorateur m’appelle en plein désert du Namib, et me voilà. Sans me plaindre. Enfin… presque.",
+      "url": "https://medias.nuitlucide.fr/audio/secret-mule-qrx16.f7943ec523.mp3",
+      "duree": 20.87,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "secret-ch2019",
+      "personnage": "ch2019",
+      "declencheur": {
+        "type": "secret",
+        "cle": "ch2019"
+      },
+      "texte": "Bip ! Je suis CH2019, le petit robot qui tourne autour du camp. Mes capteurs ont détecté un serpent. Je l’ai signalé. Je ne suis jamais retourné de ce côté-là. Bip.",
+      "url": "https://medias.nuitlucide.fr/audio/secret-ch2019.7601fc19a5.mp3",
+      "duree": 17.59,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "secret-troll-discord",
+      "personnage": "troll",
+      "declencheur": {
+        "type": "secret",
+        "cle": "troll-discord"
+      },
+      "texte": "Un troll, moi ? Je préfère « espèce menacée ». Le bureau de la Nuit de l’Info doit me gérer, paraît-il. Prière de ne pas me nourrir. Sauf de compliments.",
+      "url": "https://medias.nuitlucide.fr/audio/secret-troll-discord.0bfe595e1b.mp3",
+      "duree": 12.87,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "ambiance-climat",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "climat"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-climat.8e6d28454c.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "ambiance-entraide",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "entraide"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-entraide.dae3ea5c2b.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "ambiance-espace",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "espace"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-espace.74b6a38741.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "ambiance-hall",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "hall"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-hall.ac42906445.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "ambiance-nuit-info",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "nuit-info"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-nuit-info.aa1f51e5b4.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "ambiance-sante",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "sante"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-sante.03033f2982.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "ambiance-savoir",
+      "personnage": "ambiance",
+      "declencheur": {
+        "type": "ambiance",
+        "cle": "savoir"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/ambiance-savoir.828c4614df.mp3",
+      "duree": 42,
+      "volume": 0.25,
+      "spatial": false,
+      "boucle": true
+    },
+    {
+      "id": "effet-lampe-allumer",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "lampe-allumer"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-lampe-allumer.ce9794b2f6.mp3",
+      "duree": 0.62,
+      "volume": 0.5,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "effet-lampe-eteindre",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "lampe-eteindre"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-lampe-eteindre.f8a819a3bd.mp3",
+      "duree": 0.52,
+      "volume": 0.5,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "effet-pas-pierre-1",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "pas"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-pas-pierre-1.fccbbcb26f.mp3",
+      "duree": 0.28,
+      "volume": 0.3,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "effet-pas-pierre-2",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "pas"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-pas-pierre-2.a3d3b48630.mp3",
+      "duree": 0.28,
+      "volume": 0.3,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "effet-pas-pierre-3",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "pas"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-pas-pierre-3.09fc4ccc3d.mp3",
+      "duree": 0.28,
+      "volume": 0.3,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "effet-pas-pierre-4",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "pas"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-pas-pierre-4.647feaff42.mp3",
+      "duree": 0.28,
+      "volume": 0.3,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "effet-reveil",
+      "personnage": "bruitages",
+      "declencheur": {
+        "type": "effet",
+        "cle": "reveil"
+      },
+      "texte": null,
+      "url": "https://medias.nuitlucide.fr/audio/effet-reveil.cee8b170e1.mp3",
+      "duree": 2.06,
+      "volume": 0.6,
+      "spatial": false,
+      "boucle": false
+    }
+  ]
+}
