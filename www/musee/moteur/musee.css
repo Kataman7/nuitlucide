@@ -78,6 +78,11 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 .hud [hidden] { display: none; }
 .gyro { position: fixed; top: max(var(--e-3), env(safe-area-inset-top)); right: var(--e-3); min-height: 44px; }
 .gyro[aria-pressed='true'] { color: var(--lampe); border-color: var(--lampe); }
+.courir {
+  position: fixed; right: var(--e-4); bottom: max(var(--e-6), env(safe-area-inset-bottom)); min-width: 5.5rem; min-height: 56px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.courir[aria-pressed='true'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
 
 /* ---- mesure (?perf=1) : lisible à l'écran */
 #resume-perf {

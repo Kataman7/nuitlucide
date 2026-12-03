@@ -26,7 +26,9 @@ export function epoque(annee) {
 export function porteur(qui, max = 56) {
   const court = String(qui ?? '').split(',')[0].trim();
   if (court.length <= max) return court;
-  return `${court.slice(0, court.lastIndexOf(' ', max))}…`;
+  // On coupe à la dernière espace ; un mot plus long que la fenêtre est coupé net.
+  const coupe = court.lastIndexOf(' ', max);
+  return `${court.slice(0, coupe > 0 ? coupe : max)}…`;
 }
 
 export function probabilites(oeuvres) {
@@ -37,7 +39,9 @@ export function probabilites(oeuvres) {
 }
 
 export function tirer(oeuvres, x = alea(), { garantie = false } = {}) {
-  const urne = garantie ? oeuvres.filter((o) => o.rarete === 'légendaire') : oeuvres;
+  // La garantie puise dans les légendaires ; s'il n'y en a aucune, elle tire dans tout le musée.
+  const legendaires = oeuvres.filter((o) => o.rarete === 'légendaire');
+  const urne = garantie && legendaires.length ? legendaires : oeuvres;
   const total = urne.reduce((s, o) => s + POIDS[o.rarete], 0);
   let reste = x * total;
   for (const o of urne) {
@@ -65,6 +69,14 @@ export function bande(valeurs, finale, longueur = 12, hasard = alea) {
 
 export function gain(oeuvre, nouveau) {
   return GAINS[oeuvre.rarete] + (nouveau ? 0 : DOUBLON);
+}
+
+// Les règles du jeu pour un tirage, sans toucher à la caisse : légendaire ? nouveau dans
+// l'album ? combien de jetons rendus ? La caisse n'est modifiée qu'une fois les rouleaux arrêtés.
+export function reglerTirage(oeuvre, album = []) {
+  const legendaire = oeuvre.rarete === 'légendaire';
+  const nouveau = !album.includes(oeuvre.id);
+  return { legendaire, nouveau, gagne: gain(oeuvre, nouveau) };
 }
 
 export function questionGuide(oeuvre, reveillees = []) {
@@ -124,6 +136,12 @@ export function creerSon(Contexte = globalThis.AudioContext) {
 }
 
 // ---------- L'interface ----------
+// Les rouleaux s'arrêtent de gauche à droite : le premier après 1,1 s, chaque suivant 0,45 s
+// plus tard (les durées CSS de chaque bande suivent les mêmes valeurs).
+export const DUREE_PREMIER_ROULEAU = 1100;
+export const ECART_ROULEAUX = 450;
+export const CASES_PAR_BANDE = 12;
+
 const pourcent = (p) => `${(p * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
 const attendreDefaut = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -152,6 +170,7 @@ export function demarrer(doc = document, options = {}) {
   const annonce = $('annonce-machine');
   let musee = { oeuvres: [], salles: [] };
   let enCours = false;
+  let numero = 0;
 
   function afficherJetons() {
     $('jetons-nombre').textContent = String(caisse.jetons);
@@ -189,18 +208,20 @@ export function demarrer(doc = document, options = {}) {
     fenetres.forEach((f, i) => {
       const b = element(doc, 'div', 'rouleau-bande');
       b.setAttribute('aria-hidden', 'true');
-      const items = reduit ? [valeursFinales[i]] : bande(toutes[i], valeursFinales[i], 12, hasard);
+      const items = reduit ? [valeursFinales[i]] : bande(toutes[i], valeursFinales[i], CASES_PAR_BANDE, hasard);
       b.append(...items.map((v) => element(doc, 'span', 'rouleau-case', v)));
       b.style.setProperty('--cases', String(items.length - 1));
-      b.style.setProperty('--duree', `${1100 + i * 450}ms`);
+      b.style.setProperty('--duree', `${DUREE_PREMIER_ROULEAU + i * ECART_ROULEAUX}ms`);
       f.replaceChildren(b);
     });
     if (!reduit) {
+      // Lire une dimension force le navigateur à poser les bandes en haut avant de passer
+      // à l'état « tourne » : sans cela, la transition CSS ne repartirait pas à chaque tirage.
       void machine.offsetWidth;
       machine.dataset.etat = 'tourne';
     }
     for (let i = 0; i < fenetres.length; i += 1) {
-      if (!reduit) await attendre(i === 0 ? 1100 : 450);
+      if (!reduit) await attendre(i === 0 ? DUREE_PREMIER_ROULEAU : ECART_ROULEAUX);
       fenetres[i].replaceChildren(element(doc, 'span', 'rouleau-case rouleau-final', valeursFinales[i]));
       son.arret(i);
     }
@@ -228,21 +249,28 @@ export function demarrer(doc = document, options = {}) {
     $('aller-musee').href = `/musee/#oeuvre-${oeuvre.id}`;
   }
 
-  async function commenter(oeuvre) {
+  // `n` est le numéro du tirage commenté : si le visiteur a relancé la machine pendant que le
+  // guide réfléchissait, la réponse tardive est jetée au lieu d'écraser le tirage suivant.
+  async function commenter(oeuvre, n) {
     const zone = $('commentaire');
     const source = $('commentaire-source');
     zone.textContent = 'Le gardien réfléchit…';
     source.textContent = '';
     const reveillees = caisse.reveilles.map((id) => musee.oeuvres.find((o) => o.id === id)).filter(Boolean);
+    let texte;
+    let origine;
     try {
       const r = await demanderGuide(questionGuide(oeuvre, reveillees));
       if (!r?.reponse) throw new Error('vide');
-      zone.textContent = sansAdresses(r.reponse);
-      source.textContent = 'Commentaire du guide, une IA qui consulte le musée à chaque tirage.';
+      texte = sansAdresses(r.reponse);
+      origine = 'Commentaire du guide, une IA qui consulte le musée à chaque tirage.';
     } catch {
-      zone.textContent = commentaireDeRepli(oeuvre, musee.oeuvres);
-      source.textContent = 'Le guide dort : commentaire écrit à l’avance par l’équipe du musée.';
+      texte = commentaireDeRepli(oeuvre, musee.oeuvres);
+      origine = 'Le guide dort : commentaire écrit à l’avance par l’équipe du musée.';
     }
+    if (n !== numero) return;
+    zone.textContent = texte;
+    source.textContent = origine;
   }
 
   async function lancer() {
@@ -256,18 +284,28 @@ export function demarrer(doc = document, options = {}) {
     $('sans-jeton').hidden = true;
     // Pendant le tirage, un second clic est ignoré ; le bouton ne change pas d'aspect.
     enCours = true;
+    numero += 1;
+    const n = numero;
     machine.setAttribute('aria-busy', 'true');
     annonce.textContent = 'Rien ne va plus.';
     const oeuvre = tirer(musee.oeuvres, hasard(), { garantie: caisse.sansLegendaire >= GARANTIE - 1 });
-    const legendaire = oeuvre.rarete === 'légendaire';
-    const nouveau = caisse.collecter(oeuvre.id, legendaire);
-    const gagne = gain(oeuvre, nouveau);
+    const { legendaire, nouveau, gagne } = reglerTirage(oeuvre, caisse.album);
     const valeurs = rouleaux(oeuvre, musee.salles).map((r) => r.valeur);
-    await faireTourner(valeurs);
+    try {
+      await faireTourner(valeurs);
+    } catch {
+      // La machine s'est coincée : le jeton est rendu, rien n'entre dans l'album.
+      caisse.ajouter(1);
+      afficherJetons();
+      annonce.textContent = 'La machine s’est coincée : ton jeton t’est rendu. Tire encore.';
+      return null;
+    } finally {
+      machine.dataset.etat = 'arrete';
+      machine.removeAttribute('aria-busy');
+      enCours = false;
+    }
+    caisse.collecter(oeuvre.id, legendaire);
     if (gagne) caisse.ajouter(gagne);
-    machine.dataset.etat = 'arrete';
-    machine.removeAttribute('aria-busy');
-    enCours = false;
     if (legendaire) {
       machine.dataset.jackpot = '';
       son.jackpot();
@@ -276,7 +314,7 @@ export function demarrer(doc = document, options = {}) {
     afficherJetons();
     afficherAlbum();
     annonce.textContent = `${valeurs.join(', ')}. ${legendaire ? 'Jackpot ! ' : ''}${NOMS_RARETE[oeuvre.rarete]} : ${oeuvre.titre}.`;
-    await commenter(oeuvre);
+    await commenter(oeuvre, n);
     return oeuvre;
   }
 
@@ -296,6 +334,9 @@ export function demarrer(doc = document, options = {}) {
       machine.dataset.etat = 'pret';
     })
     .catch(() => {
+      // Sans souvenirs, la manette est désactivée et dit pourquoi : un clic sans effet serait muet.
+      bouton.disabled = true;
+      bouton.textContent = 'Machine en panne';
       annonce.textContent = 'La machine ne trouve pas les souvenirs. Recharge la page dans un instant.';
     });
 

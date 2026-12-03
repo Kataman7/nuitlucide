@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pour le jury · Nuit Lucide</title>
+  <meta name="description" content="Cinq minutes dans Nuit Lucide : le musée et chacun de ses défis, avec un lien direct, ce qu'il faut regarder et la preuve.">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .jury-visites { list-style: none; margin: var(--e-6) 0 0; padding: 0; display: grid; gap: var(--e-6); max-width: var(--largeur-cartel); }
+    .jury-visites > li { border-top: var(--filet); padding-top: var(--e-5); }
+    .jury-numero { font-family: var(--police-titre); font-size: var(--t-mention); color: var(--brume); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 var(--e-2); }
+    .page-texte main .jury-visites h2 { font-size: var(--t-titre-3); margin: 0 0 var(--e-4); }
+    .jury-aller { display: flex; flex-wrap: wrap; gap: var(--e-3); margin: 0 0 var(--e-4); }
+    .jury-regarder { margin: 0 0 var(--e-3); }
+    .jury-preuve { font-size: var(--t-mention); color: var(--brume); margin: 0; }
+  </style>
+</head>
+<body class="page-texte">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header>
+    <a class="marque" href="/">Nuit Lucide</a>
+    <nav aria-label="Navigation"><a href="/visite">Visite sans 3D</a></nav>
+  </header>
+  <main id="contenu">
+    <h1>Pour le jury</h1>
+    <p class="chapeau">Nuit Lucide est un musée des réussites de l’Humanité, de 2006 à 2046 : la nuit, les souvenirs du futur dorment dans le noir, et ta lampe les réveille.</p>
+    <p>Cinq minutes, six visites. Tout est en ligne, sans compte ni installation. Pour chacune : où aller, ce qu’il faut regarder en trente secondes, et la preuve.</p>
+
+    <ol class="jury-visites">
+      <li id="musee" aria-labelledby="t-musee">
+        <p class="jury-numero">Sujet national</p>
+        <h2 id="t-musee">Le musée qui se réveille</h2>
+        <p class="jury-aller"><a class="bouton" href="/musee/">Entrer dans le musée</a> <a class="bouton-second" href="/visite">Visite sans 3D</a></p>
+        <p class="jury-regarder">Entre, avance dans le noir et approche une œuvre : sous ta lampe, elle se réveille, se colore et raconte son histoire. Au téléphone, le doigt sert de joystick et de regard. La visite sans 3D présente les 40 œuvres, entièrement au clavier.</p>
+        <p class="jury-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#le-musée-sujet-national">README, « Le musée »</a> · 24 réussites réelles sourcées et datées, 16 souvenirs du futur signalés comme tels.</p>
+      </li>
+
+      <li id="cgi" aria-labelledby="t-cgi">
+        <p class="jury-numero">CGI · All in sur l’expérience utilisateur</p>
+        <h2 id="t-cgi">La machine à souvenirs</h2>
+        <p class="jury-aller"><a class="bouton" href="/machine">Ouvrir la machine</a></p>
+        <p class="jury-regarder">Tire : les trois rouleaux s’arrêtent sur une vraie œuvre du musée, le guide la relie aux souvenirs que tu as déjà réveillés, et « Aller voir l’œuvre » t’y emmène. Les jetons se gagnent en visitant, jamais avec de l’argent.</p>
+        <p class="jury-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#all-in-sur-lexpérience-utilisateur-cgi">README, « All in sur l’expérience utilisateur »</a> · table des gains aux chances réelles, accessible au clavier et au lecteur d’écran.</p>
+      </li>
+
+      <li id="cyberg" aria-labelledby="t-cyberg">
+        <p class="jury-numero">Cyberg · IA qu’à demander</p>
+        <h2 id="t-cyberg">Le guide-conservateur et son serveur MCP</h2>
+        <p class="jury-aller"><a class="bouton" href="/visite#salle-guide">Parler au guide</a></p>
+        <p class="jury-regarder">Choisis une question : chaque outil appelé sur notre serveur MCP s’affiche. La quatrième réveille un souvenir pour tous les visiteurs, et le compteur public monte. Le même serveur sert n’importe quel client : <code>https://nuitlucide.fr/mcp</code>.</p>
+        <p class="jury-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#serveur-mcp">README, « Serveur MCP »</a> · cinq outils, dont un qui agit avec confirmation.</p>
+      </li>
+
+      <li id="data-detective" aria-labelledby="t-data-detective">
+        <p class="jury-numero">BGH · Data Detective</p>
+        <h2 id="t-data-detective">Le labo de vérification</h2>
+        <p class="jury-aller"><a class="bouton" href="/visite#salle-nuit-info">Voir le chiffre</a> <a class="bouton-second" href="/labo/#cas-en-cours-2026">Rejouer le cas</a></p>
+        <p class="jury-regarder">Dans la salle des 20 ans, le musée annonce ×30,6 participants depuis 2007. « Vérifier ce chiffre » ouvre sa règle et ses sources. Rejoue l’édition en cours : ×25,1 au lieu de ×30,6. Puis décide, avec un motif : ta décision reste dans le registre.</p>
+        <p class="jury-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#data-detective-bgh">README, « Data Detective »</a> · le registre en JSON : <a href="/api/labo/decisions">/api/labo/decisions</a>.</p>
+      </li>
+
+      <li id="greenskill" aria-labelledby="t-greenskill">
+        <p class="jury-numero">Salvia · GreenSkill</p>
+        <h2 id="t-greenskill">Le skill qui trouve le code gourmand</h2>
+        <p class="jury-aller"><a class="bouton" href="https://github.com/nuit-lucide/nuitlucide/tree/main/greenskill">Ouvrir le skill</a> <a class="bouton-second" href="https://github.com/nuit-lucide/nuitlucide/blob/main/greenskill/RESULTATS.md">Les résultats</a></p>
+        <p class="jury-regarder">38 règles, appliquées à three.js, à un jeu open source et à ce musée : −71 % de temps par image sur l’exemple Littlest Tokyo, la lampe de la visite sans 3D deux fois moins coûteuse pour le navigateur, et pour chaque intervention les tokens dépensés contre l’énergie gagnée.</p>
+        <p class="jury-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#greenskill-salvia-développement">README, « GreenSkill »</a> · mesures alternées avant/après, et un cas non rentable dit franchement.</p>
+      </li>
+
+      <li id="toyota" aria-labelledby="t-toyota">
+        <p class="jury-numero">Toyota · Développez façon TPS</p>
+        <h2 id="t-toyota">La ligne de production</h2>
+        <p class="jury-aller"><a class="bouton" href="https://haingue.github.io/nuitdelinfo2026/">Le classement</a> <a class="bouton-second" href="https://github.com/nuit-lucide/nuitlucide/actions">Les contrôles</a></p>
+        <p class="jury-regarder">On n’entre sur <code>main</code> que par une pull request dont les deux contrôles obligatoires sont verts, tests et couverture, et Quality Gate SonarCloud. Chaque push lance la chaîne Toyota.</p>
+        <p class="jury-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#développez-façon-tps-toyota">README, « Développez façon TPS »</a> · le dépôt : <a href="https://github.com/nuit-lucide/nuitlucide">github.com/nuit-lucide/nuitlucide</a>.</p>
+      </li>
+    </ol>
+  </main>
+  <footer>
+    <p><a href="/">Accueil</a> · <a href="/credits">Crédits</a> · <a href="/confidentialite">Confidentialité</a></p>
+  </footer>
+</body>
+</html>
