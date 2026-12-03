@@ -399,9 +399,13 @@ function creerCargo() {
 }
 
 // ------------------------------------------------------------------ l'ensemble
-export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, elevation: 26 } } = {}) {
+// cap : rotation du ciel autour de la verticale, pour que la Terre soit derrière la vitre (0 : vitre au nord)
+export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, elevation: 26 }, cap = 0 } = {}) {
   const groupe = new THREE.Group();
   groupe.name = 'monde:ciel';
+  groupe.rotation.y = cap;
+  const Y = new THREE.Vector3(0, 1, 0);
+  const inverseCap = new THREE.Quaternion().setFromAxisAngle(Y, -cap);
   // le ciel tourne avec l'orbite : dôme et étoiles
   const pivotCiel = new THREE.Group();
   groupe.add(pivotCiel);
@@ -445,6 +449,8 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
   const pole = new THREE.Vector3();
   const versCamera = new THREE.Vector3();
   const soleilMonde = new THREE.Vector3();
+  const soleilLocal = new THREE.Vector3();
+  const centreTerreMonde = centreTerre.clone().applyAxisAngle(Y, cap);
   const etat = { terreVisible: true, guerison: 0.3 };
 
   return {
@@ -463,7 +469,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       for (const signe of [1, -1]) {
         pole.set(0, signe, 0).applyQuaternion(terre.quaternion).applyQuaternion(axe.quaternion).applyQuaternion(pivotTerre.quaternion);
         // tourné vers la station (vers −direction de la Terre) et du côté nuit
-        if (-pole.dot(versCamera.copy(centreTerre).normalize()) > 0.25 && pole.dot(soleilMonde) < 0.05) return true;
+        if (-pole.dot(versCamera.copy(centreTerre).normalize()) > 0.25 && pole.dot(soleilLocal) < 0.05) return true;
       }
       return false;
     },
@@ -473,17 +479,18 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       pivotCiel.rotation.x = orbite.theta;
       pivotTerre.rotation.x = orbite.theta;
       terre.rotation.y = orbite.rotation;
-      soleilMonde.fromArray(orbite.soleil);
-      soleil.position.copy(soleilMonde).multiplyScalar(DISTANCE_SOLEIL);
-      soleil.quaternion.copy(camera.quaternion);
-      uDome.uEblouissement.value = orbite.visible * (soleilMonde.z < 0 ? 1 : 0.4);
+      soleilLocal.fromArray(orbite.soleil);
+      soleilMonde.copy(soleilLocal).applyAxisAngle(Y, cap);
+      soleil.position.copy(soleilLocal).multiplyScalar(DISTANCE_SOLEIL);
+      soleil.quaternion.copy(inverseCap).multiply(camera.quaternion);
+      uDome.uEblouissement.value = orbite.visible * (soleilLocal.z < 0 ? 1 : 0.4);
       pointsEtoiles.material.uniforms.uEclat.value = 1 - 0.5 * uDome.uEblouissement.value;
       ut.uSoleil.value.copy(soleilMonde);
       ut.uGuerison.value = etat.guerison;
       ut.uTemps.value = temps;
       ua.uSoleil.value.copy(soleilMonde);
       ua.uLueur.value = orbite.lueur;
-      centreMonde.copy(centreTerre).add(groupe.position);
+      centreMonde.copy(centreTerreMonde).add(groupe.position);
       ua.uCentre.value.copy(centreMonde);
       uVoisine.uSoleil.value.copy(soleilMonde);
       voisine.rotateZ(0.0015);
@@ -504,7 +511,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
         const az = (-38 + 76 * p) * DEG;
         const el = (RAYON_TERRE + ELEVATION_TERRE) / DEG + 6 - 3 * p;
         cargo.position.set(Math.sin(az) * Math.cos(el * DEG), Math.sin(el * DEG), -Math.cos(az) * Math.cos(el * DEG)).multiplyScalar(38);
-        cargo.quaternion.copy(camera.quaternion);
+        cargo.quaternion.copy(inverseCap).multiply(camera.quaternion);
         uCargo.uForce.value = Math.min(1, force * 3);
         uCargo.uTemps.value = temps;
         uCargo.uJour.value = orbite.visible;
