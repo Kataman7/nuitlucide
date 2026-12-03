@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chargerMusee, compterMots, phrasesDe, verifierMusee, verifierOeuvre } from '../../src/data/musee.js';
+import { renderVisite } from '../../src/musee/visite.js';
 
 const brut = (nom) => JSON.parse(readFileSync(new URL(`../../src/data/${nom}`, import.meta.url), 'utf8'));
 const oeuvres = brut('oeuvres.json');
@@ -12,6 +13,7 @@ const valide = () => structuredClone(oeuvres.find((o) => o.id === 'film-trou-noi
 const futur = () => structuredClone(oeuvres.find((o) => !o.racine));
 const ids = salles.map((s) => s.id);
 const avecRacine = oeuvres.filter((o) => o.racine);
+const renderVisitePourFalc = () => renderVisite(musee);
 
 describe('les données du musée', () => {
   it('sont conformes au schéma', () => {
@@ -135,6 +137,12 @@ describe('la vérification d’une œuvre', () => {
 
   it('résiste à une œuvre vide', () => {
     expect(verifierOeuvre({}, ids).length).toBeGreaterThan(5);
+  });
+
+  it('donne à chacune des 40 œuvres sa lecture facile', () => {
+    for (const o of oeuvres) expect(phrasesDe(o.falc).length, o.id).toBeGreaterThanOrEqual(2);
+    const page = renderVisitePourFalc();
+    expect(page.match(/<summary>Lecture facile<\/summary>/g)).toHaveLength(oeuvres.length);
   });
 
   it('tient la lecture facile en 2 à 4 phrases courtes', () => {
