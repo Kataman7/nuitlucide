@@ -259,7 +259,7 @@ export function creerModuleMonde({
       for (const [parent, o] of [[null, ciel.groupe], ...objets]) {
         envoyerTextures(ctx, o, vus);
         // le mobilier attend l'image suivante : tracé hors champ, puis posé (le ciel, lui, chauffe en place)
-        poser(ctx, o, () => {
+        void poser(ctx, o, () => {
           if (!parent) {
             ajouterCiel(o);
             // une fois en scène : quelques images où tout le ciel est tracé, Terre comprise
