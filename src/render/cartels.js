@@ -32,28 +32,46 @@ export function pageOeuvre(o, { musee, site }) {
   });
 }
 
+const SANS_CARTEL = [{ texte: 'Aucun cartel à lire ici : cette salle se parcourt dans un navigateur.' }];
+
 export function pageSalle(s, { musee, site }) {
+  const cartels = musee.dansSalle(s.id).map((o) => ({
+    titre: avecAnnee(o),
+    texte: o.resume,
+    liste: o.racine ? [`Ses racines : ${avecAnnee(o.racine)}`] : undefined,
+    // La commande reste d'un seul tenant, pour être copiée telle quelle.
+    brut: [`  curl -sL ${site}/oeuvre/${encodeURIComponent(o.id)}`],
+  }));
   return renderPage({
     titre: s.nom,
     sousTitre: s.description,
-    sections: musee.dansSalle(s.id).map((o) => ({
-      titre: avecAnnee(o),
-      texte: o.resume,
-      liste: o.racine ? [`Ses racines : ${avecAnnee(o.racine)}`] : undefined,
-      // La commande reste d'un seul tenant, pour être copiée telle quelle.
-      brut: [`  curl -sL ${site}/oeuvre/${encodeURIComponent(o.id)}`],
-    })),
+    sections: cartels.length ? cartels : SANS_CARTEL,
     liens: [
+      // Le labo, lui, a son propre contrôle en texte.
+      ...(s.id === 'labo' ? [{ label: 'Le contrôle au terminal', url: `${site}/labo` }] : []),
       { label: 'Dans la visite', url: `${site}/visite#salle-${encodeURIComponent(s.id)}` },
       { label: 'Tout le musée au terminal', url: site },
     ],
   });
 }
 
+// Au terminal, une adresse qui ne mène à rien rend le plan : chaque salle et sa commande.
+export function pageInconnue({ musee, site }) {
+  return renderPage({
+    titre: 'Rien dans le noir à cette adresse',
+    sections: [{
+      titre: 'Les salles qui ont des cartels',
+      brut: musee.salles.filter((s) => musee.dansSalle(s.id).length).map((s) => `  curl -sL ${site}/salle/${encodeURIComponent(s.id)}`),
+    }],
+    liens: [{ label: 'Tout le musée au terminal', url: site }],
+  });
+}
+
 export function routesCartels(app, { musee, site }) {
   const montrer = (nature, trouver, page) => app.get(`/${nature}/:ref`, (req, res, next) => {
     const fiche = req.params.ref.length <= REFERENCE_MAX && trouver(req.params.ref);
-    if (!fiche) return next();
+    // La référence saisie n'est jamais recopiée dans la réponse.
+    if (!fiche) return isTerminalClient(req) ? sendText(res.status(404), pageInconnue({ musee, site })) : next();
     if (isTerminalClient(req)) return sendText(res, page(fiche, { musee, site }));
     return res.set('Vary', 'Accept, User-Agent').redirect(302, `/visite#${nature}-${encodeURIComponent(fiche.id)}`);
   });
