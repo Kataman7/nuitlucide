@@ -17,6 +17,19 @@ describe('Worker', () => {
     expect(copies).toEqual(['https://nuitlucide.fr/__secours/page/sante']);
   });
 
+  it('recopie les lectures publiques à chaque tâche planifiée', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { headers: { 'Content-Type': 'application/json' } })));
+    const ecrites = [];
+    const taches = [];
+    const journal = vi.spyOn(console, 'log').mockImplementation(() => {});
+    worker.scheduled({}, { ORIGINE: 'https://nuitlucide.fr', SECOURS: { put: async (cle) => ecrites.push(cle) } }, { waitUntil: (p) => taches.push(p) });
+    await Promise.all(taches);
+    expect(ecrites).toContain('donnees:/api/musee');
+    expect(ecrites).toContain('texte:/');
+    expect(journal).toHaveBeenCalledWith('secours', expect.stringContaining('/api/musee ok'));
+    journal.mockRestore();
+  });
+
   it('exporte la classe du relais de la manette', () => {
     expect(typeof SalonManette).toBe('function');
   });

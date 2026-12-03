@@ -12,4 +12,8 @@ export default {
     ctx.passThroughOnException();
     return servir(requete, env, ctx);
   },
+  // Toutes les 15 minutes : copie durable des lectures publiques, au cas où l'origine tombe.
+  scheduled(_controleur, env, ctx) {
+    ctx.waitUntil(servir.rafraichirSecours(env).then((bilan) => console.log('secours', bilan.join(', '))));
+  },
 };

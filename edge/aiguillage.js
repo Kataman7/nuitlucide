@@ -94,4 +94,24 @@ const COURTES = new Map([
 ]);
 export const dureeCacheEdge = (methode, url) => (methode === 'GET' && !url.search ? (COURTES.get(url.pathname) ?? 0) : 0);
 
+// Lectures publiques recopiées toutes les 15 minutes dans un stockage durable et global (KV) :
+// si le serveur tombe pendant la semaine du jury, l'edge les ressert depuis tous ses datacenters.
+// /api/musee nourrit la visite 3D : sans lui, le musée resterait vide.
+export const COPIES_DURABLES = [
+  { chemin: '/', terminal: true },
+  { chemin: '/labo', terminal: true },
+  { chemin: '/visite', terminal: false },
+  { chemin: '/credits', terminal: false },
+  { chemin: '/api/musee', terminal: false },
+  { chemin: '/api/souvenirs', terminal: false },
+  { chemin: '/api/labo', terminal: false },
+  { chemin: '/api/assistant', terminal: false },
+];
+
+// Les données JSON sont les mêmes pour curl et le navigateur ; les pages ont deux rendus.
+export function cleDurable(url, terminal) {
+  const rendu = url.pathname.startsWith('/api/') ? 'donnees' : (terminal && 'texte') || 'page';
+  return `${rendu}:${url.pathname}${url.search}`;
+}
+
 export const MESSAGE_PANNE = 'Le serveur du musée ne répond pas pour le moment. La visite 3D continue ; le guide et le labo reviennent bientôt.';

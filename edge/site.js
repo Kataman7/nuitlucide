@@ -9,6 +9,8 @@ import {
   aiguiller,
   cachePour,
   candidats,
+  COPIES_DURABLES,
+  cleDurable,
   cleSecours,
   clientTerminal,
   dureeCacheEdge,
@@ -53,6 +55,38 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
     return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '30' } });
   }
 
+  // Copie du datacenter d'abord (la plus fraîche), sinon copie durable (KV, partout).
+  async function copieDeSecours(env, url, terminal, cle) {
+    const locale = await cacheSecours().match(cle).catch(() => undefined);
+    if (locale) return locale;
+    const durable = await env.SECOURS?.getWithMetadata(cleDurable(url, terminal), 'arrayBuffer').catch(() => null);
+    if (!durable?.value) return undefined;
+    return new Response(durable.value, { headers: { 'Content-Type': durable.metadata?.type ?? 'text/plain; charset=utf-8' } });
+  }
+
+  // Tâche planifiée : recopie les lectures publiques de l'origine dans KV.
+  async function rafraichirSecours(env) {
+    const base = new URL(env.ORIGINE);
+    const bilan = [];
+    for (const { chemin, terminal } of COPIES_DURABLES) {
+      const url = new URL(chemin, base);
+      // « bot » : l'audience du serveur ne compte pas ces lectures.
+      const entetes = terminal
+        ? { 'user-agent': 'curl/8 nuitlucide-secours-bot', accept: '*/*' }
+        : { 'user-agent': 'Mozilla/5.0 (nuitlucide-secours-bot)', accept: 'text/html,application/json' };
+      try {
+        const r = await versOrigine(new Request(url, { headers: entetes }));
+        if (!gardableEnSecours('GET', url, r)) throw new Error(`statut ${r.status}`);
+        const type = r.headers.get('content-type') ?? 'application/octet-stream';
+        await env.SECOURS.put(cleDurable(url, terminal), await r.arrayBuffer(), { metadata: { type, quand: new Date().toISOString() } });
+        bilan.push(`${chemin} ok`);
+      } catch (e) {
+        bilan.push(`${chemin} ${e.message}`);
+      }
+    }
+    return bilan;
+  }
+
   async function origine(requete, url, env, ctx) {
     const terminal = clientTerminal(url, requete.headers);
     let reponse = null;
@@ -65,7 +99,7 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
     }
     const cle = cleSecours(url, terminal);
     if (originEnPanne(reponse)) {
-      const copie = requete.method === 'GET' ? await cacheSecours().match(cle).catch(() => undefined) : undefined;
+      const copie = requete.method === 'GET' ? await copieDeSecours(env, url, terminal, cle) : undefined;
       if (copie) return avecEntetes(copie, { [MARQUE]: 'secours', 'Cache-Control': 'no-cache' });
       return avecEntetes(horsLigne(url, terminal), { ...ENTETES_SECURITE, [MARQUE]: 'hors-ligne' });
     }
@@ -154,7 +188,7 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
   }
 
   // ---------- Point d'entrée ----------
-  return async function servir(requete, env, ctx) {
+  async function servir(requete, env, ctx) {
     const url = new URL(requete.url);
     const route = aiguiller({ methode: requete.method, url, entetes: requete.headers, manetteEdge: env.MANETTE !== 'origine' });
     switch (route.type) {
@@ -171,5 +205,7 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
       default:
         return origine(requete, url, env, ctx);
     }
-  };
+  }
+  servir.rafraichirSecours = rafraichirSecours;
+  return servir;
 }

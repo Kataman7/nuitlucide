@@ -32,6 +32,20 @@ function fauxCache() {
   };
 }
 
+function fauxKv() {
+  const donnees = new Map();
+  return {
+    donnees,
+    async put(cle, valeur, { metadata } = {}) {
+      donnees.set(cle, { valeur, metadata });
+    },
+    async getWithMetadata(cle) {
+      const d = donnees.get(cle);
+      return d ? { value: d.valeur, metadata: d.metadata } : { value: null, metadata: null };
+    },
+  };
+}
+
 function monter({ origine = async () => new Response('origine', { headers: { 'Content-Type': 'text/plain' } }), env = {}, code, fichiers = {} } = {}) {
   const cache = fauxCache();
   const versOrigine = vi.fn(origine);
@@ -180,6 +194,33 @@ describe('site à l’edge : origine', () => {
     const page = await demander('/visite');
     expect(page.status).toBe(503);
     expect(await page.text()).toMatch(/lang="fr"[\s\S]*\/musee\//);
+  });
+
+  it('sans copie locale, ressert la copie durable (KV) écrite par la tâche planifiée', async () => {
+    const kv = fauxKv();
+    let enPanne = false;
+    const origine = async (requete) => {
+      if (enPanne) return new Response('tunnel coupé', { status: 530 });
+      const u = new URL(requete.url);
+      if (u.pathname === '/api/labo') return new Response('erreur', { status: 500 });
+      if (u.pathname === '/api/assistant') throw new Error('injoignable');
+      const texte = requete.headers.get('user-agent').startsWith('curl');
+      return new Response(texte ? `texte ${u.pathname}` : `page ${u.pathname}`, { headers: { 'Content-Type': texte ? 'text/plain' : 'application/json' } });
+    };
+    const { demander, env } = monter({ origine, env: { SECOURS: kv } });
+    const servir = creerSite({ versOrigine: origine, cacheSecours: () => fauxCache() });
+    const bilan = await servir.rafraichirSecours(env);
+    expect(bilan).toContain('/api/musee ok');
+    expect(bilan).toContain('/api/labo statut 500');
+    expect(bilan).toContain('/api/assistant injoignable');
+    expect(kv.donnees.get('texte:/').metadata.type).toBe('text/plain');
+    enPanne = true;
+    const donnees = await demander('/api/musee');
+    expect(await donnees.text()).toBe('page /api/musee');
+    expect(donnees.headers.get('x-nuitlucide-edge')).toBe('secours');
+    const curl = await demander('/', { headers: { 'user-agent': 'curl/8', accept: '*/*' } });
+    expect(await curl.text()).toBe('texte /');
+    expect((await demander('/api/labo')).status).toBe(503);
   });
 
   it('ne garde ni les écritures ni l’admin', async () => {
