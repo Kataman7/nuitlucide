@@ -84,3 +84,15 @@ Le musée a grandi pendant la nuit : moteur 3D, service en Europe (`edge/`), mac
 | `src/mcp/stockage.js:22` : `readFileSync` à chaque lecture du stockage | à chaque requête du compteur et des parcours | confirmé, mais quelques kilo-octets lus et analysés : gain inférieur à la milliseconde, signalé sans correction |
 
 Parmi les moyens, une piste réelle : 4 photographies d'œuvres de plus de 200 Ko (`www/assets/oeuvres/`). `moteur.js:302`, une minuterie sans arrêt, n'existe qu'avec `?perf=1` et se tait quand l'onglet est caché (faux positif). Les trois `variable-css-animee` de la lampe et de la planche sont déjà neutralisés par `@property … inherits: false` (§ 3). Bilan : le code écrit cette nuit suit déjà les règles du skill ; aucune correction ne rembourserait ses tokens.
+
+## 7. Le casino et la station en orbite (4 décembre, 1h)
+
+Deux ailes arrivées après minuit : la salle de jeu 3D (`www/musee/casino/`, machines, blackjack, poker) et la station en orbite avec sa baie sur la Terre (`www/musee/monde/`). Le détecteur lit tout le code pour le contexte et ne rapporte que ces dossiers : `detecter.mjs src www edge --seulement www/musee/casino`, puis `--seulement www/musee/monde`. Aucun signalement grave, quatre moyens.
+
+| Signalement | Fréquence réelle | Verdict |
+|---|---|---|
+| `casino/regles/blackjack.js:68` : copie de l'état par `JSON.parse(JSON.stringify())` | une fois par action du joueur (tirer, rester, doubler), sur un état de quelques centaines d'octets | confirmé mais négligeable : signalé sans correction |
+| `monde/souvenir.js:132` : écouteur posé dans une fonction appelée plusieurs fois | une fois par bouton créé, à l'ouverture de la borne | faux positif : chaque bouton a le sien, rien ne s'accumule |
+| `monde/textures/terre-jour.webp` (233 Ko) et `terre-masques.webp` (339 Ko) | chargées une fois, à l'entrée dans la station | à garder : 2 048 × 1 024, la taille plafond conseillée par le skill pour une texture plein écran ; on y voit la Terre de près |
+
+Bilan : les deux ailes de la nuit suivent les règles du skill dès leur écriture.
