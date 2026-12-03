@@ -1,0 +1,17 @@
+name: "TPS Challenge — Appel de l'usine qualité"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  tps-challenge:
+    uses: Haingue/nuitdelinfo2026/.github/workflows/quality.yml@v1
+    with:
+      team-name: "LUCIA CAMINOS"
+      identity-hash: "495f8a7daf7df8b104fc2ffc648d7af0f8a0aaf4e08b61a3ecedaa600c31fd8b"
+      sonar-org: "nuit-lucide"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

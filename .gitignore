@@ -1,0 +1,21 @@
+node_modules/
+coverage/
+.env
+*.log
+logs.jsonl
+.pole
+.claude/worktrees/
+.scannerwork/
+# Images brutes (PNG de 3 Mo) : seules les versions WebP de www/assets/ sont versionnées.
+medias/brut/
+# Vidéos de démo (plusieurs Mo) : publiées là où la fiche du défi le demande, pas dans git.
+medias/videos/
+
+# Outils de travail : restent sur le PC, jamais dans le dépôt public.
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.mcp.json
+.worktreeinclude
+docs/
