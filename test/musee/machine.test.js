@@ -1,0 +1,232 @@
+// @vitest-environment happy-dom
+// La machine à souvenirs (www/machine.html + www/machine.js) : tirage, rouleaux, gains, guide.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chargerMusee } from '../../src/data/musee.js';
+import { creerCaisse } from '../../www/jetons.js';
+import {
+  alea, bande, commentaireDeRepli, creerSon, demarrer, epoque, gain, GARANTIE, porteur, probabilites, questionGuide, rouleaux, tirer,
+} from '../../www/machine.js';
+
+const ici = path.dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(path.join(ici, '..', '..', 'www', 'machine.html'), 'utf8');
+const corps = html.match(/<body[^>]*>([\s\S]*)<\/body>/)[1].replaceAll(/<script[\s\S]*?<\/script>/g, '');
+const musee = chargerMusee();
+const donnees = { oeuvres: musee.oeuvres, salles: musee.salles };
+const legendaire = musee.oeuvres.find((o) => o.rarete === 'légendaire');
+const commune = musee.oeuvres.find((o) => o.rarete === 'commune');
+
+afterEach(() => {
+  localStorage.clear();
+  document.body.innerHTML = '';
+});
+
+describe('la mécanique', () => {
+  it('tire au hasard du navigateur, entre 0 et 1', () => {
+    const x = alea({ getRandomValues: (t) => { t[0] = 2 ** 31; return t; } });
+    expect(x).toBe(0.5);
+    const y = alea();
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y).toBeLessThan(1);
+  });
+
+  it('range une année dans son époque', () => {
+    expect(epoque(2006)).toBe('2006 → 2010');
+    expect(epoque(2026)).toBe('2021 → 2026');
+    expect(epoque(2046)).toBe('2037 → 2046');
+    expect(epoque(1999)).toBe('1999 → 1999');
+  });
+
+  it('raccourcit le porteur au premier groupe', () => {
+    expect(porteur('Katalin Karikó et Drew Weissman, puis les équipes')).toBe('Katalin Karikó et Drew Weissman');
+    expect(porteur('un très long collectif de chercheuses et de chercheurs venus de partout', 30)).toBe('un très long collectif de…');
+    expect(porteur(undefined)).toBe('');
+  });
+
+  it('pondère par rareté : la commune sort plus souvent que la légendaire', () => {
+    const p = probabilites(musee.oeuvres);
+    expect(p.commune + p.rare + p['légendaire']).toBeCloseTo(1);
+    expect(p.commune).toBeGreaterThan(p.rare);
+    expect(p.rare).toBeGreaterThan(p['légendaire']);
+  });
+
+  it('tire une œuvre selon le hasard donné, et garantit la légendaire', () => {
+    expect(tirer(musee.oeuvres, 0)).toBe(musee.oeuvres[0]);
+    expect(tirer(musee.oeuvres, 0.999999)).toBe(musee.oeuvres.at(-1));
+    expect(tirer(musee.oeuvres, 0.5, { garantie: true }).rarete).toBe('légendaire');
+    expect(tirer([commune], 1)).toBe(commune);
+  });
+
+  it('donne les trois rouleaux d’une œuvre', () => {
+    const r = rouleaux(musee.oeuvre('trou-noir-2019'), musee.salles);
+    expect(r.map((x) => x.valeur)).toEqual(['2016 → 2020', 'Espace', 'Collaboration Event Horizon Telescope']);
+    expect(rouleaux({ ...commune, salle: 'inconnue' }, musee.salles)[1].valeur).toBe('inconnue');
+  });
+
+  it('fabrique une bande qui finit sur la valeur tirée', () => {
+    const b = bande(['a', 'b', 'c'], 'c', 5, () => 0);
+    expect(b).toEqual(['a', 'a', 'a', 'a', 'c']);
+    expect(bande(['c'], 'c', 3)).toEqual(['c', 'c', 'c']);
+  });
+
+  it('paie selon la rareté, et rend un jeton pour un doublon', () => {
+    expect(gain(commune, true)).toBe(0);
+    expect(gain(legendaire, true)).toBe(3);
+    expect(gain(commune, false)).toBe(1);
+  });
+
+  it('pose au guide une question courte qui cite la visite', () => {
+    const q = questionGuide(legendaire, musee.oeuvres.slice(0, 6));
+    expect(q.length).toBeLessThanOrEqual(500);
+    expect(q).toContain(legendaire.titre);
+    expect(q).toContain('déjà réveillé');
+    expect(questionGuide(commune)).not.toContain('déjà réveillé');
+  });
+
+  it('écrit un commentaire de repli sans répéter la phrase de réveil', () => {
+    const c = commentaireDeRepli(legendaire, musee.oeuvres);
+    expect(c).toContain('Jackpot');
+    expect(c).not.toContain(legendaire.resume);
+    expect(c).toMatch(/va voir « .+ »/);
+    expect(commentaireDeRepli(commune, [commune])).not.toContain('va voir');
+  });
+});
+
+describe('le son', () => {
+  it('reste muet tant qu’on ne l’allume pas', () => {
+    const Contexte = vi.fn(function Contexte() {
+      this.currentTime = 0;
+      this.destination = {};
+    });
+    vi.stubGlobal('OscillatorNode', vi.fn(function Osc() { this.connect = (x) => x; this.start = vi.fn(); this.stop = vi.fn(); }));
+    vi.stubGlobal('GainNode', vi.fn(function Gain() { this.gain = { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }; this.connect = (x) => x; }));
+    const son = creerSon(Contexte);
+    son.jackpot();
+    expect(Contexte).not.toHaveBeenCalled();
+    expect(son.basculer()).toBe(true);
+    son.arret(0);
+    son.jackpot();
+    expect(OscillatorNode).toHaveBeenCalledTimes(4);
+    expect(son.basculer()).toBe(false);
+    expect(son.actif).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
+function monter(options = {}) {
+  document.body.innerHTML = corps;
+  const caisse = options.caisse ?? creerCaisse();
+  const son = { arret: vi.fn(), jackpot: vi.fn(), basculer: vi.fn(() => true) };
+  const machine = demarrer(document, {
+    charger: () => Promise.resolve(donnees),
+    demanderGuide: options.demanderGuide ?? (() => Promise.resolve({ reponse: 'Un commentaire du guide.' })),
+    caisse,
+    hasard: options.hasard ?? (() => 0),
+    reduit: options.reduit ?? true,
+    attendre: () => Promise.resolve(),
+    son,
+  });
+  return { ...machine, caisse, son };
+}
+
+describe('la page de la machine', () => {
+  it('affiche la table des gains, les jetons et l’album vide', async () => {
+    const m = monter();
+    await m.pret;
+    expect(document.getElementById('chance-legendaire').textContent).toMatch(/%$/);
+    expect(document.getElementById('jetons-nombre').textContent).toBe('3');
+    expect(document.querySelectorAll('#jetons-pile .jeton')).toHaveLength(3);
+    expect(document.getElementById('album-nombre').textContent).toBe(`0 / ${musee.oeuvres.length}`);
+    expect(document.getElementById('machine').dataset.etat).toBe('pret');
+  });
+
+  it('un tirage dépense un jeton, montre l’œuvre, la range et la fait commenter', async () => {
+    const m = monter();
+    await m.pret;
+    const oeuvre = await m.lancer();
+    expect(oeuvre).toBe(musee.oeuvres[0]);
+    expect(document.getElementById('resultat').hidden).toBe(false);
+    expect(document.getElementById('resultat-titre').textContent).toBe(oeuvre.titre);
+    expect(document.getElementById('aller-visite').getAttribute('href')).toBe(`/visite#oeuvre-${oeuvre.id}`);
+    expect([...document.querySelectorAll('.rouleau-final')].map((e) => e.textContent)).toEqual(rouleaux(oeuvre, musee.salles).map((r) => r.valeur));
+    expect(document.getElementById('commentaire').textContent).toBe('Un commentaire du guide.');
+    expect(document.getElementById('commentaire-source').textContent).toContain('IA');
+    expect(document.getElementById('album-liste').children).toHaveLength(1);
+    expect(document.getElementById('annonce-machine').textContent).toContain(oeuvre.titre);
+    expect(m.son.arret).toHaveBeenCalledTimes(3);
+  });
+
+  it('déclenche le jackpot sur une légendaire et paie trois jetons', async () => {
+    const m = monter({ hasard: () => 0.5 });
+    await m.pret;
+    for (let i = 0; i < GARANTIE - 1; i += 1) m.caisse.collecter(`tirage-${i}`);
+    const oeuvre = await m.lancer();
+    expect(oeuvre.rarete).toBe('légendaire');
+    expect(document.getElementById('machine').hasAttribute('data-jackpot')).toBe(true);
+    expect(document.getElementById('resultat-rarete').textContent).toContain('Jackpot');
+    expect(m.son.jackpot).toHaveBeenCalled();
+    expect(m.caisse.jetons).toBe(3 - 1 + 3);
+  });
+
+  it('montre le visuel de l’œuvre tirée quand elle en a un', async () => {
+    const avecVisuel = musee.oeuvres.findIndex((o) => o.visuel);
+    const total = musee.oeuvres.slice(0, avecVisuel).reduce((s, o) => s + { commune: 6, rare: 3, 'légendaire': 1 }[o.rarete], 0);
+    const tout = musee.oeuvres.reduce((s, o) => s + { commune: 6, rare: 3, 'légendaire': 1 }[o.rarete], 0);
+    const m = monter({ hasard: () => (total + 0.5) / tout });
+    await m.pret;
+    const oeuvre = await m.lancer();
+    expect(oeuvre.visuel).toBeTruthy();
+    expect(document.getElementById('resultat-visuel').hidden).toBe(false);
+    expect(document.querySelector('#resultat-visuel img').getAttribute('src')).toBe(`${oeuvre.visuel}-800.webp`);
+  });
+
+  it('se rabat sur le commentaire écrit à l’avance si le guide dort', async () => {
+    const m = monter({ demanderGuide: () => Promise.reject(new Error('503')) });
+    await m.pret;
+    await m.lancer();
+    expect(document.getElementById('commentaire-source').textContent).toContain('écrit à l’avance');
+    const m2 = monter({ demanderGuide: () => Promise.resolve({}) });
+    await m2.pret;
+    await m2.lancer();
+    expect(document.getElementById('commentaire-source').textContent).toContain('écrit à l’avance');
+  });
+
+  it('refuse de tirer sans jeton et dit comment en gagner', async () => {
+    const caisse = creerCaisse();
+    caisse.depenser(); caisse.depenser(); caisse.depenser();
+    const m = monter({ caisse });
+    await m.pret;
+    expect(document.getElementById('tirer').textContent).toBe('Il te manque un jeton');
+    expect(await m.lancer()).toBeNull();
+    expect(document.getElementById('sans-jeton').hidden).toBe(false);
+    expect(document.getElementById('annonce-machine').textContent).toContain('Réveille un souvenir');
+  });
+
+  it('fait vraiment tourner les rouleaux sans le mouvement réduit, et ignore un second clic', async () => {
+    const m = monter({ reduit: false, hasard: () => 0.3 });
+    await m.pret;
+    const premier = m.lancer();
+    expect(document.getElementById('machine').getAttribute('aria-busy')).toBe('true');
+    expect(await m.lancer()).toBeNull();
+    await premier;
+    expect(document.getElementById('machine').hasAttribute('aria-busy')).toBe(false);
+    expect(document.getElementById('machine').dataset.etat).toBe('arrete');
+    expect(document.querySelectorAll('.rouleau-final')).toHaveLength(3);
+  });
+
+  it('allume et coupe le son, et signale un musée introuvable', async () => {
+    const m = monter();
+    await m.pret;
+    document.getElementById('son').click();
+    expect(document.getElementById('son').getAttribute('aria-pressed')).toBe('true');
+    expect(document.getElementById('son').textContent).toBe('Son : allumé');
+
+    document.body.innerHTML = corps;
+    const m2 = demarrer(document, { charger: () => Promise.reject(new Error('hors ligne')), son: creerSon(null) });
+    await m2.pret;
+    expect(document.getElementById('annonce-machine').textContent).toContain('ne trouve pas');
+    expect(await m2.lancer()).toBeNull();
+  });
+});

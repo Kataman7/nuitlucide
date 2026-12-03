@@ -18,6 +18,7 @@ import { securite } from './securite.js';
 import { chargerMusee, lireEditions } from './data/musee.js';
 import { renderVisite } from './musee/visite.js';
 import { renderCredits } from './musee/credits.js';
+import { render404 } from './musee/erreur.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(here, '..', 'www');
@@ -130,6 +131,7 @@ export function createApp({ logger = createLogger(), audience = createAudience()
   const pageVisite = renderVisite(musee, editions);
   app.get('/visite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageVisite));
   const pageCredits = renderCredits(musee);
+  const page404 = render404();
   app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
   app.get('/api/musee',(_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres }));
 
@@ -149,6 +151,8 @@ export function createApp({ logger = createLogger(), audience = createAudience()
 
   app.use((req, res) => {
     if (isTerminalClient(req)) return sendText(res.status(404), renderPage({ titre: '404 — page introuvable', sections: [{ texte: `Rien à l’adresse ${req.path}. Essaie / ou /visite.` }] }));
+    // Un navigateur reçoit la page « Ce souvenir s'est effacé » ; une API, du JSON.
+    if (!req.path.startsWith('/api/') && req.accepts(['json', 'html']) === 'html') return res.status(404).type('html').send(page404);
     res.status(404).json({ erreur: 'introuvable', chemin: req.path });
   });
   app.use(errorHandler(logger));

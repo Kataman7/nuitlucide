@@ -52,8 +52,8 @@ export function creerTorche({ couleur = 0xffd49a, force = 4, ambiance = 0x8da2c8
     set facteur(k) {
       st.facteur = k;
     },
-    // la lampe suit le regard avec un lissage de 120 ms (une vraie lampe a du poids) ; k = 0 : sans lissage
-    suivre(position, direction, dt, k = 8.3) {
+    // la lampe suit le regard avec un léger lissage (0,18 par image à 60 i/s, quelle que soit la cadence) ; k = 0 : sans lissage
+    suivre(position, direction, dt, k = 11.9) {
       pos.copy(position);
       const a = k > 0 ? 1 - Math.exp(-k * dt) : 1;
       dir.lerp(direction, a).normalize();

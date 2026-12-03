@@ -93,9 +93,13 @@
   --duree-apparition: 2.4s;
   --duree-curseur: 1.06s;
   --duree-secours: 3s;
+  --duree-luciole: 2.6s;
+  --luciole-cachee: 0.12;
   --courbe-ui: cubic-bezier(0.2, 0, 0, 1);
   --courbe-reveil: cubic-bezier(0.2, 0.7, 0.2, 1);
   --courbe-oubli: cubic-bezier(0.6, 0, 0.9, 0.4);
+  --courbe-rouleau: cubic-bezier(0.12, 0.6, 0.2, 1);
+  --duree-jackpot: 600ms;
 
   /* La lampe : position (--lx, --ly) écrite par www/lampe.js. */
   --lampe-rayon: clamp(8.75rem, 22vmin, 16rem);
@@ -113,6 +117,7 @@
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: var(--nuit-800); }
 body {
   margin: 0;
@@ -524,6 +529,147 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .edition-chiffres { color: var(--brume); font-size: var(--t-mention); }
 .visite-guide { max-width: 44rem; margin-top: var(--e-6); }
 .page-visite footer.visite-pied { max-width: none; padding: var(--e-5) var(--marge); }
+
+/* ---------- Les 20 lucioles et le final de 16:39 ---------- */
+.visite-salle { position: relative; }
+.luciole {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  z-index: 3;
+  width: var(--cible);
+  height: var(--cible);
+  min-height: var(--cible);
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon-rond);
+  background: transparent;
+  opacity: var(--luciole-cachee);
+  transition: opacity var(--duree-reveil) var(--courbe-reveil);
+}
+.luciole::before {
+  content: '';
+  display: block;
+  width: var(--e-2);
+  height: var(--e-2);
+  margin: auto;
+  border-radius: var(--rayon-rond);
+  background: var(--luciole);
+  box-shadow: 0 0 var(--e-3) var(--e-1) var(--luciole-halo);
+}
+.luciole[data-visible], .luciole:focus-visible, .luciole:hover, .luciole[data-trouvee] { opacity: 1; }
+.luciole[data-visible]::before, .luciole:focus-visible::before { animation: luciole var(--duree-luciole) ease-in-out infinite alternate; }
+.luciole[data-trouvee]::before { box-shadow: 0 0 var(--e-4) var(--e-2) var(--luciole-halo); }
+@keyframes luciole { from { transform: scale(0.8); } to { transform: scale(1.15); } }
+.visite-nuits .compteur-nombre { font-size: var(--t-titre-3); }
+.visite-indice { color: var(--luciole); max-width: var(--mesure); }
+.edition[data-trouvee] { box-shadow: inset 0 var(--trait-focus) 0 var(--luciole); }
+.final { margin: var(--e-7) var(--marge) 0; padding: var(--e-6) var(--e-5); background: var(--nuit-700); box-shadow: inset 0 0 0 var(--trait) var(--lampe); }
+.final-heure {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: var(--t-geant);
+  font-weight: var(--graisse-geante);
+  font-variation-settings: 'FLAR' var(--flair-reveille);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--interligne-geant);
+  color: var(--lampe);
+  max-width: none;
+}
+
+/* ---------- 404 : ce souvenir s'est effacé ---------- */
+.page-404 { background: var(--nuit-900); }
+.page-404 main.perdu { max-width: 52rem; min-height: 100svh; display: grid; align-content: center; padding: var(--e-7) var(--marge); }
+.perdu-rouleaux { grid-template-columns: repeat(3, 1fr); max-width: 24rem; margin-bottom: var(--e-6); }
+.perdu-rouleaux .rouleau-case { color: var(--brume); font-size: var(--t-titre-3); }
+.perdu-portes { display: flex; flex-wrap: wrap; gap: var(--e-4); margin: var(--e-5) 0; }
+
+/* ---------- La machine à souvenirs (www/machine.html) ---------- */
+.caisse { display: flex; align-items: baseline; gap: var(--e-2); margin: 0 0 0 auto; }
+.caisse .compteur-nombre { font-size: var(--t-titre-3); }
+.jetons-pile { display: inline-flex; align-self: center; padding-left: var(--e-2); }
+.jeton {
+  width: var(--e-4);
+  height: var(--e-4);
+  margin-left: calc(var(--e-2) * -1);
+  border-radius: var(--rayon-rond);
+  background: var(--lampe);
+  border: var(--trait) solid var(--filament);
+}
+.page-machine main.machine-page { max-width: none; padding: 0 var(--marge) var(--e-8); }
+.machine-intro { padding: var(--e-8) 0 var(--e-6); max-width: 52rem; }
+.machine {
+  max-width: 64rem;
+  padding: var(--e-5);
+  border: var(--trait) solid var(--filament);
+  outline: var(--trait) solid var(--nuit-500);
+  outline-offset: var(--e-2);
+  background: var(--nuit-900);
+}
+.machine-plaque {
+  font-size: var(--t-chapeau);
+  color: var(--filament);
+  margin: 0 0 var(--e-5);
+  text-align: center;
+}
+.rouleaux { display: grid; gap: var(--e-3); grid-template-columns: 1fr; }
+@media (min-width: 48rem) { .rouleaux { grid-template-columns: 1fr 1fr 1.4fr; } }
+.rouleau-nom { margin: 0 0 var(--e-2); color: var(--brume); font-size: var(--t-mention); }
+.rouleau-fenetre {
+  --case: 6.5rem;
+  height: var(--case);
+  overflow: hidden;
+  border: var(--trait) solid var(--nuit-500);
+  background: radial-gradient(ellipse 80% 90% at 50% 0%, var(--lampe-tache), var(--nuit-transparent)), var(--nuit-800);
+  transition: border-color var(--duree-jackpot) var(--courbe-reveil), background-color var(--duree-jackpot) var(--courbe-reveil);
+}
+.rouleau-bande { display: flex; flex-direction: column; transform: translateY(0); }
+.machine[data-etat='tourne'] .rouleau-bande {
+  transform: translateY(calc(var(--case) * var(--cases) * -1));
+  transition: transform var(--duree) var(--courbe-rouleau);
+}
+.rouleau-case {
+  flex: none;
+  height: var(--case);
+  display: grid;
+  place-items: center;
+  padding: 0 var(--e-3);
+  text-align: center;
+  font-family: var(--police-titre);
+  font-weight: var(--graisse-reveillee);
+  font-variation-settings: 'FLAR' var(--flair-reveille);
+  font-size: var(--t-chapeau);
+  line-height: var(--interligne-titre);
+  color: var(--lune);
+}
+.rouleau-final { animation: arret var(--duree-ui) var(--courbe-ui); }
+@keyframes arret { from { color: var(--lampe-coeur); } }
+.machine[data-jackpot] { border-color: var(--lampe); }
+.machine[data-jackpot] .rouleau-fenetre { border-color: var(--filament); background-color: var(--nuit-600); }
+.machine[data-jackpot] .rouleau-case { color: var(--lampe); }
+.machine[data-jackpot] .machine-plaque { color: var(--lampe); }
+.machine-commandes { display: flex; flex-wrap: wrap; gap: var(--e-4); align-items: center; margin-top: var(--e-5); }
+.machine-commandes .bouton { min-width: 14rem; }
+.machine-annonce { margin: var(--e-4) 0 0; color: var(--brume); }
+
+.resultat { max-width: 52rem; margin-top: var(--e-7); padding: var(--e-5); background: var(--nuit-700); }
+.resultat[data-rarete='légendaire'] { box-shadow: inset 0 0 0 var(--trait) var(--filament); }
+.resultat-visuel { margin: 0 0 var(--e-4); }
+.resultat-visuel img { display: block; width: 100%; height: auto; filter: var(--filtre-reveil); }
+.resultat-rarete { margin: 0 0 var(--e-2); color: var(--lampe); font-variant-numeric: tabular-nums; }
+.resultat-titre { font-size: var(--t-titre-3); }
+.resultat-gain { color: var(--brume); }
+.resultat-liens { display: flex; flex-wrap: wrap; gap: var(--e-4); }
+.commentaire { margin: var(--e-6) 0 0; padding-top: var(--e-4); border-top: var(--filet); }
+.commentaire-texte { margin: 0 0 var(--e-2); font-size: var(--t-chapeau); line-height: var(--interligne-titre); max-width: var(--mesure); }
+
+.gains, .album { max-width: 52rem; margin-top: var(--e-8); }
+.album-nombre { color: var(--brume); font-family: var(--police-texte); font-size: var(--t-chapeau); font-weight: var(--graisse-texte); }
+.album-liste { list-style: none; padding: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+.album-carte { display: grid; gap: var(--e-1); padding: var(--e-3); background: var(--nuit-700); border-top: var(--trait-focus) solid var(--brume); }
+.album-carte[data-rarete='rare'] { border-top-color: var(--lampe); }
+.album-carte[data-rarete='légendaire'] { border-top-color: var(--filament); }
+.album-rarete { color: var(--brume); font-size: var(--t-mention); }
 
 /* ---------- Planche de style (www/planche.html) ---------- */
 .planche main { max-width: none; padding: 0; }
