@@ -1,19 +1,60 @@
-// Les autres visiteurs en 3D : trois InstancedMesh pour tous (corps de luciole, lampe tenue,
+// Les autres visiteurs en 3D : trois InstancedMesh pour tous (silhouette de luciole, lampe tenue,
 // faisceau), soit trois appels de dessin quel que soit le nombre de visiteurs.
 import { HAUTEUR_LAMPE } from './calcul.js';
 
 export const MAX_AUTRES = 11;
 const CONE = (19 * Math.PI) / 180; // bord du cône de la lampe du moteur
 const LONGUEUR_FAISCEAU = 4;
-const CENTRE_CORPS = 0.78; // sous les yeux (y reçu = hauteur des yeux)
+export const HAUTEUR_YEUX = 1.62; // y reçu = hauteur des yeux ; la silhouette part du sol
+
+// Profil d'une luciole debout (rayon, hauteur en mètres), tourné autour de l'axe vertical :
+// pieds, taille, épaules, cou, tête. Une seule géométrie, sans fichier à charger.
+export const PROFIL = [
+  [0, 0], [0.13, 0.02], [0.16, 0.25], [0.15, 0.6], [0.19, 0.95], [0.24, 1.22], [0.22, 1.33],
+  [0.08, 1.4], [0.09, 1.43], [0.12, 1.5], [0.13, 1.57], [0.11, 1.65], [0.06, 1.7], [0, 1.72],
+];
+
+export function geometrieLuciole(THREE, segments = 18) {
+  return new THREE.LatheGeometry(PROFIL.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+}
+
+// Lueur de contour (Fresnel) : le cœur reste sombre, les bords s'allument, en additif.
+export function materiauLueur(THREE, couleur, force = 0.9) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uCouleur: { value: new THREE.Color(couleur) }, uForce: { value: force } },
+    vertexShader: `
+      varying vec3 vNormale;
+      varying vec3 vVue;
+      void main() {
+        vec4 position4 = vec4(position, 1.0);
+        vec3 normale4 = normal;
+        #ifdef USE_INSTANCING
+          position4 = instanceMatrix * position4;
+          normale4 = mat3(instanceMatrix) * normale4;
+        #endif
+        vec4 mv = modelViewMatrix * position4;
+        vNormale = normalize(normalMatrix * normale4);
+        vVue = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 uCouleur;
+      uniform float uForce;
+      varying vec3 vNormale;
+      varying vec3 vVue;
+      void main() {
+        float bord = pow(1.0 - abs(dot(normalize(vNormale), normalize(vVue))), 2.4);
+        gl_FragColor = vec4(uCouleur * (0.06 + 0.94 * bord) * uForce, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
 
 export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, lampe = 0xffd49a } = {}) {
   const additif = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-  const corps = new THREE.InstancedMesh(
-    new THREE.CapsuleGeometry(0.2, 0.95, 4, 10),
-    new THREE.MeshBasicMaterial({ color: luciole, opacity: 0.5, ...additif }),
-    max,
-  );
+  const corps = new THREE.InstancedMesh(geometrieLuciole(THREE), materiauLueur(THREE, luciole), max);
   const lampes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: lampe }), max);
   // cône ouvert, sommet à l'origine, ouverture vers -Z (l'avant d'une caméra three)
   const cone = new THREE.ConeGeometry(Math.tan(CONE) * LONGUEUR_FAISCEAU, LONGUEUR_FAISCEAU, 20, 1, true);
@@ -45,7 +86,7 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
       for (let k = 0; k < n; k++) {
         const [x, y, z, lacet, tangage, allumee] = autres[k].v;
         lacetSeul.setFromAxisAngle(axeY, lacet);
-        matrice.compose(p.set(x, y - CENTRE_CORPS, z), lacetSeul, un);
+        matrice.compose(p.set(x, y - HAUTEUR_YEUX, z), lacetSeul, un);
         corps.setMatrixAt(k, matrice);
         // la lampe : main droite, un peu sous le regard
         p.set(0.18, HAUTEUR_LAMPE, -0.1).applyQuaternion(lacetSeul).add({ x, y, z });
