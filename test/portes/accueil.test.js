@@ -121,3 +121,14 @@ describe('route /', () => {
     expect(r.text.replace(/\s+/g, ' ')).toContain('Essaie / ou /visite.');
   });
 });
+
+describe('accueil du terminal d’un musée encore vide', () => {
+  it('ne propose aucune commande vers une salle sans cartel', () => {
+    const vide = { salles: [{ id: 'reserve', nom: 'La réserve', description: 'En préparation.', type: 'theme' }], oeuvres: [], oeuvresDe: () => [] };
+    const texte = pageAccueil(vide, { site: SITE });
+    expect(texte).not.toContain('Entrer dans une salle');
+    expect(texte).not.toContain('/oeuvre/');
+    expect(texte).toContain('La réserve : En préparation.');
+    expect(texte).toContain(`claude mcp add --transport http nuit-lucide`);
+  });
+});
