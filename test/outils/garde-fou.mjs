@@ -128,7 +128,9 @@ if (existsSync(path.join(racine, '.env')) && !/^\.env\s*$/m.test(gitignore)) {
 
 // Dépôt public propre : l'outillage de travail reste sur le PC (voir .gitignore).
 const LOCAL_SEULEMENT = /^(\.claude\/|CLAUDE(\.local)?\.md$|AGENTS\.md$|\.mcp\.json$|\.worktreeinclude$|docs\/|\.pole$)/;
-const suivis = (spawnSync('git', ['ls-files'], { cwd: racine, encoding: 'utf8' }).stdout ?? '').split('\n').filter(Boolean);
+// git par son chemin absolu, jamais résolu par la variable PATH.
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', 'C:\\Program Files\\Git\\cmd\\git.exe', '/mingw64/bin/git'].find((p) => existsSync(p)) ?? '/usr/bin/git';
+const suivis = (spawnSync(GIT, ['ls-files'], { cwd: racine, encoding: 'utf8' }).stdout ?? '').split('\n').filter(Boolean);
 const enTrop = suivis.filter((f) => LOCAL_SEULEMENT.test(f));
 if (enTrop.length) echecs.push(`Fichiers de travail suivis par git (ils doivent rester sur le PC) : ${enTrop.slice(0, 5).join(', ')}${enTrop.length > 5 ? '…' : ''}. \`git rm -r --cached <chemin>\`.`);
 // Messages de commit sans trace d'outil : co-auteur automatique, signature d'outil, emoji de robot.
@@ -136,7 +138,7 @@ export const TRACE_OUTIL = /co-authored-by|generated with|🤖|claude code|claud
 
 // 5 et 6. Règles d'équipe, vérifiées sur les commits de la branche par rapport à origin/main.
 const git = (...a) => {
-  const r = spawnSync('git', a, { cwd: racine, encoding: 'utf8' });
+  const r = spawnSync(GIT, a, { cwd: racine, encoding: 'utf8' });
   return r.status === 0 ? r.stdout.trim() : null;
 };
 const base = git('merge-base', 'HEAD', 'origin/main');

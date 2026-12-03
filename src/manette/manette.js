@@ -176,7 +176,7 @@ export function creerManette({ salons = creerSalons(), intervallePing = 30_000, 
 
   // À brancher sur server.on('upgrade'). Renvoie false si la demande ne concerne pas la manette.
   function upgrade(req, socket, tete) {
-    const url = new URL(req.url, 'http://local');
+    const url = new URL(req.url, 'https://local');
     if (url.pathname !== CHEMIN_SOCKET) return false;
     if (!origineAutorisee(req)) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');

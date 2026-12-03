@@ -47,15 +47,7 @@ describe('sécurité et adresse canonique', () => {
       expect(r.headers['strict-transport-security']).toMatch(/max-age=\d+/);
     }
   });
-  it('renvoie le navigateur vers https et le domaine sans www, en gardant le chemin', async () => {
-    const { app } = make();
-    const http = await request(app).get('/stats?x=1').set({ ...BROWSER, ...HTTP, Host: 'nuitlucide.fr' });
-    expect(http.status).toBe(301);
-    expect(http.headers.location).toBe('https://nuitlucide.fr/stats?x=1');
-    const www = await request(app).get('/').set({ ...BROWSER, 'X-Forwarded-Proto': 'https', Host: 'www.nuitlucide.fr' });
-    expect(www.headers.location).toBe('https://nuitlucide.fr/');
-  });
-  it('ne redirige jamais curl, ni un envoi, ni un visiteur déjà en https', async () => {
+  it('ne redirige jamais : l’adresse canonique est faite par Cloudflare, avant le serveur', async () => {
     const { app } = make();
     const curl = await request(app).get('/').set({ ...CURL, ...HTTP, Host: 'www.nuitlucide.fr' });
     expect(curl.status).toBe(200);

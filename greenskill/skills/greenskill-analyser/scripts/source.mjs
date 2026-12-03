@@ -93,8 +93,8 @@ export function masquer(texte, langage) {
   return sortie.join('');
 }
 
-const MOTS_BOUCLE = /\b(for|foreach|while)\s*\(|\bdo\s*$|\.(forEach|map|flatMap|filter|reduce|some|every|find|findIndex)\s*\(/;
-const MOTS_SEQUENTIELS = /\b(for|foreach|while)\s*\(|\bdo\s*$/;
+const MOTS_BOUCLE = /(?:\b(?:for|foreach|while)\s*\()|(?:\bdo\s*$)|(?:\.(?:forEach|map|flatMap|filter|reduce|some|every|find|findIndex)\s*\()/;
+const MOTS_SEQUENTIELS = /(?:\b(?:for|foreach|while)\s*\()|(?:\bdo\s*$)/;
 const MOTS_ROUTE =/\b(app|router|server|fastify)\.(get|post|put|patch|delete|all|use)\s*\(/;
 const MOTS_RENDU = /\b(requestAnimationFrame|setAnimationLoop)\s*\(/;
 const MOTS_INTERVALLE = /\bsetInterval\s*\(/;
