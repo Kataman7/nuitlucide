@@ -5,7 +5,7 @@ import { createApp } from '../../src/app.js';
 import { chargerMusee } from '../../src/data/musee.js';
 import { createStore } from '../../src/data/store.js';
 import { createLogger } from '../../src/logs/logger.js';
-import { renderCredits } from '../../src/musee/credits.js';
+import { natureVisuel, renderCredits } from '../../src/musee/credits.js';
 
 const musee = chargerMusee();
 
@@ -22,7 +22,13 @@ describe('crédits', () => {
   it('lie le crédit à la page de la licence quand on la connaît', () => {
     const html = renderCredits({ oeuvres: [{ id: 'a', titre: 'A', type: 'reelle', annee: 2010, visuel: '/x', credit: 'Auteur, CC BY 4.0', creditUrl: 'https://exemple.org/a', source: 'https://s', sourceNom: 'S', sourceDate: '2026-12-03' }] });
     expect(html).toContain('<a href="https://exemple.org/a">Auteur, CC BY 4.0</a>');
-    expect(html).toContain('Photographie');
+    expect(html).toContain('Photographie recadrée');
+  });
+
+  it('distingue les photographies des objets évocateurs générés', () => {
+    expect(natureVisuel({ credit: 'NASA, domaine public' })).toContain('Photographie');
+    expect(natureVisuel({ credit: 'Image générée, direction artistique de Nuit Lucide' })).toContain('Objet évocateur');
+    expect(natureVisuel({})).toContain('Photographie');
   });
 
   it('sont servis sur /credits', async () => {

@@ -175,9 +175,10 @@
     "source": "https://unfccc.int/process-and-meetings/the-paris-agreement",
     "sourceNom": "CCNUCC, page de l’Accord de Paris",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/accord-paris-2015",
+    "credit": "Département d’État des États-Unis, domaine public",
+    "alt": "La salle plénière de la COP21 au Bourget : charpente rouge illuminée au-dessus de milliers de délégués.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Delegates_to_the_COP21_Climate_Change_Conference_Assemble_in_the_Plenary_Hall_Before_Speeches_By_French_President_Hollande,_Foreign_Minister_Fabius,_and_UN_Secretary-General_Ki-moon_(23069791503).jpg"
   },
   {
     "id": "batterie-lithium-2019",
@@ -235,9 +236,10 @@
     "source": "https://www.energy.gov/articles/doe-national-laboratory-makes-history-achieving-fusion-ignition",
     "sourceNom": "Département de l’Énergie des États-Unis, communiqué sur l’ignition de la fusion",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/fusion-nif-2022",
+    "credit": "Lawrence Livermore National Security (LLNL), CC BY-SA 3.0",
+    "alt": "L’intérieur de la chambre de cibles du NIF : une sphère bleue criblée de hublots, un instrument pointé vers le centre.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:National_Ignition_Facility%27s_target_chamber.jpg"
   },
   {
     "id": "couche-ozone-2023",
@@ -255,9 +257,10 @@
     "source": "https://wmo.int/news/media-centre/ozone-layer-recovery-track-helping-avoid-global-warming-05degc",
     "sourceNom": "Organisation météorologique mondiale, communiqué du 9 janvier 2023",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/ozone-2023",
+    "credit": "NASA Earth Observatory (Lauren Dauphin), domaine public",
+    "alt": "Carte NASA du 21 septembre 2023 : le trou d’ozone, tache rouge, couvre l’Antarctique et dépasse ses côtes.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Ozone_geos5_2023264_1080p_black.png"
   },
   {
     "id": "pave-orage-2030",
@@ -335,9 +338,10 @@
     "source": "https://www.ligo.caltech.edu/news/ligo20160211",
     "sourceNom": "LIGO Caltech, communiqué du 11 février 2016",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/ondes-gravitationnelles-2015",
+    "credit": "LIGO Laboratory, domaine public",
+    "alt": "Vue aérienne de LIGO Hanford : deux bras de 4 km à angle droit filent dans le désert depuis le bâtiment central.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:LIGO_Hanford_aerial_05.jpg"
   },
   {
     "id": "trou-noir-2019",
@@ -376,9 +380,10 @@
     "source": "https://science.nasa.gov/mission/mars-2020-perseverance/ingenuity-mars-helicopter/",
     "sourceNom": "NASA, page de l’hélicoptère Ingenuity",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/ingenuity-2021",
+    "credit": "NASA/JPL-Caltech/ASU/MSSS, domaine public",
+    "alt": "L’hélicoptère Ingenuity posé sur le sol rouge de Mars, panneau solaire au sommet, son ombre portée à gauche.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mastcam-Z_Gives_Ingenuity_a_Close-up.jpg"
   },
   {
     "id": "james-webb-2022",
@@ -396,9 +401,10 @@
     "source": "https://science.nasa.gov/mission/webb/",
     "sourceNom": "NASA, page de la mission Webb",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/webb-2022",
+    "credit": "NASA, ESA, CSA et STScI, domaine public",
+    "alt": "Premier champ profond de James-Webb : des milliers de galaxies dorées sur fond noir, arcs tordus par l’amas SMACS 0723.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg"
   },
   {
     "id": "dart-2022",
@@ -416,9 +422,10 @@
     "source": "https://www.nasa.gov/news-release/nasa-confirms-dart-mission-impact-changed-asteroids-motion-in-space/",
     "sourceNom": "NASA, communiqué du 11 octobre 2022",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/dart-2022",
+    "credit": "NASA/Johns Hopkins APL, domaine public",
+    "alt": "L’astéroïde Dimorphos vu par DART juste avant l’impact : un tas ovale de rochers gris dans le noir.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Dimorphos_North-Up_Image_Composition_reduced_bloom.png"
   },
   {
     "id": "oreille-sahel-2037",
@@ -536,9 +543,10 @@
     "source": "https://en.wikipedia.org/wiki/Raspberry_Pi",
     "sourceNom": "Wikipédia (anglais), « Raspberry Pi »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/raspberry-pi-2012",
+    "credit": "Philipp Bohk, CC BY-SA 3.0",
+    "alt": "Une carte Raspberry Pi modèle B de 2012 : circuit vert, ports USB, Ethernet, HDMI et sortie vidéo jaune.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:RaspberryPiModelBRev2.by.Philipp.Bohk.jpg"
   },
   {
     "id": "lets-encrypt-2015",
@@ -656,9 +664,10 @@
     "source": "https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident",
     "sourceNom": "Wikipédia (anglais), « 2010 Copiapó mining accident »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/san-jose-2010",
+    "credit": "Secretaría de Comunicaciones (gouvernement du Chili), CC BY 2.0",
+    "alt": "La capsule Fénix 2 suspendue de nuit au-dessus du puits de la mine San José, entourée de casques de sauveteurs.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Last_rescuers_(5081843488).jpg"
   },
   {
     "id": "solar-impulse-2016",
@@ -676,9 +685,10 @@
     "source": "https://aroundtheworld.solarimpulse.com/adventure",
     "sourceNom": "Solar Impulse, page « The Adventure » du tour du monde",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/solar-impulse-2016",
+    "credit": "Anthony Quintano, CC BY 2.0",
+    "alt": "Solar Impulse 2 dans un hangar à Hawaï en 2016 : son aile immense, vue de dessous, s’étire au-dessus du sol.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Solar_Impulse_2_Oahu_Hawaii_April_2016_(25614148663).jpg"
   },
   {
     "id": "tham-luang-2018",
@@ -696,9 +706,10 @@
     "source": "https://en.wikipedia.org/wiki/Tham_Luang_cave_rescue",
     "sourceNom": "Wikipédia (anglais), « Tham Luang cave rescue »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/tham-luang-2018",
+    "credit": "Mot Dang, CC BY 4.0",
+    "alt": "L’entrée de la grotte de Tham Luang vue de l’intérieur : roche sombre et stalactites ouvertes sur la forêt.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tham_Luang_Nang_Non,_cave_mouth.jpg"
   },
   {
     "id": "notre-dame-2024",
@@ -716,9 +727,10 @@
     "source": "https://fr.wikipedia.org/wiki/R%C3%A9ouverture_de_Notre-Dame_de_Paris",
     "sourceNom": "Wikipédia, « Réouverture de Notre-Dame de Paris »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/notre-dame-2024",
+    "credit": "Mariordo, CC BY-SA 4.0",
+    "alt": "La nouvelle flèche de Notre-Dame et son coq doré, encadrées par les deux tours sculptées, sous un ciel bleu.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:04_2024_New_Spire_Notre_Dame_Paris_8798.jpg"
   },
   {
     "id": "jetons-temps-2027",
