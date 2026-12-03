@@ -6,6 +6,7 @@ import path from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../../src/app.js';
 import { compterMots } from '../../src/data/musee.js';
 import { lireSouvenirFutur } from '../../src/data/souvenir-futur.js';
 import { MODELE } from '../../src/mcp/assistant.js';
@@ -144,6 +145,16 @@ describe('le mur de la nuit', () => {
     expect(depots).toBe(14);
     expect(souvenirs).toHaveLength(12);
     expect(souvenirs.filter((s) => s.id.startsWith('futur-'))).toHaveLength(10);
+  });
+
+  it('est branché sur le site, à côté du compteur des réveils', async () => {
+    const app = createApp({ logger: { info() {}, warn() {}, error() {} } });
+    const choix = await request(app).get('/api/souvenirs-futur/choix');
+    expect(choix.status).toBe(200);
+    expect(choix.body.etapes).toHaveLength(4);
+    const mur = await request(app).get('/api/souvenirs-futur');
+    expect(mur.body.souvenirs.length).toBeGreaterThanOrEqual(6);
+    expect((await request(app).post('/api/souvenirs-futur').send({ choix: {} })).status).toBe(400);
   });
 
   it('répond au site : choix, mur, dépôt, refus et limites', async () => {
