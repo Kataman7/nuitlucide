@@ -74,6 +74,10 @@ export function lieuDuVisiteur(historique, musee) {
   return `Le visiteur se tient devant « ${o.titre} » (identifiant ${o.id}, salle ${musee.nomSalle(o.salle)}) et l’éclaire avec sa lampe : « ça », « cette œuvre » ou « ce souvenir » désignent celle-là. Consulte-la avec raconter_oeuvre avant d’en parler.`;
 }
 
+// Une demande qui peut agir n'est jamais relancée toute seule : la relance referait l'action (un
+// souvenir réveillé deux fois, une visite publiée en double). On lui laisse plus de temps à la place.
+export const SANS_RELANCE = { maxRetries: 0, timeout: 45_000 };
+
 export function outilsDuGuide({ reveil = false, visite = false } = {}) {
   const fermes = Object.fromEntries(
     [
@@ -157,17 +161,21 @@ export function creerAssistant({
       if (depasse === 'visiteur') return { statut: 429, erreur: 'Beaucoup de questions d’un coup : réessaie dans quelques minutes.' };
       if (depasse === 'jour') return { statut: 429, erreur: 'L’assistant a assez parlé pour aujourd’hui. Reviens demain.' };
       const debut = Date.now();
+      const demandes = { reveil: reveilDemande(messages), visite: visiteDemandee(messages) };
       try {
-        const r = await client.beta.messages.create({
-          model: MODELE,
-          max_tokens: 1024,
-          betas: [BETA_MCP],
-          output_config: { effort: 'low' },
-          system: [systeme, lieuDuVisiteur(historique, musee)].filter(Boolean).join(' '),
-          messages,
-          mcp_servers: [{ type: 'url', url: urlMcp, name: SERVEUR }],
-          tools: outilsDuGuide({ reveil: reveilDemande(messages), visite: visiteDemandee(messages) }),
-        });
+        const r = await client.beta.messages.create(
+          {
+            model: MODELE,
+            max_tokens: 1024,
+            betas: [BETA_MCP],
+            output_config: { effort: 'low' },
+            system: [systeme, lieuDuVisiteur(historique, musee)].filter(Boolean).join(' '),
+            messages,
+            mcp_servers: [{ type: 'url', url: urlMcp, name: SERVEUR }],
+            tools: outilsDuGuide(demandes),
+          },
+          demandes.reveil || demandes.visite ? SANS_RELANCE : undefined,
+        );
         if (r.stop_reason === 'refusal') return { statut: 200, reponse: 'Je préfère ne pas répondre à cette question.', etapes: [], refus: true };
         const etapes = versEtapes(r.content);
         const reponse = etapes.filter((e) => e.type === 'texte').map((e) => e.texte).join('\n\n');
