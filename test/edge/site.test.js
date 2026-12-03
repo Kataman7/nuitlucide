@@ -82,6 +82,7 @@ describe('site à l’edge : fichiers statiques', () => {
     expect(r.headers.get('x-nuitlucide-edge')).toBe('statique');
     expect(r.headers.get('vary')).toBe('Accept, User-Agent');
     expect(r.headers.get('etag')).toBe('"e1"');
+    expect(r.headers.get('x-nuitlucide-version')).toBe('locale');
     await finir();
     // La page vue est signalée au serveur (audience sans cookie), en tâche de fond.
     const signal = versOrigine.mock.calls[0][0];
@@ -288,9 +289,10 @@ describe('site à l’edge : manette', () => {
   });
 
   it('dessine le QR du téléphone à l’edge', async () => {
-    const { demander } = monter();
+    const { demander } = monter({ env: { VERSION_SITE: 'abc1234' } });
     const r = await demander('/manette/qr.svg?code=abcd');
     expect(r.headers.get('content-type')).toBe('image/svg+xml');
+    expect(r.headers.get('x-nuitlucide-version')).toBe('abc1234');
     expect(r.headers.get('cache-control')).toBe('no-store');
     expect(await r.text()).toMatch(/^<svg/);
     expect((await demander('/manette/qr.svg?code=nope')).status).toBe(400);
