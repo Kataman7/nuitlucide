@@ -52,6 +52,8 @@ Premier octet mesuré le 3 décembre à 20h08, connexion chaude, médiane de 12 
 | `/api/musee` | 139 ms | 48 ms |
 | Manette, téléphone → écran | 124 ms | 20 ms |
 
+Qui a servi la page, et quelle version de `main` : `curl -s -D - -o /dev/null -A "Mozilla/5.0" -H "Accept: text/html" https://nuitlucide.fr/musee/` renvoie `X-Nuitlucide-Edge: statique` et `X-Nuitlucide-Version` (le commit en ligne). Un client terminal, lui, reçoit le musée en texte depuis le serveur.
+
 Le guide-conservateur appelle une API payante. À l'edge, chaque question (`POST /api/assistant`) passe une vérification Turnstile invisible, sans case à cocher. Sans jeton valide, la question passe encore, dans une limite de 50 par jour pour tout le site, puis le guide répond 429. Code : `edge/garde.js`, tests `test/edge/`.
 
 ## Serveur MCP
@@ -86,6 +88,7 @@ curl -s https://nuitlucide.fr/mcp -H "content-type: application/json" \
 | `raconter_oeuvre` | Le cartel complet, sa source datée, le nombre de réveils | non |
 | `lancer_visite` | Un parcours de 3 à 8 œuvres sur un thème, du réel vers le futur | non |
 | `reveiller_souvenir` | Réveille un souvenir : ajoute 1 au compteur collectif affiché sur le site | **oui** |
+| `composer_visite_guidee` | Publie un parcours de 2 à 8 œuvres choisies par l'assistant, dans son ordre, sous un code de six caractères : page `https://nuitlucide.fr/parcours/<code>` (en texte pour curl) et JSON `/api/visites/<code>` | **oui** |
 
 Le compteur se lit sur https://nuitlucide.fr/api/souvenirs.
 
@@ -101,7 +104,7 @@ Le dépôt est notre ligne de production. Chaque push sur `main` lance la chaîn
 
 ### IA qu'à demander (Cyberg)
 
-Le serveur MCP (`src/mcp/`) est branché sur les données du musée, pas sur une démo à part : ses cinq outils lisent les mêmes œuvres que le site, et `reveiller_souvenir` agit sur le compteur collectif que tous les visiteurs voient. Le guide-conservateur du site utilise ce même serveur : on peut donc tester sans rien installer. Les noms d'outils disent ce qu'ils font, et chaque description donne quand s'en servir. Sécurité : lecture publique et une seule action, sans risque (un compteur), limitée par visiteur et par jour ; entrées vérifiées par des schémas stricts (longueurs, bornes, identifiants connus seulement) ; **confirmation avant d'agir**, car sans `confirmer: true`, `reveiller_souvenir` annonce son effet et ne change rien ; résultats d'outils traités comme des données et jamais comme des consignes, contre l'injection de prompt ; limite de débit sur `/mcp` ; la clé de l'API reste sur le serveur, et le guide du site est gardé contre les robots à l'edge (voir [Hébergement](#hébergement)). Preuves : `test/portes/mcp.test.js` (un `tools/call` par outil, entrées hors bornes, identifiant inconnu, réveil sans confirmation, débit).
+Le serveur MCP (`src/mcp/`) est branché sur les données du musée, pas sur une démo à part : ses six outils lisent les mêmes œuvres que le site, et deux d'entre eux agissent : `reveiller_souvenir` sur le compteur collectif que tous les visiteurs voient, `composer_visite_guidee` en publiant un parcours qu'on peut partager. Le guide-conservateur du site utilise ce même serveur : on peut donc tester sans rien installer, et il ne reçoit les deux outils qui agissent que si le visiteur le demande lui-même. Les noms d'outils disent ce qu'ils font, et chaque description donne quand s'en servir. Sécurité : lecture publique et deux actions sans risque, l'une ajoute 1 à un compteur, l'autre publie un parcours, et aucune ne modifie ni n'efface ce qui existe ; chacune est limitée par visiteur et par jour (pour les parcours, 6 par 10 minutes et 500 par jour) ; un parcours publié ne contient aucun texte libre, seulement des identifiants d'œuvres du musée et un titre pris dans une liste de cinq ; entrées vérifiées par des schémas stricts (longueurs, bornes, identifiants connus seulement) ; **confirmation avant d'agir**, car sans `confirmer: true`, `reveiller_souvenir` annonce son effet et ne change rien ; résultats d'outils traités comme des données et jamais comme des consignes, contre l'injection de prompt ; limite de débit sur `/mcp` ; la clé de l'API reste sur le serveur, et le guide du site est gardé contre les robots à l'edge (voir [Hébergement](#hébergement)). Preuves : `test/portes/mcp.test.js` (un `tools/call` par outil, entrées hors bornes, identifiant inconnu, réveil sans confirmation, débit) et `test/portes/visites.test.js`.
 
 ### Data Detective (BGH)
 
