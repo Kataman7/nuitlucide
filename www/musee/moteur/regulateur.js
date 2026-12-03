@@ -28,17 +28,26 @@ export function largeurPlafond(niveau, forcee = 0) {
   return 0;
 }
 
+// pixels rendus au plus en niveau moyen : sur Iris Xe, le goulot est le remplissage (1,9 Mpx tiennent 60 i/s)
+export const PIXELS_MAX = 1.9e6;
+
 // densité de pixels de départ
-export function dprDepart({ niveau, dprEcran = 1, largeurFenetre = 1280, largeurMax = 0, dprForce = 0 }) {
+export function dprDepart({ niveau, dprEcran = 1, largeurFenetre = 1280, hauteurFenetre = 0, largeurMax = 0, dprForce = 0 }) {
   if (dprForce > 0) return Math.min(dprEcran, Math.min(3, Math.max(0.5, dprForce)));
   const parLargeur = largeurMax ? largeurMax / Math.max(1, largeurFenetre) : Infinity;
   if (niveau === 'eco') return Math.min(dprEcran, 1.5);
-  return Math.min(dprEcran, parLargeur);
+  const parPixels = niveau === 'moyen' && hauteurFenetre > 0 ? Math.sqrt(PIXELS_MAX / (Math.max(1, largeurFenetre) * hauteurFenetre)) : Infinity;
+  return Math.min(dprEcran, parLargeur, parPixels);
+}
+
+// le MSAA du canevas ne sert que si l'image n'est pas réduite : sinon le FXAA fait le travail, pour bien moins cher
+export function msaaUtile({ tactile = false, largeurFenetre = 1280, dprEcran = 1 } = {}) {
+  return !tactile && largeurFenetre * dprEcran <= LARGEUR_MAX;
 }
 
 // Résolution dynamique. Chaque changement réalloue les tampons de rendu (jusqu'à 380 ms sur Iris Xe) : d'où
 // l'hystérésis large et au plus un changement toutes les 3 s à la baisse, 10 s à la hausse.
-export function creerResolution({ dpr, plafond = dpr, min = Math.max(0.5, dpr * 0.6), bas = 50, haut = 58, eco = false } = {}) {
+export function creerResolution({ dpr, plafond = dpr, min = Math.max(0.5, dpr * 0.6), bas = 55, haut = 58.5, eco = false } = {}) {
   const seuilBas = eco ? 28 : bas;
   const seuilHaut = eco ? 40 : haut;
   const st = { dpr, plafond, min: Math.min(min, plafond), changements: 0, basses: 0, hautes: 0, tChange: -1e9 };

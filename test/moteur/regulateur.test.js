@@ -204,7 +204,7 @@ describe('résolution dynamique à hystérésis', () => {
 
   it('ne bouge pas dans la bande entre les deux seuils', () => {
     const r = creerResolution({ dpr: 1, plafond: 1.5 });
-    expect(rejouer(r, Array(20).fill(54)).every((v) => v === null)).toBe(true);
+    expect(rejouer(r, Array(20).fill(57)).every((v) => v === null)).toBe(true);
     expect(r.info()).toMatchObject({ basses: 0, hautes: 0, changements: 0 });
   });
 

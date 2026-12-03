@@ -13,6 +13,7 @@ import {
   detecterNiveau,
   dprDepart,
   largeurPlafond,
+  msaaUtile,
   statsImages,
 } from './regulateur.js';
 
@@ -93,7 +94,8 @@ export function creerMoteur({
   const T0 = performance.now();
   const media = (q) => Boolean(fenetre.matchMedia?.(q).matches);
   const tactile = media('(pointer: coarse)') && !media('(pointer: fine)');
-  const renderer = fabriqueRenderer({ canvas, antialias: !tactile, powerPreference: 'high-performance' });
+  const msaa = msaaUtile({ tactile, largeurFenetre: fenetre.innerWidth, dprEcran: fenetre.devicePixelRatio || 1 });
+  const renderer = fabriqueRenderer({ canvas, antialias: msaa, powerPreference: 'high-performance' });
   // vérification des programmes : synchronisation avec le GPU à la première utilisation (50 à 950 ms sous ANGLE)
   renderer.debug.checkShaderErrors = params.has('verifshaders');
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -113,7 +115,7 @@ export function creerMoteur({
   const largeurMax = largeurPlafond(N.niveau, Number(params.get('largeur')) || 0);
   const plafondCourant = () => {
     const l = paliers.largeur ? Math.min(largeurMax || Infinity, paliers.largeur) : largeurMax;
-    return dprDepart({ niveau: N.niveau, dprEcran: fenetre.devicePixelRatio || 1, largeurFenetre: fenetre.innerWidth, largeurMax: l, dprForce });
+    return dprDepart({ niveau: N.niveau, dprEcran: fenetre.devicePixelRatio || 1, largeurFenetre: fenetre.innerWidth, hauteurFenetre: fenetre.innerHeight, largeurMax: l, dprForce });
   };
   const dpr0 = plafondCourant();
   const resolution = creerResolution({ dpr: dpr0, plafond: dpr0, eco });
@@ -172,7 +174,8 @@ export function creerMoteur({
   let actif = false;
 
   function rendre() {
-    aaActif = aaPermis && resolution.dpr < (fenetre.devicePixelRatio || 1) - 0.01;
+    // FXAA dès que l'image est réduite, ou toujours si le canevas n'a pas de MSAA
+    aaActif = aaPermis && (!msaa || resolution.dpr < (fenetre.devicePixelRatio || 1) - 0.01);
     // compteurs de la scène seule (la passe FXAA ne les remet pas à zéro)
     renderer.info.reset();
     if (avecGarde) garde.avantRendu();
@@ -247,7 +250,7 @@ export function creerMoteur({
     const info = renderer.info.render;
     return (
       `GPU ${N.gpu || '?'} | écran ${fenetre.innerWidth}x${fenetre.innerHeight} DPR ${Number((fenetre.devicePixelRatio || 1).toFixed(2))} ` +
-      `(rendu ${taille.x}x${taille.y}, DPR ${resolution.dpr.toFixed(2)}, ${resolution.info().changements} changements${aaActif ? ', FXAA + netteté' : ''}) | ` +
+      `(rendu ${taille.x}x${taille.y}, DPR ${resolution.dpr.toFixed(2)}, ${resolution.info().changements} changements${msaa ? ', MSAA' : ''}${aaActif ? ', FXAA + netteté' : ''}) | ` +
       `niveau ${N.niveau} | palier ${paliers.courant} | cadence ${paliers.cadence30 ? 30 : 60} | i/s 30 s : médiane ${mediane}, p5 ${p5} | ${depuis} | ` +
       `appels ${info.calls}, triangles ${info.triangles} | GPU en retard ${retard.images ? Math.round((100 * retard.enRetard) / retard.images) : 0} % | JS ${mem}`
     );

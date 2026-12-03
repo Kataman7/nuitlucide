@@ -614,7 +614,8 @@ export function creerRaiDeLune({ x, z, largeur, profondeur, hauteur }) {
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
+    // faces avant seulement : sous la verrière, le rai ne recouvre pas tout l'écran deux fois
+    side: THREE.FrontSide,
   });
   const rai = new THREE.Mesh(new THREE.BoxGeometry(largeur * 0.9, hauteur, profondeur * 0.9, 1, 1, 1).translate(0, hauteur / 2, 0), mat);
   rai.position.set(x, 0, z);

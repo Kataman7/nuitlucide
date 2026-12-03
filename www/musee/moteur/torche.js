@@ -215,7 +215,8 @@ export function creerFaisceau(torche, { longueur = 7.5 } = {}) {
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
+    // le visiteur est à la pointe du cône : il n'en voit que l'intérieur
+    side: THREE.BackSide,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
