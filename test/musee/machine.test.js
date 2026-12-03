@@ -204,10 +204,14 @@ describe('la page de la machine', () => {
     expect(document.getElementById('annonce-machine').textContent).toContain('Réveille un souvenir');
   });
 
-  it('fait vraiment tourner les rouleaux sans le mouvement réduit', async () => {
+  it('fait vraiment tourner les rouleaux sans le mouvement réduit, et ignore un second clic', async () => {
     const m = monter({ reduit: false, hasard: () => 0.3 });
     await m.pret;
-    await m.lancer();
+    const premier = m.lancer();
+    expect(document.getElementById('machine').getAttribute('aria-busy')).toBe('true');
+    expect(await m.lancer()).toBeNull();
+    await premier;
+    expect(document.getElementById('machine').hasAttribute('aria-busy')).toBe(false);
     expect(document.getElementById('machine').dataset.etat).toBe('arrete');
     expect(document.querySelectorAll('.rouleau-final')).toHaveLength(3);
   });
