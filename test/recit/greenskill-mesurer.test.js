@@ -9,6 +9,7 @@ import {
   metriques,
   resumerImages,
   synthese,
+  travailParSeconde,
   trouverNavigateur,
 } from '../../greenskill/skills/greenskill-mesurer/scripts/mesurer.mjs';
 import { bilan, energieGain, energieTokens, enPhrase, HYPOTHESES } from '../../greenskill/skills/greenskill-mesurer/scripts/bilan.mjs';
@@ -53,13 +54,20 @@ describe('mesurer : calculs', () => {
     expect(mediane([null, undefined])).toBeNull();
   });
 
+  it('calcule le travail du fil principal par seconde', () => {
+    const avant = { LayoutDuration: 1, RecalcStyleDuration: 0.5, ScriptDuration: 2, TaskDuration: 4, LayoutCount: 100 };
+    const apres = { LayoutDuration: 1.2, RecalcStyleDuration: 0.6, ScriptDuration: 2.5, TaskDuration: 5, LayoutCount: 700 };
+    expect(travailParSeconde(avant, apres, 10)).toEqual({ miseEnPageMs: 20, stylesMs: 10, scriptMs: 50, tachesMs: 100, misesEnPage: 60 });
+    expect(travailParSeconde({}, {}, 10)).toEqual({ miseEnPageMs: null, stylesMs: null, scriptMs: null, tachesMs: null, misesEnPage: null });
+  });
+
   it('synthétise plusieurs passages par leurs médianes', () => {
     const passage = (cpu) => ({
       url: 'u', chargement: { ko: 10, requetes: 3 }, images: { parSeconde: 60, moyenneMs: 16.7, p95Ms: 17, longues: 0 },
       cpu: { pourcentParSeconde: cpu }, page: { tasMo: 2 },
     });
-    const s = synthese([passage(10), passage(30), passage(20)]);
-    expect(s).toMatchObject({ url: 'u', passages: 3, cpuPourcent: 20, chargementKo: 10, imagesParSeconde: 60 });
+    const s = synthese([passage(10), passage(30), { ...passage(20), filPrincipal: { miseEnPageMs: 12, misesEnPage: 60 } }]);
+    expect(s).toMatchObject({ url: 'u', passages: 3, cpuPourcent: 20, chargementKo: 10, imagesParSeconde: 60, miseEnPageMsParSeconde: 12, misesEnPageParSeconde: 60, stylesMsParSeconde: null });
     expect(s.detail).toHaveLength(3);
   });
 

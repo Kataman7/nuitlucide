@@ -149,6 +149,7 @@ export async function mesurerPage(cdp, url, options = {}) {
     await new Promise((r) => setTimeout(r, attenteMs));
   }
   const chargement = { ...reseau };
+  const mAvant = metriques(await s('Performance.getMetrics'));
   const cpuAvant = cpuTotal(await cdp.envoyer('SystemInfo.getProcessInfo'));
   const { result } = await s('Runtime.evaluate', { expression: COMPTEUR_IMAGES(duree * 1000), awaitPromise: true, returnByValue: true });
   const cpuApres = cpuTotal(await cdp.envoyer('SystemInfo.getProcessInfo'));
@@ -162,6 +163,23 @@ export async function mesurerPage(cdp, url, options = {}) {
     images: resumerImages(result?.value ?? [], duree),
     cpu: { secondes: Math.round((cpuApres - cpuAvant) * 100) / 100, pourcentParSeconde: Math.round(((cpuApres - cpuAvant) / duree) * 1000) / 10 },
     page: { noeudsDom: m.Nodes ?? null, tasMo: m.JSHeapUsedSize ? Math.round(m.JSHeapUsedSize / 1e5) / 10 : null },
+    filPrincipal: travailParSeconde(mAvant, m, duree),
+  };
+}
+
+/**
+ * Travail du fil principal pendant la fenêtre, en ms par seconde : mise en
+ * page (Layout), recalcul des styles, script, et total des tâches. Ce sont des
+ * cumuls (en secondes) que l'on soustrait.
+ */
+export function travailParSeconde(avant, apres, dureeS) {
+  const ms = (nom) => (nom in apres && nom in avant ? Math.round(((apres[nom] - avant[nom]) * 1000 * 10) / dureeS) / 10 : null);
+  return {
+    miseEnPageMs: ms('LayoutDuration'),
+    stylesMs: ms('RecalcStyleDuration'),
+    scriptMs: ms('ScriptDuration'),
+    tachesMs: ms('TaskDuration'),
+    misesEnPage: 'LayoutCount' in apres && 'LayoutCount' in avant ? Math.round((apres.LayoutCount - avant.LayoutCount) / dureeS) : null,
   };
 }
 
@@ -179,6 +197,11 @@ export function synthese(passages) {
     imagesLongues: med((p) => p.images.longues),
     cpuPourcent: med((p) => p.cpu.pourcentParSeconde),
     tasMo: med((p) => p.page.tasMo),
+    miseEnPageMsParSeconde: med((p) => p.filPrincipal?.miseEnPageMs),
+    stylesMsParSeconde: med((p) => p.filPrincipal?.stylesMs),
+    scriptMsParSeconde: med((p) => p.filPrincipal?.scriptMs),
+    tachesMsParSeconde: med((p) => p.filPrincipal?.tachesMs),
+    misesEnPageParSeconde: med((p) => p.filPrincipal?.misesEnPage),
     detail: passages,
   };
 }
