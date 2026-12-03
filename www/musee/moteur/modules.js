@@ -100,6 +100,11 @@ export function creerSons(fenetre = globalThis.window) {
     couper(v = true) {
       coupe = v;
     },
+    // le bouton « son » de la manette : couper ou rendre le son
+    basculer() {
+      coupe = !coupe;
+      return !coupe;
+    },
   };
 }
 
@@ -128,6 +133,7 @@ export function creerModules({
   surErreur = () => {},
 }) {
   const interactions = creerInteractions();
+  const signes = new Set();
   const assise = creerAssise({ pos, etat, surChangement: () => signalerMouvement() });
   let visibles = new Set();
   const inscrits = [];
@@ -168,6 +174,13 @@ export function creerModules({
         const i = boites.indexOf(b);
         if (i >= 0) boites.splice(i, 1);
         return i >= 0;
+      },
+    },
+    // les signes de la manette (boutons signe-1 à signe-4), pour le multijoueur : surSigne(fn) rend de quoi se désabonner
+    entrees: {
+      surSigne(fn) {
+        signes.add(fn);
+        return () => signes.delete(fn);
       },
     },
     environnement: {
@@ -250,6 +263,17 @@ export function creerModules({
     },
     invite() {
       return assise.assis ? null : interactions.proche(pos.x, pos.z);
+    },
+    // un signe de la manette (1 à 4) : transmis aux modules abonnés
+    signe(n) {
+      for (const fn of signes) {
+        try {
+          fn(n);
+        } catch {
+          // un abonné en panne n'empêche pas les autres
+        }
+      }
+      return signes.size;
     },
     get modules() {
       return inscrits.map((e) => ({ nom: e.module?.nom ?? e.nom, etat: e.etat }));

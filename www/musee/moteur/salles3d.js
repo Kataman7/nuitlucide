@@ -124,7 +124,8 @@ function porte(kit, s, hauteurMur, matMur) {
   // enseigne : le nom de la salle, lisible depuis la galerie
   const tex = toile(1024, 128, (c, l, hh) => dessinerEnseigne(c, l, hh, s.nom), kit.doc);
   const enseigne = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.32), kit.tm({ color: 0xffffff, map: tex, emissive: 0xe8c77d, emissiveMap: tex, emissiveIntensity: 0.35 }));
-  const versGalerie = s.cote === 'ouest' ? 1 : s.cote === 'est' ? -1 : 1;
+  // l'enseigne regarde d'où l'on vient : la galerie, ou la salle hôte d'une aile
+  const versGalerie = s.cote === 'ouest' || s.versHote === 'est' ? 1 : s.cote === 'est' || s.versHote === 'ouest' ? -1 : 1;
   if (surZ) {
     enseigne.position.set(p.x + versGalerie * (EPAISSEUR / 2 + 0.02), HAUTEUR_PORTE + 0.45, p.z);
     enseigne.rotation.y = (versGalerie * Math.PI) / 2;

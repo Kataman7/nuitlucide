@@ -14,6 +14,8 @@ const FINALE = { x0: -8, x1: 8, z0: -73, z1: -57, hauteur: 6 };
 // la baie d'observation (id « baie ») : au-delà de la salle des 20 ans, centrée sur elle, on y entre par son mur nord ;
 // au nord, une vitre de toute la largeur (entre deux piliers, au-dessus d'une allège) donne sur la Terre
 export const BAIE = { largeur: 22, profondeur: 20, hauteur: 8, pilier: 1.5, allege: 0.9 };
+// l'aile du casino (id « casino ») : derrière la salle de la machine à souvenirs, par une porte au fond de celle-ci
+export const AILE = { hote: 'machine', largeur: 20, profondeur: 14, hauteur: 6 };
 // œuvres exposées dans le hall (et nulle part ailleurs)
 export const PHARES_DU_HALL = ['tuile-mer-2034', 'atelier-vaccins-2031', 'courbe-redescend-2033'];
 // les trois œuvres du hall, une par place : celles que les fiches marquent phare (champ `phare` : 1, 2, 3), sinon
@@ -39,6 +41,7 @@ export const AMBIANCES = {
   entraide: { mur: 0x7a5040, sol: 0xb3a690 },
   'nuit-info': { mur: 0x2c4a4e, sol: 0x8f8a80 },
   baie: { mur: 0x1d2430, sol: 0x6f727a },
+  casino: { mur: 0x4a1d22, sol: 0x24382c },
   guide: { mur: 0x5e5850, sol: 0xa89a86 },
   machine: { mur: 0x5a2c2c, sol: 0x8f8a80 },
   labo: { mur: 0x3f4a52, sol: 0x9a968e },
@@ -77,7 +80,8 @@ export function placerSalles(salles) {
   const autres = salles.filter((s) => s.id !== 'hall').sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
   const finale = autres.find((s) => s.id === 'nuit-info') ?? null;
   const baie = autres.find((s) => s.id === 'baie') ?? null;
-  const cotes = autres.filter((s) => s !== finale && s !== baie);
+  const casino = autres.find((s) => s.id === 'casino') ?? null;
+  const cotes = autres.filter((s) => s !== finale && s !== baie && s !== casino);
   const places = [];
   cotes.forEach((s, k) => {
     const cote = k % 2 === 0 ? 'ouest' : 'est';
@@ -99,7 +103,7 @@ export function placerSalles(salles) {
     // la baie prolonge le musée au nord : son mur sud est le mur nord de la salle qu'elle prolonge, percé d'une porte
     const cx = (fond.x0 + fond.x1) / 2;
     const r = rect({ x0: cx - BAIE.largeur / 2, x1: cx + BAIE.largeur / 2, z0: fond.z0 - BAIE.profondeur, z1: fond.z0, hauteur: BAIE.hauteur });
-    const porte = { x: cx, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE };
+    const porte = { x: cx, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE, vers: baie.id };
     // sans salle des 20 ans, la baie ferme la galerie à sa place (côté nord, avec son propre mur d'entrée)
     places.push({ ...r, id: baie.id, nom: baie.nom, type: baie.type, cote: finale ? 'fond' : 'nord', via: fond.id, annexe: true, porte, vitre: 'nord', entree: { x0: fond.x0, x1: fond.x1 } });
     if (finale) {
@@ -108,7 +112,26 @@ export function placerSalles(salles) {
       fond.hauteurFond = Math.max(fond.hauteur, BAIE.hauteur);
     }
   }
+  const hote = casino && places.find((s) => s.id === AILE.hote && (s.cote === 'ouest' || s.cote === 'est'));
+  if (hote) places.push(placerAile(casino, hote));
   return places;
+}
+
+// l'aile s'ouvre dans le mur extérieur de sa salle hôte (côté opposé à la galerie), centrée sur elle
+function placerAile(s, hote) {
+  const ouest = hote.cote === 'ouest';
+  const xPorte = ouest ? hote.x0 : hote.x1;
+  const r = rect({
+    x0: ouest ? xPorte - AILE.largeur : xPorte,
+    x1: ouest ? xPorte : xPorte + AILE.largeur,
+    z0: hote.cz - AILE.profondeur / 2,
+    z1: hote.cz + AILE.profondeur / 2,
+    hauteur: AILE.hauteur,
+  });
+  const porte = { x: xPorte, z: hote.cz, axe: 'z', largeur: LARGEUR_PORTE, vers: s.id };
+  hote.portesFond = [...(hote.portesFond ?? []), porte];
+  hote.hauteurFond = Math.max(hote.hauteur, AILE.hauteur);
+  return { ...r, id: s.id, nom: s.nom, type: s.type, cote: 'aile', versHote: ouest ? 'est' : 'ouest', via: hote.id, annexe: true, porte, entree: { z0: hote.z0, z1: hote.z1 } };
 }
 
 function appliquerDisposition(r, d) {
@@ -124,9 +147,19 @@ function mursDeSalle(s) {
   const ajouter = (x0, z0, x1, z1) => m.push({ x0, z0, x1, z1, salle: s.id, hauteur: s.hauteur });
   if (s.cote === 'ouest' || s.cote === 'est') {
     const exterieur = s.cote === 'ouest' ? s.x0 : s.x1;
-    ajouter(exterieur, s.z0, exterieur, s.z1);
+    // le mur extérieur, percé s'il s'ouvre sur une aile (le casino derrière la machine)
+    const h = s.hauteurFond ?? s.hauteur;
+    for (const morceau of couperAuxPortes(s.z0, s.z1, (s.portesFond ?? []).map((p) => ({ centre: p.z, largeur: p.largeur })))) m.push({ x0: exterieur, z0: morceau.debut, x1: exterieur, z1: morceau.fin, salle: s.id, hauteur: h });
     ajouter(s.x0, s.z0, s.x1, s.z0);
     ajouter(s.x0, s.z1, s.x1, s.z1);
+  } else if (s.cote === 'aile') {
+    // l'aile : le mur du fond, ses deux côtés, et du côté de l'hôte ce qui dépasse de son mur percé
+    const fond = s.porte.x === s.x0 ? s.x1 : s.x0;
+    ajouter(fond, s.z0, fond, s.z1);
+    ajouter(s.x0, s.z0, s.x1, s.z0);
+    ajouter(s.x0, s.z1, s.x1, s.z1);
+    if (s.entree.z0 > s.z0) ajouter(s.porte.x, s.z0, s.porte.x, s.entree.z0);
+    if (s.entree.z1 < s.z1) ajouter(s.porte.x, s.entree.z1, s.porte.x, s.z1);
   } else {
     if (s.vitre === 'nord') {
       // la vitre : deux piliers pleins, et une allège basse entre eux (le verre est posé par salles3d)
@@ -192,7 +225,8 @@ export function placesDeSalle(s) {
     [0.7, -0.22],
     [0.7, 0.22],
   ].map(([d, l]) => ({ position: point(d * R.profondeur, l * R.largeur), orientation: versPorte }));
-  return { murs, socles, centre: point(R.profondeur / 2, 0), versPorte };
+  // aCote : au milieu de la salle mais hors de l'axe des portes (quand le fond s'ouvre sur une aile)
+  return { murs, socles, centre: point(R.profondeur / 2, 0), aCote: point(R.profondeur / 2, 0.28 * R.largeur), versPorte };
 }
 
 // répartit les œuvres d'une salle : objets en volume sur socle, tableaux aux murs, le surplus sur chevalet
@@ -261,7 +295,12 @@ export function planMusee(salles, oeuvres, { objets = new Set(), phares = phares
     Array.from({ length: 20 }, (_, i) => 2007 + i),
     salles.flatMap((s) => s.disposition?.lucioles ?? []),
   );
-  const bornes = places.filter((s) => BORNES[s.id]).map((s) => ({ salle: s.id, ...BORNES[s.id], position: placesDeSalle(s).centre, orientation: placesDeSalle(s).versPorte }));
+  const bornes = places
+    .filter((s) => BORNES[s.id])
+    .map((s) => {
+      const p = placesDeSalle(s);
+      return { salle: s.id, ...BORNES[s.id], position: s.portesFond?.length ? p.aCote : p.centre, orientation: p.versPorte };
+    });
   return { places, murs, exposition, lucioles, bornes, phares };
 }
 

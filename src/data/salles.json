@@ -421,5 +421,12 @@
     "type": "special",
     "ordre": 9,
     "description": "Ce souvenir est-il fiable ? Les sources, la règle de calcul, l’incohérence rejouée, et ta décision, conservée avec son motif."
+  },
+  {
+    "id": "baie",
+    "nom": "La baie d’observation",
+    "type": "special",
+    "ordre": 10,
+    "description": "Derrière la vitre, la Terre de 2046 : des cicatrices de feux, des côtes qui ont changé, et partout des forêts qui repoussent."
   }
 ]

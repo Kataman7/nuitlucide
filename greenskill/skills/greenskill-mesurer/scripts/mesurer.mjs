@@ -131,7 +131,11 @@ export async function mesurerPage(cdp, url, options = {}) {
   cdp.sur('Network.requestWillBeSent', (_p, sid) => { if (sid === sessionId) reseau.requetes += 1; });
   cdp.sur('Network.loadingFinished', (p, sid) => { if (sid === sessionId) reseau.octets += p.encodedDataLength ?? 0; });
   await s('Network.enable');
-  await s('Network.setCacheDisabled', { cacheDisabled: true });
+  // Première visite : cache vidé avant chaque passage, mais actif pendant la page. Désactivé,
+  // il ferait retélécharger un fichier cité deux fois (une image en <img> et en fond CSS).
+  await s('Network.clearBrowserCache');
+  // Un service worker resservirait les fichiers sans que leurs octets soient comptés ici : on le contourne.
+  await s('Network.setBypassServiceWorker', { bypass: true });
   await s('Page.enable');
   await s('Performance.enable');
   await s('Emulation.setDeviceMetricsOverride', { width: largeur, height: hauteur, deviceScaleFactor: dpr, mobile: false });
@@ -233,8 +237,8 @@ export function lancerNavigateur(executable, dossierProfil, sansLimite = false) 
 
 /** Lit les arguments de la ligne de commande. */
 export function lireArguments(argv) {
-  const options = { url: null, duree: 10, dpr: 1, largeur: 1280, hauteur: 720, cliquer: null, script: null, repetitions: 3, json: null, sansLimite: false };
-  const nombres = new Set(['duree', 'dpr', 'largeur', 'hauteur', 'repetitions']);
+  const options = { url: null, duree: 10, dpr: 1, largeur: 1280, hauteur: 720, cliquer: null, script: null, attenteMs: 2000, repetitions: 3, json: null, sansLimite: false };
+  const nombres = new Set(['duree', 'dpr', 'largeur', 'hauteur', 'attenteMs', 'repetitions']);
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--sans-limite') options.sansLimite = true;
@@ -245,7 +249,7 @@ export function lireArguments(argv) {
       options[cle] = nombres.has(cle) ? Number(argv[i]) : argv[i];
     } else options.url = a;
   }
-  if (!options.url) throw new Error('Usage : node mesurer.mjs <url> [--duree 10] [--dpr 1] [--cliquer "#bouton"] [--script "expr"] [--repetitions 3] [--json fichier]');
+  if (!options.url) throw new Error('Usage : node mesurer.mjs <url> [--duree 10] [--dpr 1] [--cliquer "#bouton"] [--script "expr"] [--attenteMs 2000] [--repetitions 3] [--json fichier]');
   return options;
 }
 

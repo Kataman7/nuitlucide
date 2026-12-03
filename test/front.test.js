@@ -56,6 +56,14 @@ describe('accueil : la page', () => {
     expect(html).not.toMatch(/three|importmap|scene3d/i);
   });
 
+  it('se partage avec une carte : image et adresse complètes, grande image', () => {
+    expect(html).toContain('<meta property="og:image" content="https://nuitlucide.fr/assets/hall-musee.webp">');
+    expect(html).toContain('<meta property="og:url" content="https://nuitlucide.fr/">');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+    expect(html).toMatch(/<meta property="og:image:alt" content="[^"]{20,}">/);
+    expect(html).not.toContain('property="og:image" content="/');
+  });
+
   it('ouvre deux portes : le musée en 3D et la visite sans 3D', () => {
     document.body.innerHTML = body;
     const liens = [...document.querySelectorAll('#portes a')].map((a) => [a.textContent, a.getAttribute('href')]);

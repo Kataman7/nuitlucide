@@ -264,9 +264,11 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .racine-titre { margin: 0 0 var(--e-2); font-weight: var(--graisse-forte); }
 .racine-mot { display: block; font-size: var(--t-mention); font-weight: var(--graisse-texte); }
 .racine-qui { margin: 0 0 var(--e-2); }
-.racine-histoire { margin: 0 0 var(--e-2); }
-.racine-histoire > summary { min-height: var(--cible); display: flex; align-items: center; cursor: pointer; color: var(--lampe); }
-.racine-histoire > p { margin: 0 0 var(--e-2); }
+.racine-histoire, .cartel-falc { margin: 0 0 var(--e-2); }
+.racine-histoire > summary, .cartel-falc > summary { min-height: var(--cible); display: flex; align-items: center; cursor: pointer; color: var(--lampe); }
+.racine-histoire > p, .cartel-falc > p { margin: 0 0 var(--e-2); }
+/* La lecture facile : un corps plus grand et un interligne plus aéré, comme le recommandent les règles FALC. */
+.cartel-falc > p { font-size: var(--t-chapeau); line-height: var(--interligne); color: var(--lune); }
 [data-etat='eclaire'] .cartel, .cartel[data-etat='eclaire'],
 [data-etat='reveille'] .cartel, .cartel[data-etat='reveille'] {
   color: var(--lune);
