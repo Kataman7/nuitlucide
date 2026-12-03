@@ -183,12 +183,20 @@ export function synthese(passages) {
   };
 }
 
+/**
+ * Arguments du navigateur. Sans limite d'images (synchronisation verticale
+ * coupée), une page dessine aussi vite qu'elle peut : son nombre d'images par
+ * seconde mesure alors directement le coût d'une image, GPU compris.
+ */
+export function argumentsNavigateur(dossierProfil, sansLimite = false) {
+  const base = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dossierProfil}`, '--no-first-run', '--no-default-browser-check', '--mute-audio'];
+  const debride = sansLimite ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [];
+  return [...base, ...debride, 'about:blank'];
+}
+
 /** Lance le navigateur sans interface et rend l'adresse de sa WebSocket DevTools. */
-export function lancerNavigateur(executable, dossierProfil) {
-  const processus = spawn(executable, [
-    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dossierProfil}`,
-    '--no-first-run', '--no-default-browser-check', '--mute-audio', 'about:blank',
-  ]);
+export function lancerNavigateur(executable, dossierProfil, sansLimite = false) {
+  const processus = spawn(executable, argumentsNavigateur(dossierProfil, sansLimite));
   return new Promise((resoudre, rejeter) => {
     let journal = '';
     processus.stderr.on('data', (d) => {
@@ -202,11 +210,12 @@ export function lancerNavigateur(executable, dossierProfil) {
 
 /** Lit les arguments de la ligne de commande. */
 export function lireArguments(argv) {
-  const options = { url: null, duree: 10, dpr: 1, largeur: 1280, hauteur: 720, cliquer: null, script: null, repetitions: 3, json: null };
+  const options = { url: null, duree: 10, dpr: 1, largeur: 1280, hauteur: 720, cliquer: null, script: null, repetitions: 3, json: null, sansLimite: false };
   const nombres = new Set(['duree', 'dpr', 'largeur', 'hauteur', 'repetitions']);
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
-    if (a.startsWith('--')) {
+    if (a === '--sans-limite') options.sansLimite = true;
+    else if (a.startsWith('--')) {
       const cle = a.slice(2);
       if (!(cle in options)) throw new Error(`Option inconnue : ${a}`);
       i += 1;
@@ -221,7 +230,7 @@ export function lireArguments(argv) {
 export async function principal(argv) {
   const options = lireArguments(argv);
   const profil = mkdtempSync(path.join(tmpdir(), 'greenskill-mesure-'));
-  const { processus, adresse } = await lancerNavigateur(trouverNavigateur(), profil);
+  const { processus, adresse } = await lancerNavigateur(trouverNavigateur(), profil, options.sansLimite);
   const socket = new WebSocket(adresse);
   await new Promise((r) => socket.addEventListener('open', r));
   const cdp = new Cdp(socket);

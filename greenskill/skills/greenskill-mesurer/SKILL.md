@@ -19,7 +19,8 @@ Options utiles :
 - `--dpr 3` : émule un écran de téléphone haute densité (c'est là que la résolution non plafonnée coûte le plus) ;
 - `--cliquer "#entrer"` : clique sur un élément avant d'observer (une scène 3D qui démarre au clic) ;
 - `--script "<expression>"` : exécute une expression JavaScript avant d'observer (par exemple `document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }))` pour lancer une partie) ;
-- `--largeur 390 --hauteur 844` : taille d'écran de téléphone.
+- `--largeur 390 --hauteur 844` : taille d'écran de téléphone ;
+- `--sans-limite` : coupe la synchronisation verticale. La page dessine alors aussi vite qu'elle peut, et `tempsImageMoyenMs` devient le vrai coût d'une image, travail du GPU compris. C'est la mesure à préférer pour une scène 3D : limitée à 60 images/s, une page plus sobre affiche souvent les mêmes 60 images/s, et le CPU seul ne voit pas le travail de la carte graphique.
 
 Le script ouvre la page sans interface, attend la fin du chargement, puis observe `duree` secondes :
 
@@ -33,7 +34,7 @@ Le script ouvre la page sans interface, attend la fin du chargement, puis observ
 Règles pour une mesure honnête :
 1. Même machine, même navigateur, même url, même taille d'écran avant et après.
 2. Au moins 3 répétitions : le script rend la médiane.
-3. Rien d'autre de lourd ne tourne pendant la mesure.
+3. Rien d'autre de lourd ne tourne pendant la mesure. Si la machine est partagée (compilations, tests, autres onglets), sers les deux versions côte à côte (`page.html` et `page-avant.html`) et **alterne** avant, après, avant, après dans le même navigateur : la charge parasite pèse alors autant sur les deux. Vérifie aussi qu'un réglage témoin, où la correction ne change rien (densité 1 pour un plafond de densité), ne montre pas d'écart.
 4. Note la date, la machine et la commande exacte dans le rapport.
 5. Mesure sur un serveur local pour un gain de calcul (pas de bruit réseau), sur l'URL publique pour un gain de poids.
 

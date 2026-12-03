@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  argumentsNavigateur,
   Cdp,
   cpuTotal,
   lireArguments,
@@ -62,6 +63,15 @@ describe('mesurer : calculs', () => {
     expect(s.detail).toHaveLength(3);
   });
 
+  it('coupe la limite d’images seulement sur demande', () => {
+    const normal = argumentsNavigateur('/p');
+    expect(normal).toContain('--headless=new');
+    expect(normal).toContain('--user-data-dir=/p');
+    expect(normal).not.toContain('--disable-gpu-vsync');
+    expect(argumentsNavigateur('/p', true)).toEqual(expect.arrayContaining(['--disable-gpu-vsync', '--disable-frame-rate-limit']));
+    expect(argumentsNavigateur('/p', true).at(-1)).toBe('about:blank');
+  });
+
   it('trouve un navigateur ou explique quoi faire', () => {
     expect(trouverNavigateur({ CHROME_PATH: '/x/chrome' }, (c) => c === '/x/chrome')).toBe('/x/chrome');
     expect(trouverNavigateur({}, (c) => c === '/usr/bin/chromium')).toBe('/usr/bin/chromium');
@@ -72,6 +82,8 @@ describe('mesurer : calculs', () => {
     expect(lireArguments(['https://a.fr', '--duree', '5', '--dpr', '3', '--cliquer', '#go', '--json', 'm.json'])).toMatchObject({
       url: 'https://a.fr', duree: 5, dpr: 3, cliquer: '#go', json: 'm.json', repetitions: 3,
     });
+    expect(lireArguments(['u', '--sans-limite']).sansLimite).toBe(true);
+    expect(lireArguments(['u']).sansLimite).toBe(false);
     expect(() => lireArguments([])).toThrow(/Usage/);
     expect(() => lireArguments(['u', '--vitesse', '2'])).toThrow(/Option inconnue/);
   });
