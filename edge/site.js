@@ -213,6 +213,23 @@ export function creerSite({
     return new Response('musée partagé complet', { status: 503 });
   }
 
+  // ---------- Tables de blackjack ----------
+  // ?table=k vise une table précise (celle devant laquelle on s'assoit en 3D) ; sinon le Worker
+  // remplit table-1, table-2… Une table pleine répond 409 ; au-delà, 503.
+  async function casinoSocket(requete, url, env) {
+    if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
+    if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
+    const max = env.TABLES ? Number(env.CASINO_TABLES ?? 8) : 0;
+    const voulue = Number(url.searchParams.get('table'));
+    const essais = Number.isInteger(voulue) && voulue >= 1 && voulue <= max ? [voulue] : Array.from({ length: max }, (_, k) => k + 1);
+    for (const k of essais) {
+      const table = env.TABLES.get(env.TABLES.idFromName(`table-${k}`));
+      const reponse = await table.fetch(new Request('https://table/', requete));
+      if (reponse.status !== 409) return reponse;
+    }
+    return new Response('tables complètes', { status: 503 });
+  }
+
   async function manetteSocket(requete, url, env) {
     if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
     if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
@@ -277,6 +294,8 @@ export function creerSite({
         return statique(requete, url, env, ctx);
       case 'manette-socket':
         return manetteSocket(requete, url, env);
+      case 'casino-socket':
+        return casinoSocket(requete, url, env);
       case 'multi-socket':
         return multiSocket(requete, url, env);
       case 'manette-qr':
