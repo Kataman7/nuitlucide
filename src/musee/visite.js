@@ -63,6 +63,17 @@ ${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="
 </div>`;
 }
 
+// Lecture facile (FALC) : le même souvenir en phrases courtes, à déplier sous le cartel.
+export const AVERTISSEMENT_FALC = 'C’est un souvenir du futur. Il n’est pas encore arrivé.';
+export function renderFalc(o) {
+  if (!o.falc) return '';
+  const debut = o.type === 'futur' ? `<p>${typo(AVERTISSEMENT_FALC)}</p>\n` : '';
+  return `<details class="cartel-falc"><summary>Lecture facile</summary>
+${debut}<p>${typo(o.falc)}</p>
+</details>
+`;
+}
+
 export function renderOeuvre(o) {
   const futur = o.type === 'futur' ? ' cartel-futur' : '';
   return `<li><article id="oeuvre-${esc(o.id)}" class="cartel${futur}" data-reveil="${esc(o.id)}" data-rarete="${esc(o.rarete)}" tabindex="0" aria-labelledby="titre-${esc(o.id)}">
@@ -71,7 +82,7 @@ ${visuel(o)}<h3 id="titre-${esc(o.id)}" class="cartel-titre">${typo(o.titre)}</h
 <p class="cartel-date">${typo(dateCartel(o))}${o.lieu ? `, ${typo(o.lieu)}` : ''}</p>
 <p class="cartel-reveil">${typo(o.resume)}</p>
 <p class="cartel-texte">${typo(o.texte)}</p>
-${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
+${renderFalc(o)}${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
 </article></li>`;
 }
 

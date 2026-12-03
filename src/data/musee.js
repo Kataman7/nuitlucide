@@ -43,6 +43,19 @@ function verifierRacine(r, ou) {
   return p;
 }
 
+// Lecture facile (FALC) : 2 à 4 phrases courtes, 20 mots au plus chacune.
+export const FALC = { phrases: [2, 4], mots: 20 };
+export const phrasesDe = (texte) => String(texte ?? '').split(/(?<=[.!?])\s+/).map((p) => p.trim()).filter(Boolean);
+
+function verifierFalc(falc, ou) {
+  const phrases = phrasesDe(falc);
+  const [min, max] = FALC.phrases;
+  const p = [];
+  if (phrases.length < min || phrases.length > max) p.push(`${ou} : lecture facile en ${phrases.length} phrases (attendu ${min} à ${max})`);
+  for (const ph of phrases) if (compterMots(ph) > FALC.mots) p.push(`${ou} : phrase trop longue pour la lecture facile (« ${ph.slice(0, 40)}… »)`);
+  return p;
+}
+
 // Renvoie la liste des problèmes d'une œuvre (vide si elle est conforme).
 export function verifierOeuvre(o, idsSalles) {
   const p = [];
@@ -60,6 +73,7 @@ export function verifierOeuvre(o, idsSalles) {
   if (!o?.qui) p.push(`${ou} : « qui » manquant`);
   if (!/^NL-\d{4}-\d{3}$/.test(o?.inventaire ?? '') || !o.inventaire.startsWith(`NL-${o.annee}-`)) p.push(`${ou} : numéro d'inventaire invalide`);
   if (o?.racine !== undefined) p.push(...verifierRacine(o.racine, ou));
+  if (o?.falc !== undefined) p.push(...verifierFalc(o.falc, ou));
   if (o?.visuel && (!o.credit || !o.alt)) p.push(`${ou} : visuel sans crédit ou sans texte alternatif`);
   // L'objet physique que l'atelier modélise pour le musée en 3D, décrit en une phrase.
   if (typeof o?.objet3d !== 'string' || o.objet3d.length < 30 || o.objet3d.length > 300) p.push(`${ou} : objet 3D non décrit`);
