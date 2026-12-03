@@ -85,9 +85,9 @@
         "type": "salle",
         "cle": "sante"
       },
-      "texte": "La salle de la santé. Des ciseaux, des vaccins, une simple goutte. Ici, on a appris à réparer le vivant.",
-      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-sante.0646479f52.mp3",
-      "duree": 9.83,
+      "texte": "La salle de la santé. Une moto, une moustiquaire, une simple goutte. Ici, on a appris à réparer le vivant.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-sante.856ce2b32d.mp3",
+      "duree": 10.79,
       "volume": 1,
       "spatial": false,
       "boucle": false
@@ -99,9 +99,9 @@
         "type": "salle",
         "cle": "espace"
       },
-      "texte": "L’espace. Lève les yeux : un miroir doré, l’ombre d’un trou noir, une laitue sur la Lune. Ici, on a regardé plus loin que jamais.",
-      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-espace.7482c3e658.mp3",
-      "duree": 11.9,
+      "texte": "L’espace. Lève les yeux : le ciel d’une autre Terre, le film d’un trou noir, une laitue sur la Lune. Ici, on a regardé plus loin que jamais.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-espace.c5254d7a2c.mp3",
+      "duree": 13.35,
       "volume": 1,
       "spatial": false,
       "boucle": false
@@ -113,9 +113,9 @@
         "type": "salle",
         "cle": "savoir"
       },
-      "texte": "Savoir et numérique. Un cadenas pour tous, une archive de tout le code, une bibliothèque dans une goutte. Ici, on a appris à partager.",
-      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-savoir.665324a958.mp3",
-      "duree": 12.12,
+      "texte": "Savoir et numérique. Des serrures changées pour tous, le code des services publics en commun, une bibliothèque dans une goutte. Ici, on a appris à partager.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-savoir.e2cd4ab737.mp3",
+      "duree": 13.19,
       "volume": 1,
       "spatial": false,
       "boucle": false
@@ -127,9 +127,9 @@
         "type": "salle",
         "cle": "entraide"
       },
-      "texte": "Entraide. Trente-trois mineurs, les treize de Tham Luang, une cathédrale rouverte. Ici, personne ne s’en est sorti seul.",
-      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-entraide.b51a45a63f.mp3",
-      "duree": 11.03,
+      "texte": "Entraide. Une capsule de secours prêtée par le monde, un registre de mains tendues, une école de charpentiers. Ici, personne ne s’en est sorti seul.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-entraide.5a66820062.mp3",
+      "duree": 12.78,
       "volume": 1,
       "spatial": false,
       "boucle": false
@@ -169,9 +169,9 @@
         "type": "salle",
         "cle": "hall"
       },
-      "texte": "Le hall de l’oubli. Tout ce qui dort ici a existé, ou existera. Trois phares t’y attendent : une tuile qui boit la mer, l’ARN messager, et un traité signé par presque tous les pays.",
-      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-hall.fd4bc07ae0.mp3",
-      "duree": 19.79,
+      "texte": "Le hall de l’oubli. Tout ce qui dort ici a existé, ou existera. Trois phares t’y attendent : une tuile qui boit la mer, un atelier à vaccins de quartier, et une courbe qui redescend.",
+      "url": "https://medias.nuitlucide.fr/audio/conservateur-salle-hall.e7d2d9973b.mp3",
+      "duree": 16.67,
       "volume": 1,
       "spatial": false,
       "boucle": false
