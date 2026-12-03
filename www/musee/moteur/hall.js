@@ -7,8 +7,8 @@ import { hachage, installerTorche } from './torche.js';
 export const PLAN = {
   epaisseur: 0.3,
   salles: [
-    { id: 'hall', nom: "Hall de l'oubli", x0: -7, x1: 7, z0: -9, z1: 9, hauteur: 6.5, mur: 0x6b2f2c, sol: 0x8a8276 },
-    { id: 'espace', nom: 'Espace', x0: -6, x1: 6, z0: -23, z1: -9, hauteur: 5, mur: 0x1f2c52, sol: 0x5d6270 },
+    { id: 'hall', nom: "Hall de l'oubli", x0: -7, x1: 7, z0: -9, z1: 9, hauteur: 6.5, mur: 0x8a8174, sol: 0xb3a690 },
+    { id: 'espace', nom: 'Espace', x0: -6, x1: 6, z0: -23, z1: -9, hauteur: 5, mur: 0x2a3550, sol: 0x7d7f86 },
   ],
   murs: [
     { salle: 'hall', x0: -7, z0: 9, x1: 7, z1: 9 },
@@ -33,8 +33,8 @@ export const OEUVRES = [
     annee: 2038,
     titre: 'La grande clarté des océans',
     resume: 'Souvenir du futur : en 2038, des bénévoles et de petits robots ont rendu aux océans leur transparence.',
-    forme: 'cristal',
-    couleur: 0x4fd6e6,
+    forme: 'bocal',
+    couleur: 0x9cc7bd,
     x: 0,
     z: 2.2,
   },
@@ -159,9 +159,9 @@ export function dessinerMur(ctx, l, h, hauteurMur = 6.5) {
   g.addColorStop(1, '#ffffff');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, l, h);
-  ctx.fillStyle = '#c9c9c9';
+  ctx.fillStyle = '#8a6a4a';
   ctx.fillRect(0, y(1.1), l, y(0) - y(1.1));
-  ctx.fillStyle = '#e9d9a8';
+  ctx.fillStyle = '#c9a35b';
   ctx.fillRect(0, y(1.16), l, y(1.1) - y(1.16));
   ctx.fillStyle = '#2a2622';
   ctx.fillRect(0, y(0.16), l, y(0) - y(0.16));
@@ -244,12 +244,25 @@ function geometriesDe(forme) {
       }
       return g;
     }
-    case 'cristal':
-      return [new THREE.IcosahedronGeometry(0.36, 0).translate(0, 0.7, 0)];
+    case 'bocal': {
+      // un échantillon d'eau de mer dans un bocal de verre, couvercle de laiton : le futur exposé comme un objet ordinaire
+      const profil = [
+        [0, 0],
+        [0.19, 0],
+        [0.23, 0.04],
+        [0.24, 0.42],
+        [0.2, 0.5],
+        [0.16, 0.53],
+        [0.16, 0.57],
+      ].map(([r, y]) => new THREE.Vector2(r, y));
+      const couvercle = new THREE.CylinderGeometry(0.18, 0.18, 0.07, 32).translate(0, 0.6, 0);
+      couvercle.userData.matiere = 'laiton';
+      return [new THREE.LatheGeometry(profil, 40), couvercle];
+    }
     case 'anneau': {
       // l'ombre du trou noir : un disque noir derrière l'anneau
       const ombre = new THREE.CircleGeometry(0.4, 48).translate(0, 0.95, -0.02);
-      ombre.userData.sombre = true;
+      ombre.userData.matiere = 'sombre';
       return [new THREE.TorusGeometry(0.5, 0.12, 16, 64).translate(0, 0.95, 0), ombre];
     }
     case 'hexagones': {
@@ -283,22 +296,26 @@ export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
   groupe.name = `oeuvre:${oeuvre.id}`;
   groupe.position.set(oeuvre.x, 0, oeuvre.z);
   const uEveil = { value: 0 };
-  const mat = installerTorche(new THREE.MeshLambertMaterial({ color: oeuvre.couleur, emissive: oeuvre.couleur, emissiveIntensity: 0 }), torche, {
+  const mat = installerTorche(new THREE.MeshLambertMaterial({ color: oeuvre.couleur, emissive: 0xffd49a, emissiveIntensity: 0 }), torche, {
     eveil: uEveil,
     brillance: [48, 0.5],
   });
-  if (oeuvre.forme === 'cristal') mat.flatShading = true;
   const forme = new THREE.Group();
   forme.position.y = HAUTEUR_SOCLE;
-  let sombre = null;
+  // matières secondaires d'une œuvre : l'ombre noire du trou noir, le laiton d'un couvercle
+  const autres = {};
+  const COULEURS = { sombre: [0x050506, [8, 0]], laiton: [0xa8874a, [40, 0.7]] };
   for (const g of geometriesDe(oeuvre.forme)) {
-    if (g.userData.sombre) sombre ??= installerTorche(new THREE.MeshLambertMaterial({ color: 0x050506 }), torche, { eveil: uEveil });
-    forme.add(new THREE.Mesh(g, g.userData.sombre ? sombre : mat));
+    const m = g.userData.matiere;
+    if (m && !autres[m]) {
+      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: COULEURS[m][0] }), torche, { eveil: uEveil, brillance: COULEURS[m][1] });
+    }
+    forme.add(new THREE.Mesh(g, m ? autres[m] : mat));
   }
   groupe.add(forme);
   let sprite = null;
   if (halo) {
-    sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: oeuvre.couleur, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xffd49a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     sprite.scale.set(2.2, 2.2, 1);
     sprite.position.y = HAUTEUR_SOCLE + 0.8;
     sprite.renderOrder = 5;
@@ -314,7 +331,7 @@ export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
     materiau: mat,
     maj({ eveil, progres }, dt, t) {
       uEveil.value = eveil;
-      mat.emissiveIntensity = eveil * 0.6 + progres * 0.08;
+      mat.emissiveIntensity = eveil * 0.35 + progres * 0.06;
       if (oeuvre.forme === 'anneau') {
         // l'anneau reste de face et respire
         const s = 1 + Math.sin(t * 2.2) * 0.05 * eveil;
@@ -325,7 +342,7 @@ export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
         forme.rotation.y += dt * (0.08 + 0.55 * eveil);
       }
       forme.position.y = HAUTEUR_SOCLE + Math.sin(t * 1.3) * 0.04 * eveil;
-      if (sprite) sprite.material.opacity = eveil * 0.32;
+      if (sprite) sprite.material.opacity = eveil * 0.18;
     },
   };
 }
@@ -400,7 +417,7 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
   racine.add(enseigne);
 
   // pilastres du hall : rythme des murs latéraux (une instance par pilastre)
-  const pilastres = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, hHall, 0.36), tm({ color: 0x3d2220 }), 8);
+  const pilastres = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, hHall, 0.36), tm({ color: 0x6e665b }), 8);
   const m4 = new THREE.Matrix4();
   let n = 0;
   for (const x of [-6.82, 6.82]) for (const z of [-6.5, -1, 4.5, 8.6]) pilastres.setMatrixAt(n++, m4.makeTranslation(x, hHall / 2, z));
@@ -432,7 +449,7 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
   racine.add(ciel);
 
   // tableaux du hall (décor) : un cadre doré, une toile qui redevient nette sous la lampe
-  const cadreMat = tm({ color: 0xa88440 }, [36, 0.5]);
+  const cadreMat = tm({ color: 0x9c7f45 }, [36, 0.5]);
   const tableaux = [
     { x: -6.83, z: -3.8, ry: Math.PI / 2, g: 3 },
     { x: -6.83, z: 1.8, ry: Math.PI / 2, g: 8 },
@@ -453,7 +470,7 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
 
   // socles (une géométrie partagée) et œuvres
   const socleGeo = new THREE.BoxGeometry(0.8, HAUTEUR_SOCLE, 0.8).translate(0, HAUTEUR_SOCLE / 2, 0);
-  const socleMat = tm({ color: 0xb9b09f }, [16, 0.08]);
+  const socleMat = tm({ color: 0x6e4a2c }, [22, 0.14]);
   const plaqueGeo = new THREE.BoxGeometry(0.34, 0.12, 0.02);
   // veilleuse : le dessus du socle luit à peine, pour trouver les œuvres dans le noir
   const veilleuseGeo = new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2);

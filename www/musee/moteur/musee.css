@@ -1,107 +1,85 @@
-/* Musée 3D : accueil, cartel et interface par-dessus la scène. */
-:root {
-  --nuit: #070a14;
-  --nuit-2: #0e1322;
-  --encre: #ece6d8;
-  --encre-douce: #b9b3a6;
-  --lampe: #f1c27d;
-  --laiton: #c9a35b;
-  --papier: #efe8d8;
-  --papier-encre: #1d1a16;
-  --futur: #7fd8e6;
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
+/* Musée 3D : mise en page de l'accueil et de l'interface par-dessus la scène.
+   Couleurs, polices, tailles et durées : les jetons de /styles.css (direction artistique). */
 
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--nuit); color: var(--encre); }
-body { font-family: var(--sans); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webkit-tap-highlight-color: transparent; }
 
 /* ---- accueil */
 .accueil {
-  position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center;
-  padding: max(6vh, 32px) max(8vw, 24px); gap: 1rem;
-  background: radial-gradient(ellipse 55% 45% at 30% 42%, rgb(241 194 125 / 0.13), transparent 70%), var(--nuit);
+  position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--e-4);
+  padding: var(--e-6) var(--marge);
+  background: radial-gradient(ellipse 55% 45% at 30% 42%, var(--lampe-tache), var(--nuit-transparent) 70%), var(--nuit-800);
 }
-.surtitre { margin: 0; font: 600 0.8rem/1 var(--sans); letter-spacing: 0.28em; text-transform: uppercase; color: var(--laiton); }
-.accueil h1 { margin: 0; max-width: 14ch; font: 400 clamp(2.4rem, 7vw, 5.2rem)/1.02 var(--serif); letter-spacing: -0.01em; }
-.chapo { margin: 0; max-width: 38ch; font: 400 clamp(1.05rem, 2vw, 1.3rem)/1.5 var(--serif); color: var(--encre-douce); }
-.entrer {
-  align-self: flex-start; margin-top: 1.2rem; padding: 0.95rem 1.6rem; border: 1px solid var(--lampe); border-radius: 2px;
-  background: transparent; color: var(--lampe); font: 600 1rem/1 var(--sans); letter-spacing: 0.06em; cursor: pointer;
-  transition: background-color 0.2s, color 0.2s;
-}
-.entrer:hover, .entrer:focus-visible { background: var(--lampe); color: var(--nuit); }
-:focus-visible { outline: 2px solid var(--lampe); outline-offset: 3px; }
-.touches { margin: 0; font-size: 0.9rem; color: var(--encre-douce); }
+.accueil .musee-nom { margin: 0; color: var(--brume); }
+.accueil h1 { margin: 0; max-width: 12ch; font-size: var(--t-titre-2); line-height: var(--interligne-titre); --flair: var(--flair-reveille); }
+.accueil .chapo { margin: 0; font-size: var(--t-chapeau); color: var(--brume); }
+.accueil .bouton { align-self: flex-start; margin-top: var(--e-4); }
+.touches { margin: 0; color: var(--brume); }
 .touches.mobile, .tactile .touches.pc { display: none; }
 .tactile .touches.mobile { display: block; }
 .message:empty { display: none; }
 .message { margin: 0; color: var(--lampe); }
-.lien { align-self: flex-start; color: var(--encre-douce); font-size: 0.9rem; text-underline-offset: 3px; }
-.lien:hover { color: var(--encre); }
+.accueil .lien { align-self: flex-start; }
 
 /* ---- scène */
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: none; touch-action: none; outline: none; }
-.voile { position: fixed; inset: 0; background: var(--nuit); pointer-events: none; display: none; transition: opacity 1.4s ease; }
-.en-visite .accueil { display: none; }
-.en-visite #scene, .en-visite .voile { display: block; }
+.voile {
+  position: fixed; inset: 0; display: none; place-items: center; background: var(--nuit-800); color: var(--brume);
+  pointer-events: none; transition: opacity var(--duree-oubli) var(--courbe-reveil);
+}
+.voile p { margin: 0; }
 .voile.leve { opacity: 0; }
-.vignette { position: fixed; inset: 0; pointer-events: none; display: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(3 4 9 / 0.55) 100%); }
-.en-visite .vignette { display: block; }
+.vignette {
+  position: fixed; inset: 0; display: none; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, var(--nuit-transparent) 55%, var(--nuit-voile) 130%);
+}
+.en-visite .accueil { display: none; }
+.en-visite #scene, .en-visite .vignette { display: block; }
+.en-visite .voile { display: grid; }
 .hud { display: none; }
 .en-visite .hud { display: block; }
 
-.compteur {
-  position: fixed; top: max(14px, env(safe-area-inset-top)); left: 18px; margin: 0;
-  font: 600 0.75rem/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--encre-douce);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+.hud .compteur { position: fixed; top: max(var(--e-4), env(safe-area-inset-top)); left: var(--e-5); gap: var(--e-2); }
+.hud .compteur-nombre { font-size: var(--t-chapeau); line-height: 1; transition: color var(--duree-reveil) var(--courbe-reveil); }
+.viseur {
+  position: fixed; left: 50%; top: 50%; width: var(--e-1); height: var(--e-1); translate: -50% -50%;
+  border-radius: var(--rayon-rond); background: var(--brume); opacity: 0.6; pointer-events: none;
 }
-.viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgb(236 230 216 / 0.55); pointer-events: none; }
 .tactile .viseur { display: none; }
 .aide {
-  position: fixed; left: 50%; top: calc(50% + 28px); transform: translateX(-50%); margin: 0; padding: 0.6rem 1rem;
-  background: rgb(7 10 20 / 0.72); border: 1px solid rgb(236 230 216 / 0.18); border-radius: 2px;
-  font-size: 0.9rem; color: var(--encre); opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap;
+  position: fixed; left: 50%; top: calc(50% + var(--e-6)); translate: -50% 0; margin: 0; padding: var(--e-2) var(--e-4);
+  max-width: none; background: var(--nuit-voile); color: var(--lune); white-space: nowrap;
+  opacity: 0; transition: opacity var(--duree-ui) var(--courbe-ui); pointer-events: none;
 }
 .aide.visible { opacity: 1; }
 
-/* ---- cartel : une étiquette de musée */
-.cartel {
-  position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
-  width: min(380px, calc(100vw - 36px)); padding: 1.1rem 1.25rem 1.2rem;
-  background: var(--papier); color: var(--papier-encre); border-radius: 1px;
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
-  opacity: 0; transform: translateY(12px); transition: opacity 0.6s ease, transform 0.6s ease; pointer-events: none;
+/* ---- cartel : la plaque du musée, qui apparaît au réveil */
+.hud .cartel {
+  position: fixed; left: max(var(--e-5), env(safe-area-inset-left)); bottom: max(var(--e-5), env(safe-area-inset-bottom));
+  width: min(34rem, calc(100vw - 2 * var(--e-5)));
+  opacity: 0; transition: opacity var(--duree-oubli) var(--courbe-oubli); pointer-events: none;
 }
-.cartel.visible { opacity: 1; transform: none; }
-.cartel-annee { margin: 0 0 0.45rem; font: 600 0.72rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: #7a5a22; }
-.cartel[data-type='futur'] .cartel-annee { color: #1f6f7d; }
-.cartel-titre { margin: 0 0 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgb(29 26 22 / 0.2); font: 500 1.35rem/1.15 var(--serif); }
-.cartel-resume { margin: 0; font: 400 1rem/1.45 var(--serif); }
+.hud .cartel[data-etat='reveille'] { opacity: 1; transition: opacity var(--duree-reveil) var(--courbe-reveil); }
+.hud .cartel-reveil { margin-bottom: 0; }
 
 /* ---- téléphone */
 .joystick {
-  position: fixed; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%;
-  border: 1px solid rgb(236 230 216 / 0.35); background: rgb(7 10 20 / 0.25); opacity: 0; pointer-events: none;
+  position: fixed; left: 0; top: 0; width: 7.5rem; height: 7.5rem; border-radius: var(--rayon-rond);
+  border: var(--trait) solid var(--brume); opacity: 0; pointer-events: none;
 }
-.joystick.actif { opacity: 1; }
-.joystick span { position: absolute; left: 38px; top: 38px; width: 44px; height: 44px; border-radius: 50%; background: rgb(241 194 125 / 0.55); }
-.gyro {
-  position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; padding: 0.55rem 0.8rem;
-  background: rgb(7 10 20 / 0.7); color: var(--encre); border: 1px solid rgb(236 230 216 / 0.3); border-radius: 2px; font: 600 0.8rem/1 var(--sans);
-}
-.gyro[aria-pressed='true'] { border-color: var(--lampe); color: var(--lampe); }
+.joystick.actif { opacity: 0.8; }
+.joystick span { position: absolute; left: 2.375rem; top: 2.375rem; width: 2.75rem; height: 2.75rem; border-radius: var(--rayon-rond); background: var(--lampe); opacity: 0.6; }
+.hud [hidden] { display: none; }
+.gyro { position: fixed; top: max(var(--e-3), env(safe-area-inset-top)); right: var(--e-3); min-height: 44px; }
+.gyro[aria-pressed='true'] { color: var(--lampe); border-color: var(--lampe); }
 
 /* ---- mesure (?perf=1) : lisible à l'écran */
 #resume-perf {
-  position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 10; padding: 6px 9px;
-  background: rgb(0 0 0 / 0.72); color: #fff; font: 13px/1.35 ui-monospace, Consolas, monospace; border-radius: 3px; cursor: copy;
-  word-break: break-word;
+  position: fixed; left: var(--e-2); right: var(--e-2); bottom: var(--e-2); z-index: 10; padding: var(--e-2) var(--e-3);
+  background: var(--nuit-voile); color: var(--lune); font-size: var(--t-mention); line-height: 1.35; cursor: copy; word-break: break-word;
 }
-.en-visite .cartel { bottom: max(18px, env(safe-area-inset-bottom)); }
-body:has(#resume-perf) .cartel { bottom: 86px; }
+body:has(#resume-perf) .hud .cartel { bottom: 5.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cartel, .voile, .aide { transition: none; }
+  .hud .cartel, .voile, .aide { transition-duration: 150ms; }
 }

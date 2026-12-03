@@ -1,24 +1,25 @@
-// Le cartel en HTML, par-dessus la 3D : il écoute « souvenir-reveille » et s'efface tout seul.
+// Le cartel en HTML, par-dessus la 3D : il écoute « souvenir-reveille », se réveille, puis se rendort tout seul.
+// Classes et transitions : celles du cartel du site (/styles.css).
 
 export function texteAnnee(oeuvre) {
-  return oeuvre.type === 'futur' ? `Souvenir du futur · ${oeuvre.annee}` : String(oeuvre.annee);
+  return oeuvre.type === 'futur' ? `Souvenir du futur, vers ${oeuvre.annee}` : String(oeuvre.annee);
 }
 
-export function monterCartel(element, { cible = globalThis.window, duree = 7000, minuterie = globalThis } = {}) {
+export function monterCartel(element, { cible = globalThis.window, duree = 8000, minuterie = globalThis } = {}) {
   const titre = element.querySelector('[data-cartel="titre"]');
   const annee = element.querySelector('[data-cartel="annee"]');
   const resume = element.querySelector('[data-cartel="resume"]');
   let delai = null;
   const cacher = () => {
-    element.classList.remove('visible');
+    delete element.dataset.etat;
     delai = null;
   };
   const montrer = (o) => {
     titre.textContent = o.titre;
     annee.textContent = texteAnnee(o);
     resume.textContent = o.resume;
-    element.dataset.type = o.type;
-    element.classList.add('visible');
+    element.classList.toggle('cartel-futur', o.type === 'futur');
+    element.dataset.etat = 'reveille';
     if (delai) minuterie.clearTimeout(delai);
     delai = minuterie.setTimeout(cacher, duree);
   };
@@ -27,12 +28,15 @@ export function monterCartel(element, { cible = globalThis.window, duree = 7000,
   return { montrer, cacher, detacher: () => cible.removeEventListener('souvenir-reveille', ecoute) };
 }
 
-export function monterCompteur(element, total, { cible = globalThis.window } = {}) {
-  const ecrire = (n) => {
-    element.textContent = `${n} / ${total} souvenirs réveillés`;
+// « 3 / 6 souvenirs réveillés » : le nombre s'allume quand il monte
+export function monterCompteur(nombre, libelle, total, { cible = globalThis.window, minuterie = globalThis, duree = 900 } = {}) {
+  nombre.textContent = '0';
+  libelle.textContent = `/ ${total} souvenirs réveillés`;
+  const ecoute = (e) => {
+    nombre.textContent = String(e.detail.trouvees);
+    nombre.dataset.monte = '';
+    minuterie.setTimeout(() => delete nombre.dataset.monte, duree);
   };
-  ecrire(0);
-  const ecoute = (e) => ecrire(e.detail.trouvees);
   cible.addEventListener('souvenir-reveille', ecoute);
   return () => cible.removeEventListener('souvenir-reveille', ecoute);
 }

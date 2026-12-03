@@ -6,12 +6,13 @@ import { aVue, deplacer } from './collisions.js';
 import { activerGyroscope, avancer, balancement, brancherClavier, brancherTactile, creerEtat, lireCamera, orienterCamera, tourner } from './controles.js';
 import { construireMusee } from './hall.js';
 import { creerMoteur } from './moteur.js';
-import { creerReveil, emettreReveil } from './reveil.js';
+import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
 
 export const HAUTEUR_YEUX = 1.62;
 export const RAYON = 0.32;
-const NUIT = 0x070a14;
+// fond et brouillard : --nuit-800 de la direction artistique
+const NUIT = 0x0b0f18;
 
 // la lampe est tenue dans la main droite, un peu sous le regard
 const MAIN = new THREE.Vector3(0.16, -0.2, -0.05);
@@ -41,13 +42,15 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
   const reveil = creerReveil({
     surReveil: (id) => {
       emettreReveil(fenetre, parId.get(id), reveil.trouvees);
-      if (tactile) fenetre.navigator?.vibrate?.(60);
+      signalerReveil(id, fenetre.fetch?.bind(fenetre));
+      if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
   });
   const cartel = doc.querySelector('#cartel');
   if (cartel) monterCartel(cartel, { cible: fenetre });
-  const compteur = doc.querySelector('#compteur');
-  if (compteur) monterCompteur(compteur, monde.oeuvres.length, { cible: fenetre });
+  const nombre = doc.querySelector('#compteur-nombre');
+  const libelle = doc.querySelector('#compteur');
+  if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: fenetre });
 
   // ---- contrôles
   const action = (a) => {
@@ -121,7 +124,7 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
     camera.updateMatrixWorld();
     camera.getWorldDirection(regard);
     main.copy(MAIN).applyMatrix4(camera.matrixWorld);
-    torche.suivre(main, regard, dt);
+    torche.suivre(main, regard, dt, calme ? 0 : undefined);
     torche.uniforms.uTemps.value = t;
     faisceau.position.copy(main);
     faisceau.quaternion.setFromUnitVectors(avantLocal, torche.dir);

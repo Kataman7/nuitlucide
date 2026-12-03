@@ -3,7 +3,8 @@
 
 export const SEUIL_REVEIL = 0.8;
 
-export function creerReveil({ seuil = SEUIL_REVEIL, sommeil = 9, montee = 0.7, descente = 3.5, surReveil = () => {}, surSommeil = () => {} } = {}) {
+// montée en 900 ms (la lumière gagne), descente en 4 s (l'oubli est progressif) : durées de la direction artistique
+export function creerReveil({ seuil = SEUIL_REVEIL, sommeil = 9, montee = 0.9, descente = 4, surReveil = () => {}, surSommeil = () => {} } = {}) {
   const etats = new Map();
   const reveillees = new Set();
   const etat = (id) => {
@@ -46,6 +47,15 @@ export function creerReveil({ seuil = SEUIL_REVEIL, sommeil = 9, montee = 0.7, d
     },
     etat: (id) => ({ ...etat(id) }),
   };
+}
+
+// compteur collectif « souvenirs réveillés par les visiteurs » : un appel, sans jamais gêner le jeu
+export function signalerReveil(id, envoyer = globalThis.fetch) {
+  if (typeof envoyer !== 'function') return Promise.resolve(null);
+  return Promise.resolve()
+    .then(() => envoyer('/api/souvenirs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }))
+    .then((r) => (r?.ok ? r.json() : null))
+    .catch(() => null);
 }
 
 // l'événement que la manette, le compteur et le cartel écoutent

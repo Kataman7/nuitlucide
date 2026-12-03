@@ -11,12 +11,15 @@ export const CONE_EXT = THREE.MathUtils.degToRad(19);
 export const CONE_INT = THREE.MathUtils.degToRad(9);
 export const PORTEE = 11;
 
-export function creerTorche({ couleur = 0xffdcaa, force = 6, ambiance = 0x36425f, voile = 0x141c30 } = {}) {
+// valeurs de la direction artistique : lampe #FFD49A, lune #8DA2C8 très faible, voile #121826
+export function creerTorche({ couleur = 0xffd49a, force = 6, ambiance = 0x8da2c8, lune = 0.17, voile = 0x121826 } = {}) {
   const uniforms = {
     uTorche: { value: new THREE.Vector4(0, 1.6, 0, Math.cos(CONE_EXT)) },
     uTorcheDir: { value: new THREE.Vector4(0, 0, -1, Math.cos(CONE_INT)) },
     uTorcheLum: { value: new THREE.Vector4(1, 1, 1, PORTEE) },
-    uAmbiance: { value: new THREE.Color(ambiance) },
+    uAmbiance: { value: new THREE.Color(ambiance).multiplyScalar(lune) },
+    // flaque de lune : centre (x, z) et demi-étendue (x, z) de la verrière
+    uLune: { value: new THREE.Vector4(0, 0.5, 4, 5.5) },
     uVoile: { value: new THREE.Color(voile) },
     uTemps: { value: 0 },
   };
@@ -49,8 +52,8 @@ export function creerTorche({ couleur = 0xffdcaa, force = 6, ambiance = 0x36425f
     set facteur(k) {
       st.facteur = k;
     },
-    // la lampe suit le regard avec un léger retard (une main, pas un viseur) ; k = 0 : sans retard
-    suivre(position, direction, dt, k = 14) {
+    // la lampe suit le regard avec un lissage de 120 ms (une vraie lampe a du poids) ; k = 0 : sans lissage
+    suivre(position, direction, dt, k = 8.3) {
       pos.copy(position);
       const a = k > 0 ? 1 - Math.exp(-k * dt) : 1;
       dir.lerp(direction, a).normalize();
@@ -118,6 +121,7 @@ uniform vec4 uTorche;
 uniform vec4 uTorcheDir;
 uniform vec4 uTorcheLum;
 uniform vec3 uAmbiance;
+uniform vec4 uLune;
 uniform vec3 uVoile;
 uniform float uTemps;
 uniform float uEveil;
@@ -147,16 +151,20 @@ const OUBLI_FRAG = /* glsl */ `
 {
   vec3 nT = normalize( vNorM );
   float ndlT = max( dot( nT, lLampe ), 0.0 ) * 0.85 + 0.15;
-  outgoingLight += diffuseColor.rgb * uAmbiance;
+  // la lune tombe de la verrière : plus forte dessous et sur ce qui regarde le ciel, les coins restent sombres
+  float dLune = length( ( vPosM.xz - uLune.xy ) / uLune.zw );
+  float luneT = 0.48 + 1.1 * ( 1.0 - smoothstep( 0.35, 1.7, dLune ) );
+  outgoingLight += diffuseColor.rgb * uAmbiance * luneT * ( 0.72 + 0.28 * nT.y );
   outgoingLight += diffuseColor.rgb * uTorcheLum.rgb * tacheT * ndlT;
   // reflet de la lampe (Blinn-Phong) : sol poli, laiton, vernis des toiles
   vec3 hT = normalize( lLampe + normalize( cameraPosition - vPosM ) );
   outgoingLight += uTorcheLum.rgb * tacheT * pow( max( dot( nT, hT ), 0.0 ), uBrillance.x ) * uBrillance.y;
   float lumT = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
-  vec3 oubliT = mix( vec3( lumT ), outgoingLight, 0.3 );
+  // oubli : désaturation 85 %, voile de nuit, grain ; révélé : couleurs vraies, un peu plus chaudes
+  vec3 oubliT = mix( vec3( lumT ), outgoingLight, 0.15 );
   oubliT = mix( oubliT, uVoile, 0.18 );
   oubliT += ( hashT( gl_FragCoord.xy + fract( uTemps ) * 91.0 ) - 0.5 ) * 0.006;
-  outgoingLight = mix( oubliT, outgoingLight, reveleT );
+  outgoingLight = mix( oubliT, outgoingLight * vec3( 1.06, 1.0, 0.92 ), reveleT );
 }
 `;
 
