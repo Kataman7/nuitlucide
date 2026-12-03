@@ -39,6 +39,12 @@ describe('les données du musée', () => {
     expect(musee.oeuvre('trou-noir-2019').titre).toBe('La première image d’un trou noir');
   });
 
+  it('exposent 40 œuvres : 24 réelles de 2006 à 2026 et 16 souvenirs du futur', () => {
+    expect(oeuvres).toHaveLength(40);
+    expect(oeuvres.filter((o) => o.type === 'reelle')).toHaveLength(24);
+    expect(oeuvres.filter((o) => o.type === 'futur')).toHaveLength(16);
+  });
+
   it('ont au moins une légendaire, pour le jackpot de la machine', () => {
     expect(oeuvres.some((o) => o.rarete === 'légendaire')).toBe(true);
   });
