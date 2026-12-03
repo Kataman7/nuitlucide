@@ -49,6 +49,14 @@ describe('mentions légales et confidentialité', () => {
     expect(renderConfidentialite(site)).toContain(`href="mailto:${site.contact}"`);
   });
 
+  it('soustraient chaque adresse au masquage du CDN, qui la remplacerait par des crochets', () => {
+    for (const html of [renderMentions(site), renderConfidentialite(site)]) {
+      const liens = html.match(/<a href="mailto:/g);
+      const proteges = html.match(/<!--email_off--><a href="mailto:[^"]+">[^<]+<\/a><!--\/email_off-->/g);
+      expect(proteges).toHaveLength(liens.length);
+    }
+  });
+
   it('nomment l’éditeur, le directeur de la publication et les deux hébergeurs', () => {
     const html = renderMentions(site);
     expect(html).toContain('LUCIA CAMINOS');

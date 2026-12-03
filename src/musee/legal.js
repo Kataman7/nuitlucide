@@ -3,7 +3,8 @@
 // fait vraiment (src/analytics, src/logs, src/mcp, src/labo, www/*.js).
 import { dateLongue, esc, typo } from './visite.js';
 
-const mailto = (site) => `<a href="mailto:${esc(site.contact)}">${esc(site.contact)}</a>`;
+// email_off : le CDN laisse l'adresse lisible au lieu de la masquer par un script.
+const mailto = (site) => `<!--email_off--><a href="mailto:${esc(site.contact)}">${esc(site.contact)}</a><!--/email_off-->`;
 
 function page(site, { titre, description, corps }) {
   return `<!doctype html>
