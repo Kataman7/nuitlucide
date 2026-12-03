@@ -74,7 +74,7 @@ function preparerPage() {
 function lancer({ fenetre = fausseFenetre(), params, sansPage = false } = {}) {
   ici.renderer = fauxRenderer();
   const canvas = sansPage ? document.createElement('canvas') : preparerPage();
-  const jeu = lancerJeu({ canvas, doc: document, fenetre, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
+  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
   let now = 1000;
   const images = (n, ecart = 1000 / 60) => {
     for (let i = 0; i < n; i++) {
@@ -95,6 +95,9 @@ afterEach(() => {
   delete document.pointerLockElement;
   document.body.innerHTML = '';
 });
+
+// module des jetons de la machine, servi par le site : remplacé ici par un module factice
+const jetonsFactices = async () => ({ ecouterReveils: () => () => {} });
 
 describe('lancerJeu : assemblage', () => {
   it('monte la nuit, le musée, le faisceau et la poussière, et place le visiteur au départ', () => {
@@ -123,7 +126,7 @@ describe('lancerJeu : assemblage', () => {
   it('utilise par défaut le document et la fenêtre du navigateur', () => {
     ici.renderer = fauxRenderer();
     const canvas = preparerPage();
-    const jeu = lancerJeu({ canvas });
+    const jeu = lancerJeu({ canvas, importerJetons: jetonsFactices });
     expect(jeu.moteur.scene.children).toContain(jeu.monde.racine);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }));
     expect(jeu.torche.allumee).toBe(false);
@@ -186,7 +189,7 @@ describe('lancerJeu : boucle', () => {
   it('ne réveille pas une œuvre cachée derrière un mur', () => {
     const { jeu, images } = lancer();
     // dans le hall, contre le mur sud, face à la salle de l’Espace : le mur coupe la vue
-    const webb = OEUVRES.find((o) => o.id === 'webb-2021');
+    const webb = OEUVRES.find((o) => o.id === 'james-webb-2022');
     jeu.teleporter(webb.x, PLAN.porte.z + 1.2, 0);
     images(60 * 4);
     expect(jeu.reveil.etat(webb.id).eveillee).toBe(false);
@@ -307,7 +310,7 @@ describe('lancerJeu : variantes', () => {
     ici.renderer = fauxRenderer();
     const canvas = preparerPage();
     verrou(canvas);
-    lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams() });
+    lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices });
     expect(document.querySelector('#aide').classList.contains('visible')).toBe(false);
   });
 

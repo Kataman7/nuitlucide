@@ -26,8 +26,8 @@ export const PLAN = {
   depart: { x: 0, z: 7.2, yaw: 0 },
 };
 
-// œuvres exposées : ids, textes, auteurs et inventaires repris de src/data/oeuvres.json
-// (Webb est un fait vérifié en attendant sa fiche) ; forme, couleur et place sont propres à la 3D
+// œuvres exposées : ids, textes, auteurs et inventaires repris de src/data/oeuvres.json (et remis à jour
+// au chargement par /api/musee) ; forme, couleur et place sont propres à la 3D
 export const OEUVRES = [
   {
     id: 'tuile-mer-2034',
@@ -91,14 +91,15 @@ export const OEUVRES = [
     z: -19.5,
   },
   {
-    id: 'webb-2021',
+    id: 'james-webb-2022',
+    inventaire: 'NL-2022-023',
     salle: 'espace',
     type: 'reelle',
-    annee: 2021,
-    titre: 'Le télescope spatial James Webb',
-    qui: 'NASA, ESA et Agence spatiale canadienne',
-    lieu: 'Lancé de Kourou, Guyane',
-    resume: 'Lancé le 25 décembre 2021, son miroir doré de 6,5 m regarde la lumière des premières galaxies.',
+    annee: 2022,
+    titre: 'Les premières images du télescope James-Webb',
+    qui: 'La NASA, l’Agence spatiale européenne et l’Agence spatiale canadienne',
+    lieu: 'Point de Lagrange L2, à 1,5 million de kilomètres de la Terre',
+    resume: 'Lancé un jour de Noël, déplié comme un origami à 1,5 million de kilomètres, il regarde la lumière des premières galaxies.',
     forme: 'hexagones',
     couleur: 0xe9c25a,
     x: -3.4,
@@ -668,7 +669,8 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
       racine.add(vitrine);
     }
     boites.push(boiteCentree(o.x, o.z, 0.8, 0.8));
-    const oe = creerOeuvre(o, torche, { halo, charger });
+    // une copie par visite : les fiches de /api/musee la mettent à jour sans toucher à la liste de départ
+    const oe = creerOeuvre({ ...o }, torche, { halo, charger });
     racine.add(oe.groupe);
     oeuvres.push(oe);
   }
