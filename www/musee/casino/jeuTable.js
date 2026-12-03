@@ -3,12 +3,16 @@
 // Les cartes glissent du sabot à leur place, le croupier tourne la tête vers qui joue, parle, et
 // conseille sur demande (stratégie de base et risque chiffré de sauter).
 import { HAUTEUR_TABLE, posesCartes } from './disposition.js';
+import { TRANCHES } from './salle3d.js';
 import { pluriel } from './interface.js';
 import { NOMS_RARETE } from '../../machine.js';
 import { phraseConseil } from './regles/conseil.js';
 import { commentaireGuide, souvenirDeTable } from './souvenir.js';
 
 export const MISES = [1, 2, 5, 10];
+// la tranche des cartes et des jetons partagés qui revient au blackjack
+const [C0, C1] = TRANCHES.blackjack.cartes;
+const [J0, J1] = TRANCHES.blackjack.jetons;
 export const DUREE_CARTE = 0.3;
 export const ECART_CARTES = 0.18;
 export const LIBELLES = { tirer: 'Tirer une carte', rester: 'Rester', doubler: 'Doubler', conseil: 'Conseil du croupier', rejouer: 'Rejouer', changer: 'Changer de mise' };
@@ -86,7 +90,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     cibles = nouvelles;
     liste = cibles.map((c) => ({ carte: c.carte, x: c.x, y: c.y, z: c.z, rot: c.rot }));
     piles = vue.places.flatMap((p, i) => (p?.mise > 0 ? [{ x: places[i].jetons.x, z: places[i].jetons.z, n: Math.min(p.mise, 10), valeur: valeurPile(p.mise) }] : []));
-    salle.poserJetons(piles);
+    salle.poserJetons(piles, J0, J1);
     const actif = vue.tour >= 0 ? vue.tour : place;
     if (places[actif]) croupier.regarder(places[actif].tabouret.x, places[actif].tabouret.z);
     enMouvement = true;
@@ -111,7 +115,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
       l.y = p < 1 ? HAUTEUR_TABLE + 0.03 + 0.05 * Math.sin(p * Math.PI) : c.y;
       if (p < 1) bouge = true;
     }
-    salle.poserCartes(liste);
+    salle.poserCartes(liste, C0, C1);
     return bouge;
   }
 
@@ -211,8 +215,8 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
       place = -1;
       cibles = [];
       liste = [];
-      salle.poserCartes(liste);
-      salle.poserJetons([]);
+      salle.poserCartes(liste, C0, C1);
+      salle.poserJetons([], J0, J1);
       voix.dire('au-revoir', t);
     },
     choisir,

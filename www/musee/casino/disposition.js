@@ -22,7 +22,8 @@ export function disposition({ largeur = 20, profondeur = 14 } = {}) {
     z: fond + 0.6,
   }));
   const tables = [{ id: 'blackjack-1', x: largeur / 4, z: -profondeur / 8 }];
-  return { largeur, profondeur, machines, tables };
+  const poker = { id: 'poker-1', x: -largeur / 4 + 1, z: profondeur / 6 };
+  return { largeur, profondeur, machines, tables, poker };
 }
 
 // Assise devant une machine : tabouret, yeux, point regardé (les rouleaux).
@@ -93,3 +94,30 @@ export function repereDeZone(zone) {
   const lz = zone.z1 - zone.z0;
   return { cx, cz, angle, largeur: versX ? lz : lx, profondeur: versX ? lx : lz };
 }
+
+// ---------- table de poker ovale : le visiteur au sud (+z), trois automates autour ----------
+export const POKER = { a: 1.2, b: 0.7 };
+export const ANGLES_POKER = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+const surOvale = (t, angle, k) => ({ x: t.x + (POKER.a + k) * Math.sin(angle), z: t.z + (POKER.b + k) * Math.cos(angle) });
+
+export function placesPoker(t) {
+  const regard = { x: t.x, y: HAUTEUR_TABLE, z: t.z };
+  return ANGLES_POKER.map((angle, i) => ({
+    numero: i + 1,
+    angle,
+    tabouret: surOvale(t, angle, 0.45),
+    yeux: { ...surOvale(t, angle, 0.42), y: 1.34 },
+    regard,
+    invite: { ...surOvale(t, angle, 0.2), y: 1.0 },
+    cartes: surOvale(t, angle, -0.38),
+    jetons: surOvale(t, angle, -0.6),
+  }));
+}
+
+// Les cinq cartes du tableau, en ligne au milieu, lisibles depuis la place du visiteur ; le pot devant.
+export function posesBoard(t, n, out = []) {
+  out.length = n;
+  for (let k = 0; k < n; k += 1) out[k] = { x: t.x + (k - 2) * 0.1, y: HAUTEUR_TABLE + 0.002, z: t.z - 0.06, rot: 0 };
+  return out;
+}
+export const potPoker = (t) => ({ x: t.x, z: t.z + 0.16 });

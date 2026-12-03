@@ -126,7 +126,9 @@ export function peindreCartes(g) {
 }
 
 // ---------- tapis de la table : feutre vert, places et inscriptions ----------
-export const ATLAS_TAPIS = { l: 1024, h: 512 };
+// Le tapis du blackjack en haut de l'image (512 px), celui du poker en bas : une seule texture.
+export const ATLAS_TAPIS = { l: 1024, h: 1024 };
+const HAUT_BLACKJACK = 512;
 export const INSCRIPTIONS = {
   arc: 'LE BLACKJACK PAIE 3 CONTRE 2',
   regle: 'Le croupier reste sur 17',
@@ -135,7 +137,8 @@ export const INSCRIPTIONS = {
 
 // Le tapis couvre le demi-disque : l'arc en bas de l'image (côté joueurs), le côté plat en haut (croupier).
 export function peindreTapis(g, angles = []) {
-  const { l, h } = ATLAS_TAPIS;
+  const { l } = ATLAS_TAPIS;
+  const h = HAUT_BLACKJACK;
   // feutre, plus clair sous la lampe de la table (une lumière cuite dans la texture)
   const fond = g.createRadialGradient(l / 2, h * 0.35, 20, l / 2, h * 0.35, l * 0.6);
   fond.addColorStop(0, '#1f5a40');
@@ -165,6 +168,30 @@ export function peindreTapis(g, angles = []) {
     g.arc(cx, cy, 26, 0, 2 * Math.PI);
     g.stroke();
   }
+}
+
+export const INSCRIPTIONS_POKER = { titre: 'TEXAS HOLD’EM DES AUTOMATES', blindes: 'Petite blinde 1 · Grosse blinde 2' };
+
+// Le tapis ovale du poker, dans la moitié basse de l'image : le haut de l'ovale côté automates (nord).
+export function peindreTapisPoker(g) {
+  const { l } = ATLAS_TAPIS;
+  const y0 = HAUT_BLACKJACK;
+  const h = ATLAS_TAPIS.h - y0;
+  const fond = g.createRadialGradient(l / 2, y0 + h / 2, 20, l / 2, y0 + h / 2, l * 0.55);
+  fond.addColorStop(0, '#1d4f6a');
+  fond.addColorStop(1, '#0f2a3a');
+  g.fillStyle = fond;
+  g.fillRect(0, y0, l, h);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.strokeStyle = TEINTES.laiton;
+  g.lineWidth = 3;
+  // l'emplacement des cinq cartes du tableau (l'ovale de 2,4 × 1,4 m occupe toute la moitié de l'image)
+  for (let k = 0; k < 5; k += 1) g.strokeRect(l / 2 + (k - 2) * 43 - 20, y0 + h * 0.46 - 24, 40, 48);
+  g.fillStyle = TEINTES.laiton;
+  texteAjuste(g, INSCRIPTIONS_POKER.titre, l / 2, y0 + h * 0.2, l * 0.6, 34, 700);
+  g.fillStyle = TEINTES.lune;
+  texteAjuste(g, INSCRIPTIONS_POKER.blindes, l / 2, y0 + h * 0.3, l * 0.4, 22, 500);
 }
 
 // Un canvas de la bonne taille, et la peinture faite dessus.

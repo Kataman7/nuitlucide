@@ -45,13 +45,13 @@ function formesCorps() {
   ];
 }
 
-function formesTete() {
+function formesTete(chapeau = HABIT, ruban = ROUGE) {
   return [
     // crâne de porcelaine, chapeau de laiton, nez et yeux
     sphere(0.115, 0, 0.13, 0, PORCELAINE, { echelle: [1, 1.12, 1], segments: 14 }),
     cylindre(0.13, 0.02, 0, 0.245, 0, LAITON, { segments: 16 }),
-    cylindre(0.085, 0.12, 0, 0.31, 0, HABIT, { segments: 14 }),
-    cylindre(0.087, 0.02, 0, 0.27, 0, ROUGE, { segments: 14 }),
+    cylindre(0.085, 0.12, 0, 0.31, 0, chapeau, { segments: 14 }),
+    cylindre(0.087, 0.02, 0, 0.27, 0, ruban, { segments: 14 }),
     sphere(0.018, 0, 0.13, 0.115, PORCELAINE),
     sphere(0.016, -0.04, 0.16, 0.1, '#2a7bd0', { segments: 8, eclat: 1.3 }),
     sphere(0.016, 0.04, 0.16, 0.1, '#2a7bd0', { segments: 8, eclat: 1.3 }),
@@ -66,6 +66,12 @@ function formesMachoire() {
 
 function formesBras() {
   return [cylindre(0.045, 0.4, 0, -0.2, 0, HABIT, { segments: 8 }), sphere(0.045, 0, -0.42, 0.02, PORCELAINE)];
+}
+
+// Un automate immobile (joueur de poker), à fusionner dans le décor : corps, tête et mâchoire d'un bloc.
+export function formesBuste({ chapeau = HABIT, ruban = ROUGE } = {}) {
+  const tete = [...formesTete(chapeau, ruban), ...formesMachoire().map((f) => f.translate(0, CHARNIERE.y, CHARNIERE.z))];
+  return [...formesCorps(), ...formesBras().map((f) => f.translate(EPAULE.x, EPAULE.y, EPAULE.z)), ...tete.map((f) => f.translate(0, COU.y, COU.z))];
 }
 
 export function creerCroupier({ x, z, angle = 0 }) {

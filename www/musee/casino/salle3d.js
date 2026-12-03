@@ -3,12 +3,15 @@
 // (rouleaux, leviers, lumières, cartes, jetons) : 9 appels de dessin, quelques milliers de
 // triangles. Aucune allocation par image : les matrices et couleurs réutilisent les mêmes objets.
 import * as THREE from 'three';
-import { ATLAS_CARTES, ATLAS_ROULEAUX, ATLAS_TAPIS, canvasPeint, CASE_CARTE, peindreCartes, peindreRouleaux, peindreTapis, texteAjuste, TEINTES, uvCarte } from './atlas.js';
-import { ANGLES_PLACES, assiseMachine, croupierTable, HAUTEUR_TABLE, placesTable, ROULEAUX, TABLE } from './disposition.js';
+import { ATLAS_CARTES, ATLAS_ROULEAUX, ATLAS_TAPIS, canvasPeint, CASE_CARTE, peindreCartes, peindreRouleaux, peindreTapis, peindreTapisPoker, texteAjuste, TEINTES, uvCarte } from './atlas.js';
+import { ANGLES_PLACES, assiseMachine, croupierTable, HAUTEUR_TABLE, placesPoker, placesTable, POKER, ROULEAUX, TABLE } from './disposition.js';
+import { formesBuste } from './croupier3d.js';
 import { boite, carteGeometrie, cylindre, fusionner, materiauAtlas, poser, rouleauGeometrie, sphere, teinter } from './fabrique.js';
 
-export const CARTES_MAX = 40;
+export const CARTES_MAX = 44;
 export const JETONS_MAX = 64;
+// Les cartes et jetons sont partagés entre les tables : chacune a sa tranche des instances.
+export const TRANCHES = { blackjack: { cartes: [0, 30], jetons: [0, 32] }, poker: { cartes: [30, CARTES_MAX], jetons: [32, JETONS_MAX] } };
 export const TAILLE_CARTE = { l: 0.09, h: 0.126 };
 // Couleurs des jetons par valeur (1, 5, 10) : ivoire, rouge, laiton.
 export const COULEURS_JETONS = ['#efe6d2', '#a3243b', '#c9a45c'];
@@ -69,14 +72,15 @@ export function formesTabouret() {
 // La table demi-lune : pied, ceinture de bois et rail rembourré (le feutre est un maillage à part).
 export function formesTable() {
   const r = TABLE.rayon;
-  const demi = (rayon, h, y, hex) => {
-    const g = new THREE.CylinderGeometry(rayon, rayon, h, 24, 1, false, Math.PI / 2, Math.PI);
+  // demi-cylindre tourné vers les joueurs (+z) ; ouvert, c'est un rail qui laisse voir le feutre
+  const demi = (rayon, h, y, hex, ouvert = false) => {
+    const g = new THREE.CylinderGeometry(rayon, rayon, h, 24, 1, ouvert, -Math.PI / 2, Math.PI);
     g.translate(0, y, TABLE.centreZ);
     return teinter(g, hex);
   };
   return [
     demi(r + 0.08, 0.1, HAUTEUR_TABLE - 0.06, BOIS),
-    demi(r + 0.12, 0.05, HAUTEUR_TABLE + 0.015, '#2a1a12'),
+    demi(r + 0.12, 0.05, HAUTEUR_TABLE + 0.015, '#2a1a12', true),
     boite(2 * r + 0.16, 0.1, 0.12, 0, HAUTEUR_TABLE - 0.06, TABLE.centreZ - 0.02, BOIS),
     cylindre(0.08, HAUTEUR_TABLE - 0.1, 0, (HAUTEUR_TABLE - 0.1) / 2, TABLE.centreZ + 0.4, SOMBRE, { segments: 8 }),
     cylindre(0.4, 0.04, 0, 0.02, TABLE.centreZ + 0.4, SOMBRE, { segments: 16 }),
@@ -91,11 +95,34 @@ export function feutreGeometrie() {
   const pos = g.attributes.position;
   const uv = g.attributes.uv;
   for (let i = 0; i < pos.count; i += 1) {
-    uv.setXY(i, (pos.getX(i) / r + 1) / 2, 1 - pos.getZ(i) / r);
+    uv.setXY(i, (pos.getX(i) / r + 1) / 2, 0.5 + 0.5 * (1 - pos.getZ(i) / r));
   }
   g.translate(0, HAUTEUR_TABLE + 0.001, TABLE.centreZ);
   return g;
 }
+
+// La table de poker ovale : ceinture de bois, pied ; le feutre (ovale) a ses UV dans le bas du tapis.
+export function formesTablePoker() {
+  const ovale = (k, h, y, hex, ouvert = false) => {
+    const g = new THREE.CylinderGeometry(1, 1, h, 32, 1, ouvert);
+    g.scale(POKER.a + k, 1, POKER.b + k);
+    g.translate(0, y, 0);
+    return teinter(g, hex);
+  };
+  return [ovale(0.1, 0.1, HAUTEUR_TABLE - 0.06, BOIS), ovale(0.14, 0.05, HAUTEUR_TABLE + 0.012, '#2a1a12', true), cylindre(0.1, HAUTEUR_TABLE - 0.1, 0, (HAUTEUR_TABLE - 0.1) / 2, 0, SOMBRE, { segments: 8 }), cylindre(0.45, 0.04, 0, 0.02, 0, SOMBRE, { segments: 16 })];
+}
+export function feutrePokerGeometrie() {
+  const g = new THREE.CircleGeometry(1, 40);
+  g.rotateX(-Math.PI / 2);
+  g.scale(POKER.a, 1, POKER.b);
+  const pos = g.attributes.position;
+  const uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i += 1) uv.setXY(i, (pos.getX(i) / POKER.a + 1) / 2, 0.25 * (1 - pos.getZ(i) / POKER.b));
+  g.translate(0, HAUTEUR_TABLE + 0.001, 0);
+  return g;
+}
+// Les trois automates joueurs : chapeau et ruban de chacun.
+export const TENUES_AUTOMATES = [{ chapeau: '#7a1f2b', ruban: '#c9a45c' }, { chapeau: '#c9a45c', ruban: '#1b1a24' }, { chapeau: '#1f3d5a', ruban: '#ece3d3' }];
 
 // Crée le canvas du navigateur (ou celui fourni par les tests).
 const canvasDoc = (doc) => (l, h) => Object.assign(doc.createElement('canvas'), { width: l, height: h });
@@ -115,6 +142,15 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   for (const t of tables) {
     for (const f of formesTable()) formes.push(poser(f, t.x, t.z));
     for (const p of placesTable(t)) for (const f of formesTabouret()) formes.push(poser(f, p.tabouret.x, p.tabouret.z));
+  }
+  if (disposition.poker) {
+    const t = disposition.poker;
+    for (const f of formesTablePoker()) formes.push(poser(f, t.x, t.z));
+    placesPoker(t).forEach((p, i) => {
+      for (const f of formesTabouret()) formes.push(poser(f, p.tabouret.x, p.tabouret.z));
+      // les automates assis aux places 2 à 4, tournés vers le centre de la table
+      if (i > 0) for (const f of formesBuste(TENUES_AUTOMATES[i - 1])) formes.push(poser(f, p.tabouret.x, p.tabouret.z, p.angle + Math.PI, -0.12));
+    });
   }
   const decor = new THREE.Mesh(fusionner(formes), new THREE.MeshBasicMaterial({ vertexColors: true }));
   decor.name = 'casino-decor';
@@ -142,16 +178,18 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   lumieres.name = 'casino-lumieres';
   racine.add(lumieres);
 
-  // ---- tapis de la table
-  const texTapis = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_TAPIS, (g) => peindreTapis(g, ANGLES_PLACES)));
+  // ---- tapis des tables : une texture (blackjack en haut, poker en bas), un seul maillage
+  const texTapis = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_TAPIS, (g) => {
+    peindreTapis(g, ANGLES_PLACES);
+    peindreTapisPoker(g);
+  }));
   texTapis.colorSpace = THREE.SRGBColorSpace;
-  const feutres = tables.map((t) => {
-    const f = new THREE.Mesh(feutreGeometrie(), new THREE.MeshBasicMaterial({ map: texTapis }));
-    f.position.set(t.x, 0, t.z);
-    f.name = 'casino-feutre';
-    racine.add(f);
-    return f;
-  });
+  const geosFeutre = tables.map((t) => feutreGeometrie().translate(t.x, 0, t.z));
+  if (disposition.poker) geosFeutre.push(feutrePokerGeometrie().translate(disposition.poker.x, 0, disposition.poker.z));
+  const feutre = new THREE.Mesh(fusionner(geosFeutre), new THREE.MeshBasicMaterial({ map: texTapis }));
+  feutre.name = 'casino-feutre';
+  racine.add(feutre);
+  const feutres = [feutre];
 
   // ---- cartes (et la plaque de la salle, peinte dans l'atlas des cartes)
   const texCartes = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_CARTES, (g) => {
@@ -238,15 +276,15 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   for (let k = 0; k < JETONS_MAX; k += 1) jetons.setMatrixAt(k, zero);
   uvBuf.needsUpdate = true;
 
-  // Pose les cartes : liste de { carte (0-51, ou null = dos), x, y, z, rot } dans le repère de la salle.
-  function poserCartes(liste) {
-    const n = Math.min(liste.length, CARTES_MAX);
-    for (let k = 0; k < CARTES_MAX; k += 1) {
-      if (k >= n) {
+  // Pose les cartes de la tranche [debut, fin[ : liste de { carte (0-51, ou null = dos), x, y, z, rot }.
+  function poserCartes(liste, debut = 0, fin = CARTES_MAX) {
+    const n = Math.min(liste.length, fin - debut);
+    for (let k = debut; k < fin; k += 1) {
+      if (k - debut >= n) {
         cartes.setMatrixAt(k, zero);
         continue;
       }
-      const c = liste[k];
+      const c = liste[k - debut];
       e.set(0, c.rot ?? 0, 0);
       q.setFromEuler(e);
       v.set(c.x, c.y ?? HAUTEUR_TABLE + 0.002, c.z);
@@ -259,17 +297,17 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     uvBuf.needsUpdate = true;
   }
 
-  // Pose les piles de jetons : liste de { x, z, n, valeur (0, 1, 2) }.
-  function poserJetons(piles) {
-    let k = 0;
+  // Pose les piles de jetons dans la tranche [debut, fin[ : liste de { x, z, n, valeur (0, 1, 2) }.
+  function poserJetons(piles, debut = 0, fin = JETONS_MAX) {
+    let k = debut;
     for (const p of piles) {
-      for (let i = 0; i < p.n && k < JETONS_MAX; i += 1, k += 1) {
+      for (let i = 0; i < p.n && k < fin; i += 1, k += 1) {
         m4.makeTranslation(p.x, HAUTEUR_TABLE + 0.004 + i * 0.0072, p.z);
         jetons.setMatrixAt(k, m4);
         jetons.setColorAt(k, TEINTES_JETONS[p.valeur ?? 0]);
       }
     }
-    for (; k < JETONS_MAX; k += 1) jetons.setMatrixAt(k, zero);
+    for (; k < fin; k += 1) jetons.setMatrixAt(k, zero);
     jetons.instanceMatrix.needsUpdate = true;
     if (jetons.instanceColor) jetons.instanceColor.needsUpdate = true;
   }
@@ -292,7 +330,8 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     poserJetons,
     croupiers: tables.map(croupierTable),
     places: tables.map(placesTable),
-    appelsDeDessin: 1 + 3 + 2 + feutres.length + 2,
+    placesPoker: disposition.poker ? placesPoker(disposition.poker) : [],
+    appelsDeDessin: 1 + 3 + 2 + 1 + 2,
     jeter() {
       racine.traverse((o) => {
         if (o.isMesh) {
