@@ -1,0 +1,138 @@
+// La visite sans 3D : les mêmes salles et les mêmes œuvres que le musée en 3D,
+// en HTML sémantique rendu côté serveur. Elle se lit sans script, au clavier et au
+// lecteur d'écran ; le script de la page ne fait qu'ajouter la lampe.
+
+const ECHAPPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ECHAPPE[c]);
+
+// Typographie française : espaces insécables avant : ; ? ! et dans les guillemets.
+export function typo(texte) {
+  return esc(texte)
+    .replace(/ ([:;?!])/g, ' $1')
+    .replace(/« /g, '« ')
+    .replace(/ »/g, ' »')
+    .replace(/(\d) (°C|%|h\b)/g, '$1 $2');
+}
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+// « 2019-04-10 » → « 10 avril 2019 » ; « 2020-12 » → « décembre 2020 ».
+export function dateLongue(iso) {
+  const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(iso ?? '');
+  if (!m) return '';
+  const [, a, mois, jour] = m;
+  if (!mois) return a;
+  const nomMois = MOIS[Number(mois) - 1];
+  return jour ? `${Number(jour) === 1 ? '1er' : Number(jour)} ${nomMois} ${a}` : `${nomMois} ${a}`;
+}
+
+export function dateCartel(o) {
+  if (o.type === 'futur') return `Souvenir du futur, vers ${o.annee}`;
+  return dateLongue(o.date) || String(o.annee);
+}
+
+function visuel(o) {
+  if (!o.visuel) return '';
+  const v = esc(o.visuel);
+  return `<figure class="oeuvre-visuel"><img src="${v}-800.webp" srcset="${v}-800.webp 800w, ${v}.webp 1600w" sizes="(min-width: 60rem) 38rem, 100vw" width="800" height="600" loading="lazy" decoding="async" alt="${esc(o.alt)}"></figure>`;
+}
+
+function mentions(o) {
+  const parts = [esc(o.inventaire)];
+  if (o.type === 'futur') parts.push('Souvenir du futur, rien ne prouve encore qu’il aura lieu.');
+  if (o.source) parts.push(`Source&nbsp;: <a href="${esc(o.source)}">${typo(o.sourceNom)}</a>, consultée le ${dateLongue(o.sourceDate)}.`);
+  if (o.credit) parts.push(`Visuel&nbsp;: ${typo(o.credit)}.`);
+  return parts.join(' ');
+}
+
+export function renderOeuvre(o) {
+  const futur = o.type === 'futur' ? ' cartel-futur' : '';
+  return `<li><article id="oeuvre-${esc(o.id)}" class="cartel${futur}" data-reveil="${esc(o.id)}" data-rarete="${esc(o.rarete)}" tabindex="0" aria-labelledby="titre-${esc(o.id)}">
+${visuel(o)}<h3 id="titre-${esc(o.id)}" class="cartel-titre">${typo(o.titre)}</h3>
+<p class="cartel-qui">${typo(o.qui)}</p>
+<p class="cartel-date">${typo(dateCartel(o))}${o.lieu ? `, ${typo(o.lieu)}` : ''}</p>
+<p class="cartel-reveil">${typo(o.resume)}</p>
+<p class="cartel-texte">${typo(o.texte)}</p>
+<p class="cartel-mentions">${mentions(o)}</p>
+</article></li>`;
+}
+
+const nombre = (n) => Number(n).toLocaleString('fr-FR').replace(/\s/g, ' ');
+const ordinal = (n) => (n === 1 ? '1re' : `${n}e`);
+
+// Une carte par édition de la Nuit de l'Info, depuis src/data/editions.json.
+export function renderEdition(e) {
+  const chiffres = e.participants
+    ? `${nombre(e.participants)} participants, ${nombre(e.equipes)} équipes${e.sites ? `, ${nombre(e.sites)} sites` : ''}`
+    : e.releveEnCours
+      ? `En cours : ${nombre(e.releveEnCours.participants)} participants et ${nombre(e.releveEnCours.equipes)} équipes inscrits au dernier relevé`
+      : 'Chiffres absents des archives';
+  const sujet = e.theme ? `« ${e.theme} »` : 'Sujet à retrouver dans les archives';
+  return `<li><article id="edition-${esc(e.annee)}" class="edition" data-edition="${esc(e.annee)}">
+<h3 class="edition-annee">${esc(e.annee)}</h3>
+<p class="edition-rang">${ordinal(e.edition)} édition</p>
+<p class="edition-sujet">${typo(sujet)}</p>
+<p class="edition-chiffres">${typo(chiffres)}</p>
+<p class="cartel-mentions"><a href="${esc(e.source)}">Archives officielles ${esc(e.annee)}</a></p>
+</article></li>`;
+}
+
+// Ce qu'on trouve dans les salles spéciales, qui n'exposent pas d'œuvres.
+export const ACTIONS_SPECIALES = {
+  guide: '<div id="guide" class="visite-guide"></div>',
+  machine: '<p><a class="bouton-second" href="/machine">Ouvrir la machine à souvenirs</a></p>',
+  labo: '<p><a class="bouton-second" href="/labo/">Entrer dans le labo</a></p>',
+};
+
+export function renderSalle(salle, oeuvres, editions = []) {
+  let contenu = ACTIONS_SPECIALES[salle.id] ?? '';
+  if (oeuvres.length) contenu = `<ol class="visite-oeuvres">${oeuvres.map(renderOeuvre).join('\n')}</ol>`;
+  if (salle.id === 'nuit-info' && editions.length) {
+    contenu = `<ol class="visite-editions">${editions.map(renderEdition).join('\n')}</ol>
+<p><a class="bouton-second" href="/labo/">Vérifier ces chiffres au labo</a></p>`;
+  }
+  return `<section id="salle-${esc(salle.id)}" class="visite-salle visite-salle-${esc(salle.type)}" aria-labelledby="titre-salle-${esc(salle.id)}">
+<header class="visite-salle-entete"><h2 id="titre-salle-${esc(salle.id)}">${typo(salle.nom)}</h2>
+<p class="chapeau">${typo(salle.description)}</p>${oeuvres.length ? `<p class="visite-salle-compte">${oeuvres.length} œuvre${oeuvres.length > 1 ? 's' : ''}</p>` : ''}</header>
+${contenu}
+</section>`;
+}
+
+export function renderVisite(musee, editions = []) {
+  const salles = musee.salles.filter((s) => s.id !== 'hall');
+  const plan = salles.map((s) => `<li><a href="#salle-${esc(s.id)}">${typo(s.nom)}</a></li>`).join('');
+  const total = musee.oeuvres.length;
+  const corps = salles.map((s) => renderSalle(s, musee.oeuvresDe(s.id), editions)).join('\n');
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visite sans 3D · Nuit Lucide</title>
+<meta name="description" content="Toutes les salles et les ${total} œuvres du musée Nuit Lucide, en texte : réussites de l’Humanité de 2006 à 2026, sourcées, et souvenirs du futur jusqu’en 2046.">
+<meta name="theme-color" content="#0b0f18">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="page-visite">
+<a class="skip" href="#visite">Aller aux salles</a>
+<header class="visite-entete">
+<a class="marque" href="/">Nuit Lucide</a>
+<p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle">/ ${total} souvenirs réveillés</span></p>
+<button id="tout-eclairer" class="bouton-second" type="button">Tout éclairer</button>
+</header>
+<main id="visite" class="zone-lampe visite" tabindex="-1">
+<div class="visite-intro">
+<h1>Visite sans 3D</h1>
+<p class="chapeau">Le même musée, en texte. Ta lampe suit le pointeur, le doigt ou la touche Tab&nbsp;: une œuvre qui reste une seconde et demie dans la lumière se réveille.</p>
+<nav class="visite-plan" aria-label="Plan du musée"><ol>${plan}</ol></nav>
+</div>
+${corps}
+</main>
+<footer class="visite-pied">
+<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+</footer>
+<p id="annonce" class="visuellement-cache" aria-live="polite"></p>
+<script type="module" src="/visite.js"></script>
+</body>
+</html>`;
+}

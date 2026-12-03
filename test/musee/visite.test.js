@@ -1,0 +1,84 @@
+// La visite sans 3D : rendu serveur (src/musee/visite.js), route /visite et /api/musee.
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../../src/app.js';
+import { chargerMusee, lireEditions } from '../../src/data/musee.js';
+import { createStore } from '../../src/data/store.js';
+import { createLogger } from '../../src/logs/logger.js';
+import { dateCartel, dateLongue, esc, renderEdition, renderOeuvre, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
+
+const musee = chargerMusee();
+const editions = lireEditions();
+const app = createApp({ store: createStore([]), logger: createLogger() });
+
+describe('rendu de la visite', () => {
+  it('échappe le HTML et soigne la typographie française', () => {
+    expect(esc('<b>"x" & \'y\'</b>')).toBe('&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;');
+    expect(typo('Ici : « oui » ? 2 °C, 16 h')).toBe('Ici : « oui » ? 2 °C, 16 h');
+    expect(esc(null)).toBe('');
+  });
+
+  it('écrit les dates en toutes lettres', () => {
+    expect(dateLongue('2019-04-10')).toBe('10 avril 2019');
+    expect(dateLongue('2015-12-01')).toBe('1er décembre 2015');
+    expect(dateLongue('2020-12')).toBe('décembre 2020');
+    expect(dateLongue('2020')).toBe('2020');
+    expect(dateLongue('hier')).toBe('');
+    expect(dateCartel({ type: 'futur', annee: 2034 })).toBe('Souvenir du futur, vers 2034');
+    expect(dateCartel({ type: 'reelle', annee: 2018, date: null })).toBe('2018');
+  });
+
+  it('rend une œuvre réelle avec sa source et une œuvre du futur avec son visuel', () => {
+    const reelle = renderOeuvre(musee.oeuvre('trou-noir-2019'));
+    expect(reelle).toContain('id="oeuvre-trou-noir-2019"');
+    expect(reelle).toContain('data-reveil="trou-noir-2019"');
+    expect(reelle).toContain('href="https://www.eso.org/public/news/eso1907/"');
+    expect(reelle).toContain('10 avril 2019');
+    const futur = renderOeuvre(musee.oeuvre('tuile-mer-2034'));
+    expect(futur).toContain('cartel-futur');
+    expect(futur).toContain('src="/assets/futur-tuile-dessalement-800.webp"');
+    expect(futur).toContain('rien ne prouve encore');
+  });
+
+  it('rend les éditions de la Nuit de l’Info, chiffres absents compris', () => {
+    expect(renderEdition(editions.find((e) => e.annee === 2007))).toContain('1re édition');
+    expect(renderEdition(editions.find((e) => e.annee === 2025))).toMatch(/6 177 participants/);
+    expect(renderEdition(editions.find((e) => e.annee === 2026))).toContain('En cours');
+    expect(renderEdition({ annee: 2030, edition: 24, theme: null, participants: null, source: 'https://x' })).toContain('Chiffres absents');
+  });
+
+  it('donne aux salles spéciales leur action', () => {
+    expect(renderSalle(musee.salle('guide'), [])).toContain('id="guide"');
+    expect(renderSalle(musee.salle('machine'), [])).toContain('href="/machine"');
+    expect(renderSalle(musee.salle('labo'), [])).toContain('href="/labo/"');
+    expect(renderSalle(musee.salle('nuit-info'), [], editions)).toContain('id="edition-2007"');
+    expect(renderSalle(musee.salle('nuit-info'), [])).not.toContain('visite-editions');
+  });
+
+  it('rend toute la visite : un h1, toutes les salles sauf le hall, toutes les œuvres', () => {
+    const html = renderVisite(musee, editions);
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('<html lang="fr">');
+    for (const s of musee.salles.filter((x) => x.id !== 'hall')) expect(html).toContain(`id="salle-${s.id}"`);
+    expect(html).not.toContain('id="salle-hall"');
+    for (const o of musee.oeuvres) expect(html).toContain(`id="oeuvre-${o.id}"`);
+    expect(html).toContain(`/ ${musee.oeuvres.length} souvenirs réveillés`);
+  });
+});
+
+describe('routes du musée', () => {
+  it('/visite sert la page, revalidée à chaque visite', async () => {
+    const res = await request(app).get('/visite');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/html/);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    expect(res.text).toContain('Visite sans 3D');
+  });
+
+  it('/api/musee renvoie les salles et les œuvres', async () => {
+    const res = await request(app).get('/api/musee');
+    expect(res.status).toBe(200);
+    expect(res.body.salles).toHaveLength(musee.salles.length);
+    expect(res.body.oeuvres.map((o) => o.id)).toContain('trou-noir-2019');
+  });
+});
