@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  actionBouton,
+  courbeStick,
+  regarderManette,
   COURSE,
   MARCHE,
   TANGAGE_MAX,
@@ -605,5 +608,42 @@ describe('caméra', () => {
     lireCamera(camera, etat);
     expect(etat.yaw).toBeCloseTo(-1.1, 9);
     expect(etat.pitch).toBeCloseTo(-0.3, 9);
+  });
+});
+
+describe('la manette v2 du téléphone', () => {
+  it('courbe le stick : zone morte, douceur au centre, plein au bord', () => {
+    expect(courbeStick(0.05)).toBe(0);
+    expect(courbeStick(Number.NaN)).toBe(0);
+    expect(courbeStick(1)).toBe(1);
+    expect(courbeStick(-1)).toBe(-1);
+    expect(courbeStick(0.55)).toBeCloseTo(0.25, 12);
+    expect(courbeStick(3)).toBe(1);
+  });
+
+  it('tourne le regard en douceur et s’arrête net une fois le stick lâché', () => {
+    const etat = { yaw: 0, pitch: 0 };
+    const lisse = { x: 0, y: 0 };
+    expect(regarderManette(etat, { x: 0, y: 0 }, lisse, 1 / 60)).toBe(false);
+    for (let i = 0; i < 60; i++) regarderManette(etat, { x: 1, y: -1 }, lisse, 1 / 60);
+    expect(etat.yaw).toBeLessThan(-1.5);
+    expect(etat.pitch).toBeGreaterThan(0.9);
+    // le tangage reste borné
+    for (let i = 0; i < 600; i++) regarderManette(etat, { x: 0, y: -1 }, lisse, 1 / 60);
+    expect(etat.pitch).toBeLessThanOrEqual(1.45);
+    for (let i = 0; i < 120; i++) regarderManette(etat, { x: 0, y: 0 }, lisse, 1 / 60);
+    expect(lisse).toEqual({ x: 0, y: 0 });
+  });
+
+  it('traduit les boutons en actions du jeu', () => {
+    expect(actionBouton('lampe')).toBe('lampe');
+    expect(actionBouton('b')).toBe('lampe');
+    expect(actionBouton('a')).toBe('interagir');
+    expect(actionBouton('courir')).toBe('courir');
+    expect(actionBouton('son')).toBe('son');
+    expect(actionBouton('menu')).toBe('menu');
+    expect(actionBouton('signe-4')).toBe('signe-4');
+    expect(actionBouton('signe-5')).toBeNull();
+    expect(actionBouton(undefined)).toBeNull();
   });
 });
