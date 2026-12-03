@@ -18,6 +18,7 @@ export function ouvrirReseau({
   let essais = 0;
   let attente = null;
   let fini = false;
+  let enPause = false; // onglet caché longtemps : la place est rendue, on revient au retour
 
   function connecter() {
     if (fini || typeof WebSocketImpl !== 'function') return;
@@ -47,7 +48,7 @@ export function ouvrirReseau({
   }
 
   function relancer() {
-    if (fini) return;
+    if (fini || enPause) return;
     const delai = ATTENTES[Math.min(essais, ATTENTES.length - 1)];
     essais += 1;
     attente = minuterie(connecter, delai);
@@ -62,6 +63,20 @@ export function ouvrirReseau({
     },
     get ouvert() {
       return ws?.readyState === 1;
+    },
+    /** Ferme sans retenter : la place dans l'instance est libérée pour un autre visiteur. */
+    suspendre() {
+      if (fini || enPause) return;
+      enPause = true;
+      annuler?.(attente);
+      ws?.close();
+    },
+    /** Revient tout de suite après une pause. */
+    reprendre() {
+      if (fini || !enPause) return;
+      enPause = false;
+      essais = 0;
+      connecter();
     },
     fermer() {
       fini = true;

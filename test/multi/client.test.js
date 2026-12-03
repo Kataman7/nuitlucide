@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
-import { ajouterJetonCaisse, brancherMulti, eclatSigne, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
+import { ARRIERE_PLAN_MS, ajouterJetonCaisse, brancherMulti, eclatSigne, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
 import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
@@ -160,7 +160,7 @@ function reseauFactice() {
   const r = { envoyes: [], ouvert: true };
   r.creer = ({ surMessage, surEtat }) => {
     Object.assign(r, { surMessage, surEtat });
-    return { envoyer: (m) => (r.ouvert ? r.envoyes.push(m) && true : false), fermer: () => (r.ferme = true) };
+    return { envoyer: (m) => (r.ouvert ? r.envoyes.push(m) && true : false), fermer: () => (r.ferme = true), suspendre: () => {}, reprendre: () => {} };
   };
   return r;
 }
@@ -262,6 +262,33 @@ describe('brancherMulti', () => {
     t += 300;
     rappels[0]();
     expect(document.querySelector('.multi-nom').hidden).toBe(true);
+  });
+
+  it('onglet caché plus d’une minute : la place est rendue ; au retour, on revient', () => {
+    const appels = [];
+    const minuteries = [];
+    const { jeu } = jeuFactice();
+    const multi = brancherMulti(jeu, {
+      reseau: () => ({ envoyer: () => true, fermer: () => appels.push('fermer'), suspendre: () => appels.push('suspendre'), reprendre: () => appels.push('reprendre') }),
+      minuterie: (f, ms) => minuteries.push({ f, ms }),
+      annuler: () => appels.push('annuler'),
+    });
+    const visibilite = (etat) => {
+      Object.defineProperty(document, 'visibilityState', { value: etat, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    visibilite('hidden');
+    visibilite('hidden'); // une seule attente à la fois
+    expect(minuteries).toHaveLength(1);
+    expect(minuteries[0].ms).toBe(ARRIERE_PLAN_MS);
+    minuteries[0].f();
+    expect(appels).toEqual(['suspendre']);
+    visibilite('visible');
+    expect(appels).toEqual(['suspendre', 'annuler', 'reprendre']);
+    multi.arreter();
+    visibilite('hidden');
+    expect(minuteries).toHaveLength(1); // plus écouté après arreter
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
   });
 
   it('seul dans l’instance : rien n’est envoyé', () => {
