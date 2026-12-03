@@ -21,6 +21,11 @@ export async function lireManifeste(url = MANIFESTE, envoyer = globalThis.fetch)
   }
 }
 
+// la réponse d'une promesse, ou null passé un délai : un manifeste lent ne retarde jamais la construction des salles
+export function auPlusTard(promesse, ms, minuterie = globalThis.setTimeout) {
+  return Promise.race([promesse, new Promise((ok) => minuterie(() => ok(null), ms))]);
+}
+
 // l'entrée d'une œuvre dans le manifeste : par son id, ou par la table de la bascule (`bascule.remplace`, ancien → nouvel id)
 export function entreeOeuvre(manifeste, id) {
   const oeuvres = manifeste?.oeuvres ?? {};

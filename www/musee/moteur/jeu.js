@@ -15,7 +15,7 @@ import {
   orienterCamera,
   tourner,
 } from './controles.js';
-import { brancherAssets, idsAvecObjet, lireManifeste } from './assets.js';
+import { auPlusTard, brancherAssets, idsAvecObjet, lireManifeste } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
 import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
@@ -110,7 +110,7 @@ export function lancerJeu({
   // le manifeste de l'atelier (sur ordinateur) est lu en même temps : une œuvre qui a un objet en volume va sur un socle
   const avecAssets = !tactile && params.get('assets') !== '0' && Boolean(moteur.renderer.initTexture);
   const manifeste = avecAssets ? lireManifeste(params.get('manifeste') || undefined, fenetre.fetch?.bind(fenetre)) : Promise.resolve(null);
-  const fiches = Promise.all([chargerMusee(fenetre.fetch?.bind(fenetre)), manifeste]).then(([m, mf]) => {
+  const fiches = Promise.all([chargerMusee(fenetre.fetch?.bind(fenetre)), auPlusTard(manifeste, 2000)]).then(([m, mf]) => {
     // les œuvres du hall suivent les phares des données (mêmes places, id à jour après la bascule)
     if (m.oeuvres.length) attribuerPhares(exposees, pharesDu(m.oeuvres));
     const n = fusionnerFiches(exposees, m.oeuvres);

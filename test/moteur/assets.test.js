@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  auPlusTard,
   brancherAssets,
   chargerMaillage,
   chargerSalle,
@@ -279,6 +280,12 @@ describe('le branchement des assets de l’atelier', () => {
     const a = await brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: envoyerJamais, importer: fauxImporteur(salleFactice, objet), manifeste: lu });
     expect(envoyerJamais).not.toHaveBeenCalled();
     expect(a.etat.oeuvres).toEqual(['nouvel-id-2031']);
+  });
+
+  it('n’attend pas un manifeste trop lent', async () => {
+    const immediate = (fn) => fn();
+    await expect(auPlusTard(new Promise(() => {}), 2000, immediate)).resolves.toBeNull();
+    await expect(auPlusTard(Promise.resolve(manifeste), 2000, () => {})).resolves.toBe(manifeste);
   });
 
   it('retrouve l’objet d’une œuvre sous son ancien ou son nouveau nom', () => {
