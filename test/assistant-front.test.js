@@ -217,6 +217,19 @@ describe('le guide par-dessus la scène 3D', () => {
     delete document.exitPointerLock;
   });
 
+  it('annonce au musée la visite que le guide a composée, avec son lien cliquable', async () => {
+    const visite = { code: 'ABC234', titre: 'La ronde du gardien', lien: 'https://nuitlucide.fr/parcours/ABC234', oeuvres: [{ id: 'a', titre: 'A' }] };
+    const vues = [];
+    const noter = (e) => vues.push(e.detail);
+    window.addEventListener('visite-guidee', noter);
+    const fetchImpl = () => reponse(200, { reponse: 'Suis-moi.', etapes: [{ type: 'resultat', erreur: false, apercu: `Prête : ${visite.lien}`, visite }] });
+    const { guide } = ouvrir({ fetchImpl });
+    await guide.assistant.demander('Compose-moi une visite.');
+    expect(vues).toEqual([visite]);
+    expect(guide.element.querySelector('.assistant-resultat a').href).toBe(visite.lien);
+    window.removeEventListener('visite-guidee', noter);
+  });
+
   it('ne garde de l’œuvre qu’un identifiant et un titre bornés', () => {
     expect(lireOeuvre(null)).toBeNull();
     expect(lireOeuvre({ id: 'a', titre: '  ' })).toBeNull();

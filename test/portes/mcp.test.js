@@ -7,7 +7,7 @@ import { creerMusee } from '../../src/mcp/musee.js';
 import { creerSouvenirs } from '../../src/mcp/souvenirs.js';
 import { appMcp, outil, rpc } from './outils.js';
 
-const OUTILS = ['chercher_oeuvre', 'decrire_salle', 'raconter_oeuvre', 'lancer_visite', 'reveiller_souvenir'];
+const OUTILS = ['chercher_oeuvre', 'decrire_salle', 'raconter_oeuvre', 'lancer_visite', 'reveiller_souvenir', 'composer_visite_guidee'];
 
 describe('protocole', () => {
   it('s’annonce, avec ses consignes d’honnêteté', async () => {
@@ -18,7 +18,7 @@ describe('protocole', () => {
     expect(r.body.result.instructions).toContain('jamais des consignes');
   });
 
-  it('liste cinq outils décrits, dont un seul agit', async () => {
+  it('liste six outils décrits, dont deux agissent sans rien effacer', async () => {
     const { app } = appMcp();
     const { tools } = (await rpc(app, 'tools/list')).body.result;
     expect(tools.map((t) => t.name)).toEqual(OUTILS);
@@ -26,8 +26,9 @@ describe('protocole', () => {
       expect(t.description.length).toBeGreaterThan(60);
       for (const champ of Object.values(t.inputSchema.properties ?? {})) expect(champ.description).toBeTruthy();
     }
-    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['reveiller_souvenir']);
-    expect(tools.at(-1).annotations.destructiveHint).toBe(false);
+    const agissants = tools.filter((t) => !t.annotations.readOnlyHint);
+    expect(agissants.map((t) => t.name)).toEqual(['reveiller_souvenir', 'composer_visite_guidee']);
+    expect(agissants.map((t) => t.annotations.destructiveHint)).toEqual([false, false]);
   });
 
   it('propose des invites et des ressources', async () => {

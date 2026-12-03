@@ -137,13 +137,13 @@ describe('MCP', () => {
   // De bout en bout, sur la route montée par l’application ; le détail de chaque outil est dans test/portes/.
   const rpc = (app, body) =>
     request(app).post('/mcp').set('Accept', 'application/json, text/event-stream').set('Content-Type', 'application/json').send(body);
-  it('initialise, liste les cinq outils du musée et en appelle un', async () => {
+  it('initialise, liste les six outils du musée et en appelle un', async () => {
     const { app } = make();
     const init = await rpc(app, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
     expect(init.status).toBe(200);
     expect(init.body.result.serverInfo.name).toBe('nuit-lucide');
     const tools = await rpc(app, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-    expect(tools.body.result.tools.map((t) => t.name)).toEqual(['chercher_oeuvre', 'decrire_salle', 'raconter_oeuvre', 'lancer_visite', 'reveiller_souvenir']);
+    expect(tools.body.result.tools.map((t) => t.name)).toEqual(['chercher_oeuvre', 'decrire_salle', 'raconter_oeuvre', 'lancer_visite', 'reveiller_souvenir', 'composer_visite_guidee']);
     const plan = await rpc(app, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'decrire_salle', arguments: { salle: 'Espace' } } });
     expect(plan.body.result.isError).toBeFalsy();
     expect(plan.body.result.content[0].text).toContain('Salle « Espace »');

@@ -7,6 +7,7 @@ import { createLogger } from '../../src/logs/logger.js';
 import { mountMcp } from '../../src/mcp/mcp.js';
 import { chargerMusee } from '../../src/mcp/musee.js';
 import { creerSouvenirs } from '../../src/mcp/souvenirs.js';
+import { creerVisites } from '../../src/mcp/visites.js';
 import { dossierTemporaire } from './dossier.js';
 
 export { dossierTemporaire };
@@ -17,9 +18,10 @@ export function appMcp(options = {}) {
   const logger = createLogger();
   const dossier = dossierTemporaire();
   const souvenirs = options.souvenirs ?? creerSouvenirs({ fichier: path.join(dossier, 'souvenirs.json'), logger });
+  const visites = options.visites ?? creerVisites({ fichier: path.join(dossier, 'visites.json'), logger });
   const app = express();
   app.use(express.json());
-  mountMcp(app, { logger, musee: musee(), souvenirs, site: 'https://musee.test/', ...options });
+  mountMcp(app, { logger, musee: musee(), souvenirs, visites, site: 'https://musee.test/', ...options });
   return { app, logger, souvenirs, dossier };
 }
 

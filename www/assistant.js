@@ -9,7 +9,8 @@
 //   import { ouvrirGuide } from '/assistant.js';
 //   const guide = ouvrirGuide({ oeuvre, onFermer }); // oeuvre éclairée { id, titre, annee, type }, facultative
 //   guide.fermer();
-// Événements sur window : « guide-ouvert » { oeuvre }, « guide-ferme » et « guide-reveil » { id }.
+// Événements sur window : « guide-ouvert » { oeuvre }, « guide-ferme », « guide-reveil » { id } et
+// « visite-guidee » { code, titre, lien, oeuvres: [{ id, titre }] } quand le guide compose un parcours.
 // Sans clé côté serveur, le panneau se ferme proprement (« assistant indisponible »).
 
 // Quatre questions qui font appel à quatre outils différents.
@@ -24,7 +25,7 @@ export const SUGGESTIONS = [
 export const suggestionsPour = ({ titre, type }) => [
   type === 'futur' ? `Raconte-moi ce souvenir du futur : « ${titre} ».` : `Raconte-moi « ${titre} », avec ta source.`,
   `Réveille « ${titre} ».`,
-  'Prépare-moi une visite qui prolonge ce souvenir.',
+  `Compose-moi une visite qui commence par « ${titre} ».`,
 ];
 
 // L’œuvre éclairée vient du jeu : seuls un identifiant et un titre bornés sont gardés.
@@ -226,10 +227,11 @@ export function monterAssistant(
     }
   }
 
-  // Un réveil confirmé par le guide s’annonce au musée : la 3D peut allumer l’œuvre.
+  // Ce que le guide a fait s’annonce au musée : la 3D peut allumer l’œuvre réveillée ou suivre la visite.
+  const prevenir = (nom, detail) => element.dispatchEvent(new fenetre.CustomEvent(nom, { bubbles: true, detail }));
   function annoncer(etape) {
-    if (etape.nom !== 'reveiller_souvenir' || etape.entree?.confirmer !== true) return;
-    element.dispatchEvent(new fenetre.CustomEvent('guide-reveil', { bubbles: true, detail: { id: String(etape.entree.id ?? '') } }));
+    if (etape.visite) prevenir('visite-guidee', etape.visite);
+    else if (etape.nom === 'reveiller_souvenir' && etape.entree?.confirmer === true) prevenir('guide-reveil', { id: String(etape.entree.id ?? '') });
   }
 
   async function demander(question) {
@@ -257,9 +259,9 @@ export function monterAssistant(
         if (e.type === 'outil') {
           reveil ||= e.nom === 'reveiller_souvenir';
           ajouter(ligne(doc, 'assistant-outil', `Outil MCP appelé : ${e.nom}(${resumeEntree(e.entree)})`));
-          annoncer(e);
-        } else if (e.type === 'resultat') ajouter(ligne(doc, e.erreur ? 'assistant-erreur' : 'assistant-resultat', `Résultat : ${e.apercu || '(vide)'}`));
+        } else if (e.type === 'resultat') ajouter(avecLiens(doc, ligne(doc, e.erreur ? 'assistant-erreur' : 'assistant-resultat', ''), `Résultat : ${e.apercu || '(vide)'}`));
         else continue;
+        annoncer(e);
         await pause(delai);
       }
       const texte = corps.reponse || 'Réponse illisible : réessaie.';
