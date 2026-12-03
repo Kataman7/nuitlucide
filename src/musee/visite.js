@@ -125,6 +125,7 @@ export const ACTIONS_SPECIALES = {
   machine: '<p><a class="bouton-second" href="/machine">Ouvrir la machine à souvenirs</a></p>',
   labo: '<p><a class="bouton-second" href="/labo/">Entrer dans le labo</a></p>',
   baie: '<p><a class="bouton-second" href="/musee/">Voir la Terre depuis la baie, dans le musée en 3D</a></p>',
+  casino: '<p><a class="bouton-second" href="/musee/">S’asseoir à une table, dans le musée en 3D</a> <a class="bouton-second" href="/machine">Ou tirer la machine à souvenirs ici</a></p>',
 };
 
 export function renderSalle(salle, oeuvres, editions = [], lucioles = '') {
@@ -256,7 +257,7 @@ ${FINAL}
 ${corps}
 </main>
 <footer class="visite-pied">
-<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/sobriete">Sobriété</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
 </footer>
 <p id="annonce" class="visuellement-cache" aria-live="polite"></p>
 <script type="module" src="/visite.js"></script>

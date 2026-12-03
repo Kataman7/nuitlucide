@@ -100,6 +100,17 @@ describe('rendu de la visite', () => {
     expect(html).toContain('la Terre de 2046');
     expect(html).toContain('Voir la Terre depuis la baie, dans le musée en 3D');
   });
+
+  it('mène à la page de sobriété depuis son pied de page', () => {
+    expect(renderVisite(musee, editions)).toContain('<a href="/sobriete">Sobriété</a>');
+  });
+
+  it('ouvre la salle de jeu des souvenirs, avec la machine à portée de main', () => {
+    const html = renderVisite(musee, editions);
+    expect(html).toContain('id="salle-casino"');
+    expect(html).toContain('On n’y mise que des jetons gagnés en visitant');
+    expect(html).toContain('href="/machine">Ou tirer la machine à souvenirs ici</a>');
+  });
 });
 
 describe('routes du musée', () => {

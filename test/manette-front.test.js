@@ -65,6 +65,7 @@ describe('manette côté écran', () => {
     ws.recevoir({ t: 'o', a: 0, b: 75, g: 20, n: 1 });
     ws.recevoir({ t: 'p', x: 0.2, y: -0.4, n: 1 });
     ws.recevoir({ t: 'b', id: 'a', appui: true, n: 1 });
+    ws.recevoir({ t: 'aller', oeuvre: 'tuile-mer-2034', n: 1 });
     ws.recevoir({ t: 'inconnu' });
     ws.recevoir('{cassé');
     ws.recevoir({ t: 'telephone', numero: 1, etat: 'parti' });
@@ -76,6 +77,7 @@ describe('manette côté écran', () => {
     expect(evenements).toEqual([
       { type: 'inclinaison', numero: 1, x: 0.2, y: -0.4 },
       { type: 'bouton', numero: 1, id: 'a', appui: true },
+      { type: 'aller', numero: 1, oeuvre: 'tuile-mer-2034' },
     ]);
 
     liaison.vibrer();

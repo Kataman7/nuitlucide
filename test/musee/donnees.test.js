@@ -75,7 +75,7 @@ describe('les données du musée', () => {
   });
 
   it('ont les dix salles de la spec, dans l’ordre de visite', () => {
-    expect(musee.salles.map((s) => s.id)).toEqual(['hall', 'sante', 'climat', 'espace', 'savoir', 'entraide', 'nuit-info', 'guide', 'machine', 'labo', 'baie']);
+    expect(musee.salles.map((s) => s.id)).toEqual(['hall', 'sante', 'climat', 'espace', 'savoir', 'entraide', 'nuit-info', 'guide', 'machine', 'labo', 'baie', 'casino']);
   });
 });
 

@@ -129,6 +129,8 @@ export function creerModules({
   signalerMouvement = () => {},
   envoyer = null,
   compiler = null,
+  oeuvres = () => [],
+  reveiller = () => false,
   sons = creerSons(fenetre),
   surErreur = () => {},
 }) {
@@ -152,6 +154,11 @@ export function creerModules({
     // envoyer(texture) : au GPU par la file, une par image ; compiler(objet) : programmes compilés hors rendu (promesse)
     envoyer: envoyer ?? (() => {}),
     compiler: compiler ?? (() => Promise.resolve()),
+    // pour le multijoueur : les œuvres exposées ({ oeuvre: { id, titre }, centre, rayon }), le réveil commun, et les
+    // lampes des autres (au plus 4 { x, y, z, dx, dy, dz, force }) posées dans le shader de la lampe
+    oeuvres,
+    reveiller,
+    torchesAutres: torche?.autres ?? { definir: () => 0 },
     joueur: {
       position: camera.position,
       get cap() {

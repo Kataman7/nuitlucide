@@ -118,6 +118,36 @@ describe('creerTorche', () => {
   });
 });
 
+describe('les lampes des autres visiteurs', () => {
+  it('pose au plus quatre lampes dans les uniformes partagés, et aucune quand on est seul', () => {
+    const t = creerTorche();
+    expect(t.autres.nombre).toBe(0);
+    const lampe = (x) => ({ x, y: 1.4, z: 0, dx: 0, dy: 0, dz: -1 });
+    expect(t.autres.definir([lampe(1), { ...lampe(2), force: 0.5 }])).toBe(2);
+    expect(t.uniforms.uAutres.value[1].toArray()).toEqual([2, 1.4, 0, 0.5]);
+    expect(t.uniforms.uAutres.value[0].w).toBe(1);
+    expect(t.uniforms.uAutresDir.value[0].toArray()).toEqual([0, 0, -1, 0]);
+    expect(t.autres.definir([1, 2, 3, 4, 5, 6].map(lampe))).toBe(4);
+    expect(t.uniforms.uAutresN.value).toBe(4);
+    expect(t.autres.definir()).toBe(0);
+    expect(t.autres.definir(null)).toBe(0);
+    // leur couleur ne dépend pas de ma lampe
+    t.basculer(false);
+    expect(t.uniforms.uAutresLum.value.r).toBeGreaterThan(0);
+  });
+
+  it('les ajoute au shader de la lampe, boucle bornée par leur nombre', () => {
+    const t = creerTorche();
+    const m = installerTorche(new THREE.MeshLambertMaterial(), t);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+    m.onBeforeCompile(shader);
+    expect(shader.uniforms.uAutresN).toBe(t.uniforms.uAutresN);
+    expect(shader.fragmentShader).toContain('uniform vec4 uAutres[ 4 ]');
+    expect(shader.fragmentShader).toContain('if ( i >= uAutresN ) break;');
+    expect(shader.fragmentShader).toContain('uAutresLum * tacheA');
+  });
+});
+
 describe('allumage', () => {
   it('reste noir, hésite deux fois, puis monte à la pleine lumière', () => {
     expect(allumage(-0.4)).toBe(0);
