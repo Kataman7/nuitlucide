@@ -6,6 +6,11 @@
   <meta name="robots" content="noindex">
   <title>Manette · Nuit de l'Info 2026</title>
   <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* joystick de la manette : un disque, un bouton qui suit le pouce (jetons de /styles.css) */
+    .joystick-tel { position: relative; width: 11rem; height: 11rem; margin: var(--e-5) auto; border-radius: var(--rayon-rond); border: var(--trait) solid var(--brume); touch-action: none; --jx: 0; --jy: 0; }
+    .joystick-tel span { position: absolute; left: 50%; top: 50%; width: 4rem; height: 4rem; border-radius: var(--rayon-rond); background: var(--lampe); translate: calc(-50% + var(--jx) * 3.5rem) calc(-50% + var(--jy) * 3.5rem); }
+  </style>
 </head>
 <body class="page-manette">
   <main id="contenu">
@@ -18,9 +23,10 @@
     <p id="etat" role="status" aria-live="polite"></p>
     <div id="commandes" hidden>
       <div id="pave" hidden aria-label="Pavé tactile : glissez le doigt pour diriger"></div>
+      <div id="joystick-tel" class="joystick-tel" role="img" aria-label="Joystick : pousse pour marcher, jusqu’au bord pour courir"><span></span></div>
       <div class="boutons">
-        <button type="button" data-bouton="a">A</button>
-        <button type="button" data-bouton="b">B</button>
+        <button type="button" data-bouton="a" aria-label="A : ouvrir la borne visée">A</button>
+        <button type="button" data-bouton="b" aria-label="B : allumer ou éteindre la lampe">B</button>
       </div>
     </div>
   </main>

@@ -206,6 +206,7 @@ export function lancerJeu({
     if (d.type === 'inclinaison') Object.assign(manette, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
     else if (d.type === 'bouton' && d.id === 'b' && d.appui) torche.basculer();
+    else if (d.type === 'bouton' && d.id === 'a' && d.appui) ouvrirVisee();
   });
 
   // ---- boucle

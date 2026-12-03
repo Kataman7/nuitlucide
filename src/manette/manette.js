@@ -58,6 +58,13 @@ export function nettoyer(brut) {
     if (Number.isNaN(x) || Number.isNaN(y)) return null;
     return { t: 'p', x: arrondir(x), y: arrondir(y) };
   }
+  if (m?.t === 'j') {
+    // Joystick : x vers la droite, y vers le bas de l'écran du téléphone (pousser vers le haut = avancer), entre -1 et 1.
+    const x = borner(m.x, -1, 1);
+    const y = borner(m.y, -1, 1);
+    if (Number.isNaN(x) || Number.isNaN(y)) return null;
+    return { t: 'j', x: arrondir(x), y: arrondir(y) };
+  }
   if (m?.t === 'b' && typeof m.id === 'string' && /^[a-z0-9-]{1,20}$/.test(m.id)) {
     return { t: 'b', id: m.id, appui: m.appui !== false };
   }

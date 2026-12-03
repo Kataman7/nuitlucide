@@ -4,7 +4,7 @@ import { HAUTEUR_LAMPE } from './calcul.js';
 
 export const MAX_AUTRES = 11;
 const CONE = (19 * Math.PI) / 180; // bord du cône de la lampe du moteur
-const LONGUEUR_FAISCEAU = 5;
+const LONGUEUR_FAISCEAU = 4;
 const CENTRE_CORPS = 0.78; // sous les yeux (y reçu = hauteur des yeux)
 
 export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, lampe = 0xffd49a } = {}) {
@@ -19,7 +19,7 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
   const cone = new THREE.ConeGeometry(Math.tan(CONE) * LONGUEUR_FAISCEAU, LONGUEUR_FAISCEAU, 20, 1, true);
   cone.rotateX(Math.PI / 2);
   cone.translate(0, 0, -LONGUEUR_FAISCEAU / 2);
-  const faisceaux = new THREE.InstancedMesh(cone, new THREE.MeshBasicMaterial({ color: lampe, opacity: 0.06, side: THREE.DoubleSide, ...additif }), max);
+  const faisceaux = new THREE.InstancedMesh(cone, new THREE.MeshBasicMaterial({ color: lampe, opacity: 0.035, side: THREE.DoubleSide, ...additif }), max);
   const groupe = new THREE.Group();
   for (const m of [corps, lampes, faisceaux]) {
     m.count = 0;
