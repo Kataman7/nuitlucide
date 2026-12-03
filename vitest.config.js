@@ -14,6 +14,8 @@ export default defineConfig({
       // (www/), skills GreenSkill (greenskill/) et code de l'edge (edge/) compris.
       // Un fichier absent du rapport compte comme non couvert.
       include: ['src/**/*.js', 'www/**/*.js', 'greenskill/**/*.{js,mjs}', 'edge/**/*.{js,mjs}'],
+      // Copies construites pour l'edge (edge/construire.js) : pas du code à nous.
+      exclude: ['edge/dist/**', 'edge/.wrangler/**'],
     },
   },
 });
