@@ -3,42 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nuit de l'Info 2026</title>
-  <meta name="description" content="Projet Nuit de l'Info 2026">
-  <!-- Open Graph : aperçu quand on partage le lien (défi Brandak : remplacer par une vraie image) -->
-  <meta property="og:title" content="Nuit de l'Info 2026">
-  <meta property="og:description" content="Notre projet pour la Nuit de l'Info 2026">
+  <title>Nuit Lucide, le musée qui se réveille</title>
+  <meta name="description" content="Le musée des réussites de l’Humanité, de 2006 à 2046. La nuit, ses souvenirs dorment dans le noir : ta lampe les réveille. En 3D ou en visite sans 3D, au clavier, à la souris ou au téléphone.">
+  <meta name="theme-color" content="#06080d">
+  <meta property="og:title" content="Nuit Lucide, le musée qui se réveille">
+  <meta property="og:description" content="Le musée des réussites de l’Humanité, de 2006 à 2046. Ta lampe réveille les souvenirs du futur.">
+  <meta property="og:image" content="/assets/hall-musee.webp">
   <link rel="stylesheet" href="/styles.css">
   <link rel="manifest" href="/manifest.webmanifest">
-  <!-- Three.js servi par notre serveur depuis node_modules (aucun CDN) : voir www/scene3d.js -->
-  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+  <link rel="preload" as="image" href="/assets/hall-musee.webp" imagesrcset="/assets/hall-musee-800.webp 800w, /assets/hall-musee.webp 1600w" imagesizes="100vw">
 </head>
-<body>
-  <a class="skip" href="#contenu" data-i18n="skip">Aller au contenu</a>
-  <div id="hors-ligne" class="banner" role="status" hidden data-i18n="offline">Connexion perdue : vous restez sur la version enregistrée.</div>
-  <header>
-    <strong class="logo">NDI 2026</strong>
-    <nav aria-label="Réglages">
-      <button id="theme" type="button" aria-pressed="false" data-i18n="theme">Mode sombre</button>
-      <button id="langue" type="button" lang="en">English</button>
-    </nav>
-  </header>
-  <main id="contenu">
-    <h1 data-i18n="title">Titre du sujet national</h1>
-    <form id="recherche" role="search">
-      <label for="q" data-i18n="search">Rechercher</label>
-      <input id="q" name="q" type="search" autocomplete="off">
-    </form>
-    <ul id="elements" aria-live="polite"></ul>
-    <section aria-labelledby="partage-titre">
-      <h2 id="partage-titre" data-i18n="share">Partager</h2>
-      <ul id="partage" class="inline"></ul>
-    </section>
+<body class="page-accueil">
+  <a class="skip" href="#portes" data-i18n="skip">Aller aux portes du musée</a>
+  <div id="hors-ligne" class="banner" role="status" hidden data-i18n="offline">Connexion perdue : tu restes sur la version enregistrée.</div>
+
+  <main id="hall" class="eclairage accueil" data-phase="debut">
+    <img class="eclairage-nuit" src="/assets/hall-musee.webp" srcset="/assets/hall-musee-800.webp 800w, /assets/hall-musee.webp 1600w" sizes="100vw" width="1600" height="900" fetchpriority="high" decoding="async" alt="">
+    <img class="eclairage-jour" src="/assets/hall-musee.webp" srcset="/assets/hall-musee-800.webp 800w, /assets/hall-musee.webp 1600w" sizes="100vw" width="1600" height="900" decoding="async" alt="" aria-hidden="true">
+
+    <div class="intro" aria-hidden="true">
+      <p class="intro-annee"><span id="annee-intro" class="effacement"></span><span class="curseur"></span></p>
+      <p id="message-intro" class="intro-message" data-i18n="message">Tes souvenirs du futur s’effacent.</p>
+    </div>
+
+    <div class="accueil-texte">
+      <h1>Nuit Lucide</h1>
+      <p class="chapeau" data-i18n="message">Tes souvenirs du futur s’effacent.</p>
+      <p class="accueil-pitch" data-i18n="pitch">Le musée des réussites de l’Humanité, de 2006 à 2046. La nuit, ses souvenirs dorment dans le noir. Ta lampe les réveille.</p>
+      <nav id="portes" class="accueil-portes" aria-label="Entrer" tabindex="-1">
+        <a class="bouton" href="/musee/" data-i18n="entrer">Entrer dans le musée</a>
+        <a class="bouton-second" href="/visite" data-i18n="visite">Visite sans 3D</a>
+      </nav>
+      <p class="accueil-horaires" data-i18n="horaires">Ouvert de 16 h 39 à 8 h 01. La 3D se charge quand tu entres.</p>
+    </div>
+
+    <button id="passer" class="accueil-passer" type="button" data-i18n="passer">Passer l’intro</button>
+    <p id="annonce" class="visuellement-cache" aria-live="polite"></p>
   </main>
-  <footer>
-    <a href="/mentions-legales" data-i18n="legal">Mentions légales</a> ·
-    <a href="/confidentialite" data-i18n="privacy">Confidentialité</a> ·
-    <a href="/api/stats" data-i18n="stats">Audience (sans cookie)</a>
+
+  <footer class="accueil-pied">
+    <a href="/credits" data-i18n="credits">Crédits</a>
+    <a href="/mentions-legales" data-i18n="legal">Mentions légales</a>
+    <a href="/confidentialite" data-i18n="privacy">Confidentialité</a>
+    <a href="/planche" data-i18n="planche">Planche de style</a>
+    <button id="langue" type="button" lang="en">English</button>
   </footer>
   <script type="module" src="/app.js"></script>
 </body>

@@ -1,77 +1,177 @@
-// Front sans framework ni étape de build : léger en mémoire (défi Red Bull),
-// lisible, et chaque brique se retire sans casser le reste.
+// Accueil de Nuit Lucide. Le sujet commence par un prompt : on y tape une année,
+// 2046, puis elle s'efface. Reste le hall endormi, que la lampe du visiteur réveille.
+// Rien de lourd ici : la 3D ne se charge qu'en entrant dans le musée.
+import { creerLampe, mouvementReduit } from './lampe.js';
 
 // 1) Remontée des erreurs navigateur vers le journal admin.
 const report = (payload) =>
   navigator.sendBeacon?.('/api/logs/client', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
-window.addEventListener('error', (e) =>
+globalThis.addEventListener('error', (e) =>
   report({ message: e.message, source: e.filename, ligne: e.lineno, page: location.pathname, pile: e.error?.stack }));
-window.addEventListener('unhandledrejection', (e) =>
+globalThis.addEventListener('unhandledrejection', (e) =>
   report({ message: String(e.reason?.message ?? e.reason), page: location.pathname, pile: e.reason?.stack }));
 
-// 2) Langue FR/EN (défi Getlink : « contrôle britannique » = passage en anglais).
-const DICT = {
-  fr: { skip: 'Aller au contenu', offline: 'Connexion perdue : vous restez sur la version enregistrée.', theme: 'Mode sombre', title: 'Titre du sujet national', search: 'Rechercher', share: 'Partager', legal: 'Mentions légales', privacy: 'Confidentialité', stats: 'Audience (sans cookie)', switch: 'English' },
-  en: { skip: 'Skip to content', offline: 'Connection lost: you are using the saved version.', theme: 'Dark mode', title: 'National topic title', search: 'Search', share: 'Share', legal: 'Legal notice', privacy: 'Privacy', stats: 'Audience (cookie-free)', switch: 'Français' },
+// 2) Langue FR/EN.
+export const DICT = {
+  fr: {
+    skip: 'Aller aux portes du musée',
+    offline: 'Connexion perdue : tu restes sur la version enregistrée.',
+    message: 'Tes souvenirs du futur s’effacent.',
+    pitch: 'Le musée des réussites de l’Humanité, de 2006 à 2046. La nuit, ses souvenirs dorment dans le noir. Ta lampe les réveille.',
+    entrer: 'Entrer dans le musée',
+    visite: 'Visite sans 3D',
+    horaires: 'Ouvert de 16 h 39 à 8 h 01. La 3D se charge quand tu entres.',
+    passer: 'Passer l’intro',
+    credits: 'Crédits',
+    legal: 'Mentions légales',
+    privacy: 'Confidentialité',
+    planche: 'Planche de style',
+    switch: 'English',
+    pleinFeu: 'Il est 16 h 39 : tout le musée s’allume.',
+  },
+  en: {
+    skip: 'Skip to the museum doors',
+    offline: 'Connection lost: you are using the saved version.',
+    message: 'Your memories of the future are fading.',
+    pitch: 'The museum of humanity’s achievements, from 2006 to 2046. At night, its memories sleep in the dark. Your torch wakes them up.',
+    entrer: 'Enter the museum',
+    visite: 'Visit without 3D',
+    horaires: 'Open from 4:39 pm to 8:01 am. The 3D loads when you enter.',
+    passer: 'Skip intro',
+    credits: 'Credits',
+    legal: 'Legal notice',
+    privacy: 'Privacy',
+    planche: 'Style sheet',
+    switch: 'Français',
+    pleinFeu: 'It is 4:39 pm: the whole museum lights up.',
+  },
 };
+
+const lireStockage = (zone, cle) => {
+  try {
+    return globalThis[zone]?.getItem(cle) ?? null;
+  } catch {
+    return null;
+  }
+};
+const ecrireStockage = (zone, cle, valeur) => {
+  try {
+    globalThis[zone]?.setItem(cle, valeur);
+  } catch {
+    // Stockage bloqué (navigation privée stricte) : la préférence ne sera pas retenue.
+  }
+};
+
 export function setLang(lang) {
+  const dict = DICT[lang] ?? DICT.fr;
   document.documentElement.lang = lang;
-  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = DICT[lang][el.dataset.i18n] ?? el.textContent; });
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = dict[el.dataset.i18n] ?? el.textContent; });
   const b = document.getElementById('langue');
-  b.textContent = DICT[lang].switch;
+  b.textContent = dict.switch;
   b.lang = lang === 'fr' ? 'en' : 'fr';
-  localStorage.setItem('lang', lang); // préférence technique : exemptée de consentement
+  ecrireStockage('localStorage', 'lang', lang); // préférence technique : exemptée de consentement
 }
-document.getElementById('langue').addEventListener('click', () => setLang(document.documentElement.lang === 'fr' ? 'en' : 'fr'));
 
-// 3) Thème sombre (défi Getlink : « passage dans le tunnel »).
-export function setTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.getElementById('theme').setAttribute('aria-pressed', String(dark));
-  localStorage.setItem('theme', dark ? 'dark' : 'light');
+// 3) L'intro « 2046 » : l'année est tapée, puis ses traits s'amincissent et disparaissent.
+export const TEMPS = { depart: 500, frappe: 280, tenue: 1000, effacement: 2300, final: 900 };
+export const ANNEE = '2046';
+
+export function creerIntro(hall, { attendre = (ms) => new Promise((r) => setTimeout(r, ms)), reduit = false } = {}) {
+  const annee = hall.querySelector('#annee-intro');
+  let fini = false;
+
+  function terminer() {
+    if (fini) return;
+    fini = true;
+    hall.dataset.phase = 'final';
+    ecrireStockage('sessionStorage', 'nl-intro', 'vue');
+  }
+
+  async function jouer() {
+    if (reduit) return terminer();
+    hall.dataset.phase = 'intro';
+    const etapes = [
+      () => attendre(TEMPS.depart),
+      ...[...ANNEE].map((chiffre) => async () => {
+        annee.textContent += chiffre;
+        await attendre(TEMPS.frappe);
+      }),
+      () => attendre(TEMPS.tenue),
+      () => {
+        hall.dataset.phase = 'efface';
+        annee.setAttribute('data-efface', '');
+        return attendre(TEMPS.effacement);
+      },
+      () => {
+        hall.dataset.phase = 'final';
+        return attendre(TEMPS.final);
+      },
+    ];
+    for (const etape of etapes) {
+      if (fini) return;
+      await etape();
+    }
+    terminer();
+  }
+
+  return { jouer, terminer, get fini() { return fini; } };
 }
-document.getElementById('theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme !== 'dark'));
 
-// 4) Hors ligne : bannière + service worker (cache des pages et des données).
-const banner = document.getElementById('hors-ligne');
-const syncOnline = () => { banner.hidden = navigator.onLine; };
-addEventListener('online', syncOnline);
-addEventListener('offline', syncOnline);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-
-// 5) Données : toujours depuis l'API (la même que curl et MCP).
-const list = document.getElementById('elements');
-async function load(q = '') {
-  const res = await fetch(`/api/items?q=${encodeURIComponent(q)}`);
-  const items = await res.json();
-  list.replaceChildren(...items.map((it) => {
-    const li = document.createElement('li');
-    li.id = `element-${it.id}`;
-    const h = document.createElement('h3');
-    h.textContent = it.titre;
-    const p = document.createElement('p');
-    p.textContent = it.description ?? '';
-    li.append(h, p);
-    return li;
-  }));
+// 4) « Ouvert de 16 h 39 » : taper 1639 n'importe où allume tout le musée.
+export function ecouterCode(cible, code, action) {
+  let tampon = '';
+  const surTouche = (e) => {
+    if (!/^\d$/.test(e.key)) return;
+    tampon = (tampon + e.key).slice(-code.length);
+    if (tampon === code) {
+      tampon = '';
+      action();
+    }
+  };
+  cible.addEventListener('keydown', surTouche);
+  return () => cible.removeEventListener('keydown', surTouche);
 }
-document.getElementById('recherche').addEventListener('input', (e) => load(e.target.value));
 
-// 6) Partage sans script tiers.
-fetch(`/api/partage?url=${encodeURIComponent(location.origin)}`).then((r) => r.json()).then((links) => {
-  document.getElementById('partage').replaceChildren(...links.map((l) => {
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.href = l.url;
-    a.textContent = l.reseau;
-    a.rel = 'noopener';
-    a.target = '_blank';
-    li.append(a);
-    return li;
-  }));
-});
+// 5) Le message laissé dans la console, pour qui ouvre le capot.
+export function messageConsole(sortie = console) {
+  sortie.info('Tu as oublié ton adresse mail ? Elle n’est pas ici.\nLe gardien, lui, se souvient d’une heure : 16 h 39. Tape-la sur l’accueil.');
+}
 
-setLang(localStorage.getItem('lang') ?? 'fr');
-setTheme((localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark');
-syncOnline();
-load();
+export function demarrer(doc = document) {
+  const hall = doc.getElementById('hall');
+  const reduit = mouvementReduit();
+  const lampe = creerLampe(hall, { rayon: 260 });
+  const intro = creerIntro(hall, { reduit });
+  const annonce = doc.getElementById('annonce');
+
+  doc.getElementById('passer').addEventListener('click', () => {
+    intro.terminer();
+    doc.getElementById('portes').focus();
+  });
+  hall.querySelector('.accueil-texte').addEventListener('focusin', () => intro.terminer());
+  doc.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') intro.terminer();
+  });
+  ecouterCode(doc, '1639', () => {
+    intro.terminer();
+    lampe.toutEclairer();
+    annonce.textContent = DICT[doc.documentElement.lang]?.pleinFeu ?? DICT.fr.pleinFeu;
+  });
+
+  doc.getElementById('langue').addEventListener('click', () => setLang(doc.documentElement.lang === 'fr' ? 'en' : 'fr'));
+  setLang(lireStockage('localStorage', 'lang') ?? 'fr');
+
+  const banner = doc.getElementById('hors-ligne');
+  const syncOnline = () => { banner.hidden = navigator.onLine; };
+  globalThis.addEventListener('online', syncOnline);
+  globalThis.addEventListener('offline', syncOnline);
+  syncOnline();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+  messageConsole();
+  if (lireStockage('sessionStorage', 'nl-intro') === 'vue') intro.terminer();
+  else intro.jouer();
+  return { lampe, intro };
+}
+
+if (globalThis.document?.getElementById('hall')?.classList.contains('accueil')) demarrer();
