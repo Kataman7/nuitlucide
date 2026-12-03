@@ -3,7 +3,7 @@
 // corriger, contre l'énergie économisée par le code corrigé, et le nombre
 // d'exécutions (ou de visites) qu'il faut pour que l'économie rembourse le coût.
 //
-//   node bilan.mjs intervention.json
+//   node bilan.mjs < intervention.json
 //
 // Le fichier décrit le coût (tokens) et le gain mesuré par exécution :
 // { "tokens": { "entree": 120000, "sortie": 8000, "cacheLecture": 400000 },
@@ -72,7 +72,7 @@ export function enPhrase(b) {
 
 /* v8 ignore start -- lecture du fichier passé en ligne de commande */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const b = bilan(JSON.parse(readFileSync(process.argv[2], 'utf8')));
+  const b = bilan(JSON.parse(readFileSync(0, 'utf8')));
   console.log(JSON.stringify(b, null, 2));
   console.log(enPhrase(b));
 }

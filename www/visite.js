@@ -28,7 +28,7 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
     nombre.textContent = String(reveilles);
     nombre.setAttribute('data-monte', '');
     setTimeout(() => nombre.removeAttribute('data-monte'), 0);
-    if (e.detail?.id) envoyer(e.detail.id);
+    if (e.detail?.id) void envoyer(e.detail.id);
   });
 
   const toutEclairer = () => {

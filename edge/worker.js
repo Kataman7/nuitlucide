@@ -1,0 +1,15 @@
+// Point d'entrée du Worker Cloudflare (route nuitlucide.fr/*). Colle mince : toute
+// la logique est dans site.js et manette/, testée sans le runtime de Cloudflare.
+import { creerSite } from './site.js';
+
+export { SalonManette } from './manette/salon.js';
+
+const servir = creerSite();
+
+export default {
+  fetch(requete, env, ctx) {
+    // Une exception imprévue ici : la requête part telle quelle au serveur d'origine.
+    ctx.passThroughOnException();
+    return servir(requete, env, ctx);
+  },
+};

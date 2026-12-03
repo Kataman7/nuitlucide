@@ -143,10 +143,10 @@ export function monterAssistant(
     const question = champ.value.trim();
     if (!question || bouton.disabled) return;
     champ.value = '';
-    demander(question);
+    void demander(question);
   });
 
-  if (compteur) actualiserCompteur();
+  if (compteur) void actualiserCompteur();
 
   return { demander, historique, actualiserCompteur };
 }

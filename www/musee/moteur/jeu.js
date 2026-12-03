@@ -49,7 +49,7 @@ export function lancerJeu({
   const reveil = creerReveil({
     surReveil: (id) => {
       emettreReveil(doc, parId.get(id), reveil.trouvees);
-      signalerReveil(id, fenetre.fetch?.bind(fenetre));
+      void signalerReveil(id, fenetre.fetch?.bind(fenetre));
       if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
   });
@@ -86,7 +86,7 @@ export function lancerJeu({
     // le verrou a pu être demandé au clic « Entrer », avant la création des contrôles
     if (doc.pointerLockElement === canvas) souris.isLocked = true;
     canvas.addEventListener('click', () => {
-      if (!souris.isLocked) souris.lock();
+      if (!souris.isLocked) void souris.lock();
     });
     const aide = doc.querySelector('#aide');
     // PointerLockControls émet lock et unlock avant de changer isLocked : on suit l'événement, pas l'état
