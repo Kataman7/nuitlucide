@@ -380,13 +380,13 @@ export function urlVisuel(v) {
 // oeuvre.orientation : direction vers laquelle elle regarde (radians, 0 = +z)
 export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}) {
   const auMur = oeuvre.forme === 'tableau';
-  const base = auMur ? 0 : HAUTEUR_SOCLE;
+  let base = auMur ? 0 : HAUTEUR_SOCLE;
   const groupe = new THREE.Group();
   groupe.name = `oeuvre:${oeuvre.id}`;
   groupe.position.set(oeuvre.x, 0, oeuvre.z);
   groupe.rotation.y = oeuvre.orientation ?? 0;
   const uEveil = { value: 0 };
-  const mat = installerTorche(new THREE.MeshLambertMaterial({ color: oeuvre.couleur, emissive: 0xffd49a, emissiveIntensity: 0 }), torche, {
+  let mat = installerTorche(new THREE.MeshLambertMaterial({ color: oeuvre.couleur, emissive: 0xffd49a, emissiveIntensity: 0 }), torche, {
     eveil: uEveil,
     brillance: [48, 0.5],
   });
@@ -419,6 +419,17 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
     rayon: 0.55,
     uEveil,
     materiau: mat,
+    // l'objet en volume de l'atelier remplace la forme dessinée : même éveil, même animation
+    remplacerForme(objet, materiau, nouvelleBase = base, hauteur = 0.6) {
+      forme.clear();
+      forme.add(objet);
+      mat = materiau;
+      this.materiau = materiau;
+      base = nouvelleBase;
+      forme.position.y = base;
+      this.centre.y = base + hauteur / 2;
+      this.rayon = Math.max(0.35, hauteur / 2);
+    },
     maj({ eveil, progres }, dt, t) {
       uEveil.value = eveil;
       mat.emissiveIntensity = eveil * 0.35 + progres * 0.06;
@@ -499,12 +510,14 @@ function creerMurArcades(m, s, { materiau, niche, galerie, cadre, moulure, tm, d
   const local = (z) => (ouest ? -z : z);
   const centres = m.arches.map((a) => local(a.z));
   const mur = new THREE.Mesh(new THREE.ExtrudeGeometry(formeArcades(longueur, s.hauteur, centres), { depth: e, bevelEnabled: false, curveSegments: 20 }), materiau);
+  mur.userData.coque = true;
   g.add(mur);
-  if (moulure) g.add(new THREE.Mesh(geometrieMoulures(longueur, s.hauteur, centres, e), moulure));
+  if (moulure) g.add(Object.assign(new THREE.Mesh(geometrieMoulures(longueur, s.hauteur, centres, e), moulure), { userData: { coque: true } }));
   for (const a of m.arches) {
     const profondeur = a.galerie ? 3.2 : 1.3;
     const creux = new THREE.Mesh(new THREE.BoxGeometry(ARCHE.largeur, ARCHE.hauteur, profondeur), a.galerie ? galerie : niche);
     creux.position.set(local(a.z), ARCHE.hauteur / 2, -profondeur / 2);
+    creux.userData.coque = true;
     g.add(creux);
     if (a.tableau) {
       const t = new THREE.Group();
@@ -575,10 +588,12 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
     const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(-Math.PI / 2), tm({ color: s.sol, map: tSol ?? null }, [70, 0.55]));
     sol.position.set(cx, 0, cz);
     sol.name = `sol:${s.id}`;
+    sol.userData.coque = true;
     racine.add(sol);
     // plafond
     const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), tm({ color: 0x2a2a30 }));
     plafond.position.set(cx, s.hauteur, cz);
+    plafond.userData.coque = true;
     racine.add(plafond);
   }
 
@@ -610,12 +625,14 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
     }
     const mur = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX, s.hauteur, b.maxZ - b.minZ), matMur[s.id]);
     mur.position.set((b.minX + b.maxX) / 2, s.hauteur / 2, (b.minZ + b.maxZ) / 2);
+    mur.userData.coque = true;
     racine.add(mur);
   }
   // linteau au-dessus de la porte, côté hall
   const { porte } = PLAN;
   const linteau = new THREE.Mesh(new THREE.BoxGeometry(porte.largeur, hHall - porte.hauteur, PLAN.epaisseur), matMur.hall);
   linteau.position.set(porte.x, porte.hauteur + (hHall - porte.hauteur) / 2, porte.z);
+  linteau.userData.coque = true;
   racine.add(linteau);
   // horloge au-dessus de la porte
   const horloge = creerHorloge(tm, laiton);
@@ -625,10 +642,12 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   for (const dx of [-1, 1]) {
     const montant = new THREE.Mesh(new THREE.BoxGeometry(0.16, porte.hauteur, 0.42), laiton);
     montant.position.set(porte.x + (dx * porte.largeur) / 2, porte.hauteur / 2, porte.z);
+    montant.userData.coque = true;
     racine.add(montant);
   }
   const traverse = new THREE.Mesh(new THREE.BoxGeometry(porte.largeur + 0.16, 0.16, 0.42), laiton);
   traverse.position.set(porte.x, porte.hauteur, porte.z);
+  traverse.userData.coque = true;
   racine.add(traverse);
   // enseigne de la salle
   const texEnseigne = toile(1024, 128, (c, l, h) => dessinerEnseigne(c, l, h, 'Les salles'), doc);
@@ -644,6 +663,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   const m4 = new THREE.Matrix4();
   let n = 0;
   for (const x of [-6.82, 6.82]) for (const z of [-7.5, -2.5, 2.5, 7.5]) pilastres.setMatrixAt(n++, m4.makeTranslation(x, hHall / 2, z));
+  pilastres.userData.coque = true;
   racine.add(pilastres);
 
   // verrière : la lune entre par le plafond du hall
@@ -653,6 +673,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
     tm({ color: 0x000000, emissive: 0x6f88c4, emissiveMap: texVerriere, emissiveIntensity: 0.22 }),
   );
   verriere.position.set(0, hHall - 0.02, 0.5);
+  verriere.userData.coque = true;
   racine.add(verriere);
   racine.add(creerRaiDeLune({ x: 0, z: 0.5, largeur: 5, profondeur: 7, hauteur: hHall }));
 
@@ -699,7 +720,9 @@ export function poserOeuvre(kit, o) {
     plaque.position.set(0, HAUTEUR_SOCLE - 0.18, 0.41);
     const veilleuse = new THREE.Mesh(kit.veilleuseGeo, kit.veilleuseMat);
     veilleuse.position.y = HAUTEUR_SOCLE + 0.003;
-    pied.add(new THREE.Mesh(kit.socleGeo, kit.socleMat), plaque, veilleuse);
+    const socle = new THREE.Mesh(kit.socleGeo, kit.socleMat);
+    socle.userData.socle = true;
+    pied.add(socle, plaque, veilleuse);
     if (VITRINES.has(o.forme)) {
       const vitrine = new THREE.Mesh(kit.vitrineGeo, kit.verre);
       vitrine.position.y = HAUTEUR_SOCLE;

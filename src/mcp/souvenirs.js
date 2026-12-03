@@ -39,13 +39,17 @@ export function creerSouvenirs({
       });
       return { deja: false, total: avant.total + 1, reveils };
     },
+    // `titreDe` ne rend rien pour une œuvre sortie des collections : ses réveils restent comptés
+    // dans le total, mais elle n'est plus citée.
     etat(titreDe = (id) => id) {
       const { total, parOeuvre, dernier, depuis } = stockage.lire();
       const plusReveilles = Object.entries(parOeuvre)
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .slice(0, 5)
-        .map(([id, reveils]) => ({ id, titre: titreDe(id), reveils }));
-      return { libelle: 'souvenirs réveillés par les visiteurs', total, depuis, dernier, plusReveilles, parOeuvre: { ...parOeuvre }, persistant: stockage.persistant() };
+        .map(([id, reveils]) => ({ id, titre: titreDe(id), reveils }))
+        .filter((x) => x.titre)
+        .sort((a, b) => b.reveils - a.reveils || a.id.localeCompare(b.id))
+        .slice(0, 5);
+      const encore = dernier && titreDe(dernier.id) ? dernier : null;
+      return { libelle: 'souvenirs réveillés par les visiteurs', total, depuis, dernier: encore, plusReveilles, parOeuvre: { ...parOeuvre }, persistant: stockage.persistant() };
     },
   };
 }
@@ -57,7 +61,7 @@ export const REFUS = {
 
 // Routes JSON du compteur, pour l'afficher sur le site et réveiller depuis la visite.
 export function routesSouvenirs(app, { musee, souvenirs, visiteurDe, logger }) {
-  const titreDe = (id) => musee.oeuvre(id)?.titre ?? id;
+  const titreDe = (id) => musee.oeuvre(id)?.titre;
   app.get('/api/souvenirs', (_req, res) => res.set('Cache-Control', 'no-store').json(souvenirs.etat(titreDe)));
   app.post('/api/souvenirs', (req, res) => {
     const id = req.body?.id;

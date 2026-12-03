@@ -63,11 +63,15 @@ export function monterCalque(doc, { fenetre = doc.defaultView, surEmote = () => 
       for (const { i, nom, ecran, signe } of points) {
         const el = etiquette(i, nom);
         vus.add(i);
-        el.hidden = !ecran.visible;
-        if (!ecran.visible) continue;
-        el.style.transform = `translate(${ecran.x.toFixed(1)}px, ${ecran.y.toFixed(1)}px) translate(-50%, -100%)`;
+        // hors champ : un repère au bord de l'écran (point, et le signe s'il y en a un)
+        const bord = !ecran.visible && ecran.bord;
+        el.hidden = !ecran.visible && !bord;
+        el.classList.toggle('hors-champ', Boolean(bord));
+        if (el.hidden) continue;
+        const { x, y } = bord || ecran;
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${bord ? '-50%' : '-100%'})`;
         // un signe reste lisible de loin ; le nom seul s'estompe avec la distance
-        el.style.opacity = signe ? '1' : (ecran.nettete ?? 1).toFixed(2);
+        el.style.opacity = signe || bord ? '1' : (ecran.nettete ?? 1).toFixed(2);
         el.querySelector('.multi-nom-signe').textContent = signe ? TEXTES_EMOTES[signe] ?? '' : '';
         el.classList.toggle('signe', Boolean(signe));
       }

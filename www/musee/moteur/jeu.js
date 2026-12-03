@@ -15,6 +15,7 @@ import {
   orienterCamera,
   tourner,
 } from './controles.js';
+import { brancherAssets } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
 import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
@@ -70,6 +71,7 @@ export function lancerJeu({
   const parId = new Map(monde.oeuvres.map((o) => [o.oeuvre.id, o.oeuvre]));
   let salles = null;
   let lucioles = null;
+  let assets = null;
   // la borne visée (guide, machine, labo) : E ou clic pour l'ouvrir, bouton sur téléphone
   let visee = null;
   const boutonBorne = doc.querySelector('#borne');
@@ -266,7 +268,11 @@ export function lancerJeu({
       vueProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       cadre.setFromProjectionMatrix(vueProj);
       const vis = zonesVisibles(salles.zones, zoneCourante, voit, distanceA, undefined, (b) => ouvertureApparente(b, camera.position));
-      for (const z of salles.zones.values()) z.groupe.visible = vis.has(z.id);
+      for (const z of salles.zones.values()) {
+        z.groupe.visible = vis.has(z.id);
+        // une salle vue pour la première fois : ses assets cuits arrivent (s'il y en a)
+        if (assets && vis.has(z.id)) void assets.approcher(z);
+      }
     }
     for (const liste of [monde.oeuvres, salles?.oeuvres ?? []]) {
       for (const oe of liste) {
@@ -296,6 +302,14 @@ export function lancerJeu({
       tAllume = t + 0.4;
       moteur.pret();
       voile?.classList.add('leve');
+      // les assets de l'atelier (salles cuites, œuvres en volume), une fois le musée jouable ; pas sur téléphone
+      if (!tactile && params.get('assets') !== '0' && moteur.renderer.initTexture) {
+        brancherAssets({ moteur, torche, monde, salles: () => salles, envoyer: fenetre.fetch?.bind(fenetre), url: params.get('manifeste') || undefined })
+          .then((a) => {
+            assets = a;
+          })
+          .catch(() => {});
+      }
     }
   });
   // pour la mise au point et les captures : placer le visiteur
@@ -314,6 +328,9 @@ export function lancerJeu({
     fiches,
     get salles() {
       return salles;
+    },
+    get assets() {
+      return assets;
     },
   };
 }

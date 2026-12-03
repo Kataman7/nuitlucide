@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Assistant côté page : www/assistant.js avec un faux fetch.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import oeuvres from '../src/data/oeuvres.json' with { type: 'json' };
 import { avecLiens, creerGarde, GARDE, lireOeuvre, monterAssistant, ouvrirGuide, resumeEntree, suggestionsPour, SUGGESTIONS } from '../www/assistant.js';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -104,6 +105,13 @@ describe('assistant côté page', () => {
     expect(li.textContent).toBe('Source : https://www.esa.int/Rosetta. <b>non</b> javascript:alert(1)');
   });
 
+  it('laisse hors du lien toute la ponctuation qui suit une adresse', () => {
+    const texte = `(voir https://exemple.org/a.b?c=1)]!?. Puis https://exemple.org/${'.'.repeat(5000)}`;
+    const li = avecLiens(document, document.createElement('li'), texte);
+    expect([...li.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['https://exemple.org/a.b?c=1', 'https://exemple.org/']);
+    expect(li.textContent).toBe(texte);
+  });
+
   it('affiche le compteur collectif et le rafraîchit quand un souvenir est réveillé', async () => {
     let total = 4;
     const fetchImpl = vi.fn((url) => {
@@ -142,10 +150,12 @@ describe('assistant côté page', () => {
 });
 
 describe('le guide par-dessus la scène 3D', () => {
-  const trouNoir = { id: 'trou-noir', titre: 'La première image d’un trou noir', annee: 2019, type: 'reelle' };
+  // L'œuvre que la scène désigne est lue dans les collections, jamais recopiée ici.
+  const [{ id, titre, annee, type }] = oeuvres;
+  const eclairee = { id, titre, annee, type };
 
   function ouvrir(options = {}) {
-    const fetchImpl = vi.fn(() => reponse(200, { reponse: 'R', etapes: [{ type: 'outil', nom: 'reveiller_souvenir', entree: { id: 'trou-noir', confirmer: true } }] }));
+    const fetchImpl = vi.fn(() => reponse(200, { reponse: 'R', etapes: [{ type: 'outil', nom: 'reveiller_souvenir', entree: { id, confirmer: true } }] }));
     const guide = ouvrirGuide({ fetchImpl, compteur: false, garde: null, pause: () => Promise.resolve(), ...options });
     const suggestions = () => [...guide.element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent);
     return { guide, fetchImpl, suggestions };
@@ -156,19 +166,19 @@ describe('le guide par-dessus la scène 3D', () => {
     const noter = (e) => vus.push([e.type, e.detail?.oeuvre?.id ?? e.detail?.id]);
     for (const nom of ['guide-ouvert', 'guide-ferme', 'guide-reveil']) window.addEventListener(nom, noter);
     const onFermer = vi.fn();
-    const { guide, fetchImpl, suggestions } = ouvrir({ oeuvre: trouNoir, onFermer });
+    const { guide, fetchImpl, suggestions } = ouvrir({ oeuvre: eclairee, onFermer });
     const { element } = guide;
     expect(element.open).toBe(true);
-    expect(element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « La première image d’un trou noir » (2019)');
-    expect(suggestions()).toEqual(suggestionsPour(trouNoir));
+    expect(element.querySelector('.guide-borne-contexte').textContent).toBe(`Dans ta lampe : « ${titre} » (${annee})`);
+    expect(suggestions()).toEqual(suggestionsPour(eclairee));
     await guide.assistant.demander('Réveille-le');
-    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).historique).toEqual([{ role: 'contexte', oeuvre: 'trou-noir' }]);
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).historique).toEqual([{ role: 'contexte', oeuvre: id }]);
 
     element.querySelector('.guide-borne-fermer').click();
     await flush();
     expect(element.open).toBe(false);
     expect(onFermer).toHaveBeenCalledTimes(1);
-    expect(vus).toEqual([['guide-ouvert', 'trou-noir'], ['guide-reveil', 'trou-noir'], ['guide-ferme', undefined]]);
+    expect(vus).toEqual([['guide-ouvert', id], ['guide-reveil', id], ['guide-ferme', undefined]]);
     for (const nom of ['guide-ouvert', 'guide-ferme', 'guide-reveil']) window.removeEventListener(nom, noter);
   });
 
