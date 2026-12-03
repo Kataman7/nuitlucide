@@ -4,6 +4,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { monterCartel, monterCompteur } from './cartel.js';
 import { aVue, deplacer } from './collisions.js';
 import {
+  actionBouton,
   activerGyroscope,
   avancer,
   balancement,
@@ -13,7 +14,7 @@ import {
   creerEtat,
   lireCamera,
   orienterCamera,
-  tourner,
+  regarderManette,
 } from './controles.js';
 import { auPlusTard, brancherAssets, idsAvecObjet, lireManifeste } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
@@ -245,14 +246,24 @@ export function lancerJeu({
       });
     }
   }
-  // téléphone-manette : inclinaison = regard, bouton B = lampe
-  const manette = { x: 0, y: 0 };
+  // téléphone-manette (v2) : stick gauche = marche, stick droit = regard, boutons (lampe, A, courir, signes, son, menu)
+  const stick = { x: 0, y: 0 };
+  const stickLisse = { x: 0, y: 0 };
+  const agirManette = (a, appui) => {
+    if (a === 'courir') etat.courirTactile = Boolean(appui);
+    if (!appui) return;
+    if (a === 'lampe') torche.basculer();
+    else if (a === 'interagir') ouvrirVisee() || modules.interagir();
+    else if (a === 'son') modules.sons.basculer();
+    // menu : on se relève, ou l'on revient au hall
+    else if (a === 'menu' && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
+    else if (a?.startsWith('signe-')) modules.signe(Number(a.slice(6)));
+  };
   fenetre.addEventListener('manette', (e) => {
     const d = e.detail;
-    if (d.type === 'inclinaison') Object.assign(manette, { x: d.x, y: d.y });
+    if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
-    else if (d.type === 'bouton' && d.id === 'b' && d.appui) torche.basculer();
-    else if (d.type === 'bouton' && d.id === 'a' && d.appui) ouvrirVisee() || modules.interagir();
+    else if (d.type === 'bouton') agirManette(actionBouton(d.id), d.appui);
   });
 
   // ---- boucle
@@ -280,7 +291,7 @@ export function lancerJeu({
       monde.horloge?.maj(d.getHours(), d.getMinutes());
     }
     if (souris?.isLocked) lireCamera(camera, etat);
-    if (manette.x || manette.y) tourner(etat, manette.x * 900 * dt, manette.y * 600 * dt);
+    if (regarderManette(etat, stick, stickLisse, dt)) moteur.signalerMouvement?.();
     // assis (banc, machine, borne d'un module) : la caméra est posée, on ne marche pas
     const { dx, dz } = modules.assise.assis ? { dx: 0, dz: 0 } : avancer(etat, dt);
     // champ de vision un peu plus large à la course (sauf mouvement réduit)

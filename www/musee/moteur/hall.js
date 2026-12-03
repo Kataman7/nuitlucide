@@ -227,6 +227,40 @@ export function dessinerEtoiles(ctx, l, h) {
   }
 }
 
+// la verrière du hall : un vrai trou dans le plafond, au fond d'un puits ; derrière le verre, le ciel de la station
+export const VERRIERE = { x: 0, z: 0.5, largeur: 5, profondeur: 7, puits: 1.2 };
+
+// le verre de la verrière : des carreaux presque transparents, des meneaux sombres et opaques
+export function dessinerVerre(ctx, l, h) {
+  ctx.clearRect(0, 0, l, h);
+  ctx.fillStyle = 'rgba(159, 182, 232, 0.1)';
+  ctx.fillRect(0, 0, l, h);
+  ctx.fillStyle = '#1a1f2c';
+  const n = 6;
+  for (let i = 0; i <= n; i++) {
+    ctx.fillRect((i * l) / n - 3, 0, 6, h);
+    ctx.fillRect(0, (i * h) / n - 3, l, 6);
+  }
+}
+
+// plafond d'une salle (L × P, centré) percé d'un trou rectangulaire, avec les quatre parois du puits au-dessus
+export function plafondPerce(L, P, trou) {
+  const forme = new THREE.Shape([new THREE.Vector2(-L / 2, -P / 2), new THREE.Vector2(L / 2, -P / 2), new THREE.Vector2(L / 2, P / 2), new THREE.Vector2(-L / 2, P / 2)]);
+  const [x0, x1, z0, z1] = [trou.x - trou.largeur / 2, trou.x + trou.largeur / 2, trou.z - trou.profondeur / 2, trou.z + trou.profondeur / 2];
+  forme.holes.push(new THREE.Path([new THREE.Vector2(x0, z0), new THREE.Vector2(x0, z1), new THREE.Vector2(x1, z1), new THREE.Vector2(x1, z0)]));
+  const parties = [new THREE.ShapeGeometry(forme).rotateX(Math.PI / 2)];
+  const h = trou.puits;
+  // parois tournées vers l'intérieur du puits
+  parties.push(
+    new THREE.PlaneGeometry(trou.largeur, h).translate(trou.x, h / 2, z0),
+    new THREE.PlaneGeometry(trou.largeur, h).rotateY(Math.PI).translate(trou.x, h / 2, z1),
+    new THREE.PlaneGeometry(trou.profondeur, h).rotateY(Math.PI / 2).translate(x0, h / 2, trou.z),
+    new THREE.PlaneGeometry(trou.profondeur, h).rotateY(-Math.PI / 2).translate(x1, h / 2, trou.z),
+  );
+  for (const g of parties) g.deleteAttribute('uv');
+  return mergeGeometries(parties.map((g) => g.toNonIndexed()));
+}
+
 export function dessinerVerriere(ctx, l, h) {
   ctx.fillStyle = '#9fb6e8';
   ctx.fillRect(0, 0, l, h);
@@ -597,8 +631,9 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
     sol.name = `sol:${s.id}`;
     sol.userData.coque = true;
     racine.add(sol);
-    // plafond
-    const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), tm({ color: 0x2a2a30 }));
+    // plafond, percé de la verrière dans le hall
+    const geoPlafond = s.id === 'hall' ? plafondPerce(L, P, { ...VERRIERE, x: VERRIERE.x - cx, z: VERRIERE.z - cz }) : new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2);
+    const plafond = new THREE.Mesh(geoPlafond, tm({ color: 0x2a2a30, side: THREE.DoubleSide }));
     plafond.position.set(cx, s.hauteur, cz);
     plafond.userData.coque = true;
     racine.add(plafond);
@@ -673,13 +708,15 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   pilastres.userData.coque = true;
   racine.add(pilastres);
 
-  // verrière : la lune entre par le plafond du hall
-  const texVerriere = toile(256, 256, (c, l, h) => dessinerVerriere(c, l, h), doc);
+  // verrière : du verre au fond du puits ; le ciel de la station se voit au travers, et la lune entre par là
+  const texVerre = toile(256, 256, (c, l, h) => dessinerVerre(c, l, h), doc);
   const verriere = new THREE.Mesh(
-    new THREE.PlaneGeometry(5, 7).rotateX(Math.PI / 2),
-    tm({ color: 0x000000, emissive: 0x6f88c4, emissiveMap: texVerriere, emissiveIntensity: 0.22 }),
+    new THREE.PlaneGeometry(VERRIERE.largeur, VERRIERE.profondeur).rotateX(Math.PI / 2),
+    tm({ color: 0xffffff, map: texVerre, transparent: true, depthWrite: false, opacity: texVerre ? 1 : 0.15 }, [120, 0.8]),
   );
-  verriere.position.set(0, hHall - 0.02, 0.5);
+  verriere.name = 'verriere';
+  verriere.renderOrder = 7;
+  verriere.position.set(VERRIERE.x, hHall + VERRIERE.puits - 0.02, VERRIERE.z);
   verriere.userData.coque = true;
   racine.add(verriere);
   racine.add(creerRaiDeLune({ x: 0, z: 0.5, largeur: 5, profondeur: 7, hauteur: hHall }));

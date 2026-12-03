@@ -88,6 +88,51 @@ for (const [cle, [francais, anglais]] of Object.entries(TEXTES_PYTHIE)) {
   DICT.en[cle] = anglais;
 }
 
+// 3 bis) Les lucioles en direct : combien de visiteurs parcourent le musée partagé en ce moment
+// (GET /api/lucioles, servi par l'edge). Rien ne s'affiche si l'appel échoue.
+export const TEXTES_DIRECT = {
+  directAucune: ['Aucune luciole dans le musée pour l’instant : sois la première ce soir.', 'No firefly in the museum yet: be the first tonight.'],
+  directUne: ['Une luciole visite le musée en ce moment.', 'One firefly is visiting the museum right now.'],
+  directPlusieurs: ['{n} lucioles visitent le musée en ce moment.', '{n} fireflies are visiting the museum right now.'],
+};
+for (const [cle, [francais, anglais]] of Object.entries(TEXTES_DIRECT)) {
+  DICT.fr[cle] = francais;
+  DICT.en[cle] = anglais;
+}
+export const RAFRAICHIR_LUCIOLES = 30000;
+
+export function texteDirect(n, dict = DICT.fr) {
+  if (n === 1) return dict.directUne;
+  return n > 1 ? dict.directPlusieurs.replace('{n}', String(n)) : dict.directAucune;
+}
+
+export function suivreLucioles(doc = document, {
+  charger = () => fetch('/api/lucioles').then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+  planifier = (fn, ms) => setInterval(fn, ms),
+} = {}) {
+  const ligne = doc.getElementById('lucioles-direct');
+  let dernier = null;
+  const afficher = () => {
+    if (dernier === null) return;
+    ligne.textContent = texteDirect(dernier, DICT[doc.documentElement.lang] ?? DICT.fr);
+    ligne.hidden = false;
+  };
+  const rafraichir = async () => {
+    if (doc.visibilityState === 'hidden') return;
+    try {
+      const { lucioles } = await charger();
+      dernier = Number.isInteger(lucioles) && lucioles >= 0 ? lucioles : null;
+    } catch {
+      dernier = null;
+    }
+    if (dernier === null) ligne.hidden = true;
+    else afficher();
+  };
+  doc.addEventListener('visibilitychange', () => void rafraichir());
+  planifier(() => void rafraichir(), RAFRAICHIR_LUCIOLES);
+  return { rafraichir, afficher };
+}
+
 // 3 ter) La bande-annonce : sur notre domaine de médias, créée seulement au clic, jamais
 // lue toute seule. Les noms de fichiers changent avec leur contenu (cache d'un an).
 export const BANDE_ANNONCE = {
@@ -288,7 +333,12 @@ export function demarrer(doc = document) {
   doc.getElementById('fermer-bande').addEventListener('click', () => fermerBandeAnnonce(doc));
   // Échap ferme la boîte nativement : la vidéo s'arrête aussi.
   doc.getElementById('bande-annonce').addEventListener('close', () => doc.querySelector('#bande-video video')?.pause?.());
-  doc.getElementById('langue').addEventListener('click', () => setLang(doc.documentElement.lang === 'fr' ? 'en' : 'fr'));
+  const lucioles = suivreLucioles(doc);
+  void lucioles.rafraichir();
+  doc.getElementById('langue').addEventListener('click', () => {
+    setLang(doc.documentElement.lang === 'fr' ? 'en' : 'fr');
+    lucioles.afficher();
+  });
   setLang(lireStockage('localStorage', 'lang') ?? 'fr');
 
   const banner = doc.getElementById('hors-ligne');

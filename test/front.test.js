@@ -80,6 +80,49 @@ describe('accueil : la page', () => {
   });
 });
 
+describe('accueil : les lucioles en direct', () => {
+  it('dit combien de lucioles visitent le musée, au singulier, au pluriel, ou invite à être la première', async () => {
+    const { module } = await demarrer({ introVue: true });
+    expect(module.texteDirect(0)).toContain('sois la première ce soir');
+    expect(module.texteDirect(1)).toBe('Une luciole visite le musée en ce moment.');
+    expect(module.texteDirect(3)).toBe('3 lucioles visitent le musée en ce moment.');
+    expect(module.texteDirect(3, module.DICT.en)).toBe('3 fireflies are visiting the museum right now.');
+  });
+
+  it('se rafraîchit toutes les 30 s quand la page est visible, et se tait si l’appel échoue', async () => {
+    const { module } = await demarrer({ introVue: true });
+    const ligne = document.getElementById('lucioles-direct');
+    let reponse = Promise.resolve({ lucioles: 2 });
+    let tic;
+    const suivi = module.suivreLucioles(document, { charger: () => reponse, planifier: (fn, ms) => { tic = fn; expect(ms).toBe(module.RAFRAICHIR_LUCIOLES); } });
+    await suivi.rafraichir();
+    expect(ligne.hidden).toBe(false);
+    expect(ligne.textContent).toBe('2 lucioles visitent le musée en ce moment.');
+    reponse = Promise.reject(new Error('hors ligne'));
+    tic();
+    await flush();
+    expect(ligne.hidden).toBe(true);
+    reponse = Promise.resolve({ lucioles: 'beaucoup' });
+    await suivi.rafraichir();
+    expect(ligne.hidden).toBe(true);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    const charger = vi.fn();
+    await module.suivreLucioles(document, { charger, planifier: () => {} }).rafraichir();
+    expect(charger).not.toHaveBeenCalled();
+    delete document.visibilityState;
+  });
+
+  it('suit la langue choisie', async () => {
+    const { module } = await demarrer({ introVue: true });
+    const suivi = module.suivreLucioles(document, { charger: () => Promise.resolve({ lucioles: 1 }), planifier: () => {} });
+    await suivi.rafraichir();
+    document.documentElement.lang = 'en';
+    suivi.afficher();
+    expect(document.getElementById('lucioles-direct').textContent).toBe('One firefly is visiting the museum right now.');
+    document.documentElement.lang = 'fr';
+  });
+});
+
 describe('accueil : l’intro 2046', () => {
   it('tape 2046, l’efface, puis montre le hall et retient qu’elle a été vue', async () => {
     const { module, hall } = await demarrer({ introVue: true });
@@ -134,7 +177,7 @@ describe('accueil : l’intro 2046', () => {
     expect(document.getElementById('prompt-reponse').textContent).toBe('Pythie réfléchit…');
     await vi.advanceTimersByTimeAsync(1000);
     expect(document.getElementById('prompt-reponse').textContent).toContain('Je t’envoie la chercher en 2046');
-    await vi.runAllTimersAsync();
+    await vi.advanceTimersByTimeAsync(10000);
     expect(document.getElementById('annee-intro').textContent).toBe('2046');
     expect(hall.dataset.phase).toBe('final');
     vi.useRealTimers();

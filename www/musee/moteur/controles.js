@@ -84,6 +84,41 @@ export function tourner(etat, dx, dy, sensibilite = 0.0022) {
   etat.pitch = Math.max(-TANGAGE_MAX, Math.min(TANGAGE_MAX, etat.pitch - dy * sensibilite));
 }
 
+// manette du téléphone (v2) : le stick droit donne une vitesse de rotation. Zone morte, courbe douce (précise au
+// centre) et lissage : les à-coups du réseau ne se voient pas.
+export const REGARD_MANETTE = { mort: 0.1, lacet: 2.2, tangage: 1.4, lissage: 10 };
+
+export function courbeStick(v, mort = REGARD_MANETTE.mort) {
+  const a = Math.abs(v);
+  if (!(a > mort)) return 0;
+  const t = Math.min(1, (a - mort) / (1 - mort));
+  return Math.sign(v) * t * t;
+}
+
+// tourne le regard d'après le stick ; rend vrai si le regard a bougé (rendu à pleine cadence)
+export function regarderManette(etat, stick, lisse, dt, r = REGARD_MANETTE) {
+  const k = 1 - Math.exp(-r.lissage * dt);
+  lisse.x += (courbeStick(stick.x, r.mort) - lisse.x) * k;
+  lisse.y += (courbeStick(stick.y, r.mort) - lisse.y) * k;
+  if (Math.abs(lisse.x) < 1e-4 && Math.abs(lisse.y) < 1e-4) {
+    lisse.x = 0;
+    lisse.y = 0;
+    return false;
+  }
+  etat.yaw -= lisse.x * r.lacet * dt;
+  etat.pitch = Math.max(-TANGAGE_MAX, Math.min(TANGAGE_MAX, etat.pitch - lisse.y * r.tangage * dt));
+  return true;
+}
+
+// un bouton de la manette → l'action du jeu (« b » : la lampe des anciennes pages du téléphone)
+export function actionBouton(id) {
+  if (id === 'lampe' || id === 'b') return 'lampe';
+  if (id === 'a') return 'interagir';
+  if (id === 'courir' || id === 'son' || id === 'menu') return id;
+  const signe = /^signe-([1-4])$/.exec(id ?? '');
+  return signe ? `signe-${signe[1]}` : null;
+}
+
 // balancement de la tête : quelques centimètres, nul à l'arrêt
 export function balancement(etat, amplitude = 0.022) {
   const v = Math.hypot(etat.vx, etat.vz) / COURSE;

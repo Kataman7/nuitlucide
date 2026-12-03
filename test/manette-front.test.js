@@ -72,8 +72,8 @@ describe('manette côté écran', () => {
     expect(liaison.etat.code).toBe('AB2C');
     expect(etats.map((e) => e.type)).toEqual(['salon', 'telephone', 'telephone']);
     expect(etats[2].nombre).toBe(0);
+    // l'orientation du téléphone (« o ») n'agit plus : seul le stick droit (« p ») tourne le regard
     expect(evenements).toEqual([
-      { type: 'inclinaison', numero: 1, x: 0.5, y: 1 },
       { type: 'inclinaison', numero: 1, x: 0.2, y: -0.4 },
       { type: 'bouton', numero: 1, id: 'a', appui: true },
     ]);
@@ -108,6 +108,9 @@ describe('manette côté écran', () => {
     expect(element.querySelector('.manette-etat').textContent).toContain('à toi de jouer');
     ws.recevoir({ t: 'telephone', numero: 2, etat: 'connecte' });
     expect(element.querySelector('.manette-etat').textContent).toBe('2 téléphones connectés.');
+    // un souvenir réveillé fait vibrer les téléphones
+    document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: { id: 'x' } }));
+    expect(ws.envoyes.at(-1)).toEqual({ t: 'v', ms: 80 });
     expect(element.dataset.telephones).toBe('2');
     ws.recevoir({ t: 'telephone', numero: 1, etat: 'parti' });
     ws.recevoir({ t: 'telephone', numero: 2, etat: 'parti' });
