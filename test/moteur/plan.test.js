@@ -8,6 +8,7 @@ import {
   HALL,
   mursDeGalerie,
   PHARES_DU_HALL,
+  pharesDu,
   placerLucioles,
   placerOeuvres,
   placerSalles,
@@ -128,6 +129,34 @@ describe('le plan du musée', () => {
     expect(l.map((x) => x.annee)).toEqual(annees);
     expect(l.find((x) => x.annee === 2020).position).toEqual([1, 2, 3]);
     expect(new Set(l.map((x) => x.position.join(','))).size).toBe(20);
+  });
+
+  it('choisit les phares du hall dans les données, une œuvre par place', () => {
+    // les fiches marquent leurs phares : leur ordre fait foi, trois au plus
+    const marquees = [fiche('c', 'climat'), fiche('a', 'sante'), fiche('b', 'espace'), fiche('d', 'savoir')];
+    Object.assign(marquees[0], { phare: 3 });
+    Object.assign(marquees[1], { phare: 1 });
+    Object.assign(marquees[2], { phare: 2 });
+    Object.assign(marquees[3], { phare: 4 });
+    expect(pharesDu(marquees)).toEqual(['a', 'b', 'c']);
+    // sans marque : les phares connus, le nouvel id d'abord, chacun à sa place
+    expect(pharesDu([fiche('tuile-mer-2034', 'climat'), fiche('atelier-vaccins-2031', 'sante'), fiche('courbe-redescend-2033', 'climat')])).toEqual([
+      'tuile-mer-2034',
+      'atelier-vaccins-2031',
+      'courbe-redescend-2033',
+    ]);
+    expect(pharesDu([fiche('accord-paris-2015', 'climat'), fiche('atelier-vaccins-2031', 'sante')])).toEqual(['tuile-mer-2034', 'atelier-vaccins-2031', 'accord-paris-2015']);
+    expect(pharesDu([])).toEqual(PHARES_DU_HALL);
+  });
+
+  it('les phares quittent les salles, les objets du manifeste vont sur un socle', () => {
+    const fiches = [...OEUVRES, fiche('atelier-vaccins-2031', 'sante'), fiche('objet-2040', 'sante')];
+    const plan = planMusee(SALLES, fiches, { objets: new Set(['objet-2040']) });
+    expect(plan.phares).toEqual(['tuile-mer-2034', 'atelier-vaccins-2031', 'accord-paris-2015']);
+    const ids = plan.exposition.flatMap((e) => e.oeuvres.map((o) => o.id));
+    expect(ids).not.toContain('atelier-vaccins-2031');
+    const objet = plan.exposition.flatMap((e) => e.oeuvres).find((o) => o.id === 'objet-2040');
+    expect(objet).toMatchObject({ forme: 'visuel', support: 'socle' });
   });
 
   it('assemble le plan : murs, exposition sans doublon, bornes des défis, zones', () => {

@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  auPlusTard,
   brancherAssets,
   chargerMaillage,
   chargerSalle,
   convertirSalle,
   creerChargeurs,
+  entreeOeuvre,
+  idsAvecObjet,
   lireManifeste,
   MANIFESTE,
   masquerProcedural,
@@ -266,6 +269,38 @@ describe('le branchement des assets de l’atelier', () => {
     expect(a.etat.echecs).toBe(1);
     // sans manifeste : rien
     await expect(brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: async () => ({ ok: false }) })).resolves.toBeNull();
+  });
+
+  it('prend un manifeste déjà lu, et suit la table de la bascule pour une œuvre renommée', async () => {
+    const moteur = fauxMoteur();
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    monde.oeuvres[1].oeuvre.id = 'nouvel-id-2031';
+    const lu = { ...manifeste, bascule: { remplace: { [OEUVRES[1].id]: 'nouvel-id-2031' } } };
+    const envoyerJamais = vi.fn();
+    const a = await brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: envoyerJamais, importer: fauxImporteur(salleFactice, objet), manifeste: lu });
+    expect(envoyerJamais).not.toHaveBeenCalled();
+    expect(a.etat.oeuvres).toEqual(['nouvel-id-2031']);
+  });
+
+  it('n’attend pas un manifeste trop lent', async () => {
+    const immediate = (fn) => fn();
+    await expect(auPlusTard(new Promise(() => {}), 2000, immediate)).resolves.toBeNull();
+    await expect(auPlusTard(Promise.resolve(manifeste), 2000, () => {})).resolves.toBe(manifeste);
+  });
+
+  it('retrouve l’objet d’une œuvre sous son ancien ou son nouveau nom', () => {
+    const objetA = { glb: 'a.glb' };
+    const objetB = { glb: 'b.glb' };
+    const m = { oeuvres: { ancien: objetA, neuve: objetB }, bascule: { remplace: { ancien: 'nouveau', vieille: 'neuve', perdu: 'introuvable' } } };
+    expect(entreeOeuvre(m, 'ancien')).toBe(objetA);
+    expect(entreeOeuvre(m, 'nouveau')).toBe(objetA);
+    expect(entreeOeuvre(m, 'vieille')).toBe(objetB);
+    expect(entreeOeuvre(m, 'introuvable')).toBeNull();
+    expect(entreeOeuvre(m, 'inconnu')).toBeNull();
+    expect(entreeOeuvre(null, 'ancien')).toBeNull();
+    expect([...idsAvecObjet(m)].sort()).toEqual(['ancien', 'neuve', 'nouveau', 'vieille']);
+    expect(idsAvecObjet(null).size).toBe(0);
+    expect([...idsAvecObjet({ oeuvres: { x: objetA } })]).toEqual(['x']);
   });
 
   it('trouve les textures d’un objet, une fois chacune', () => {
