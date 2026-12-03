@@ -2,6 +2,7 @@
 // 2046, puis elle s'efface. Reste le hall endormi, que la lampe du visiteur réveille.
 // Rien de lourd ici : la 3D ne se charge qu'en entrant dans le musée.
 import { creerLampe, mouvementReduit } from './lampe.js';
+import { ecouterCode } from './code.js';
 
 // 1) Remontée des erreurs navigateur vers le journal admin.
 const report = (payload) =>
@@ -119,20 +120,8 @@ export function creerIntro(hall, { attendre = (ms) => new Promise((r) => setTime
   return { jouer, terminer, get fini() { return fini; } };
 }
 
-// 4) « Ouvert de 16 h 39 » : taper 1639 n'importe où allume tout le musée.
-export function ecouterCode(cible, code, action) {
-  let tampon = '';
-  const surTouche = (e) => {
-    if (!/^\d$/.test(e.key)) return;
-    tampon = (tampon + e.key).slice(-code.length);
-    if (tampon === code) {
-      tampon = '';
-      action();
-    }
-  };
-  cible.addEventListener('keydown', surTouche);
-  return () => cible.removeEventListener('keydown', surTouche);
-}
+// 4) « Ouvert de 16 h 39 » : taper 1639 n'importe où allume tout le musée (www/code.js).
+export { ecouterCode };
 
 // 5) Le message laissé dans la console, pour qui ouvre le capot.
 export function messageConsole(sortie = console) {

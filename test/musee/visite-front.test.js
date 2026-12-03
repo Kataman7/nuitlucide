@@ -47,6 +47,17 @@ describe('visite sans 3D : le script', () => {
     expect(document.getElementById('annonce').textContent).toBe(`Tout le musée est éclairé : ${cartels.length} souvenirs réveillés.`);
   });
 
+  it('taper 1639 allume toute la visite, et la lampe révèle les lucioles', async () => {
+    const { brancherVisite } = await charger();
+    const visite = brancherVisite(document, { envoyer: vi.fn(), chargerGuide: () => Promise.resolve({ monterAssistant: vi.fn() }) });
+    for (const touche of '1639') document.dispatchEvent(new KeyboardEvent('keydown', { key: touche }));
+    expect(document.getElementById('visite').dataset.lampe).toBe('plein-feu');
+    expect(document.getElementById('annonce').textContent).toContain('Tout le musée est éclairé');
+    const eclairer = vi.spyOn(visite.lucioles, 'eclairer');
+    expect(eclairer).not.toHaveBeenCalled();
+    expect(visite.lucioles.trouvees).toBe(0);
+  });
+
   it('monte le guide dans sa salle', async () => {
     const { brancherVisite } = await charger();
     const monterAssistant = vi.fn();

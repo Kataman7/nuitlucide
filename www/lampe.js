@@ -26,6 +26,8 @@ export function creerLampe(racine, options = {}) {
     dureeReveil = DUREE_REVEIL_MS,
     maintenant = () => performance.now(),
     planifier = (f) => requestAnimationFrame(f),
+    // Appelée à chaque image où la lampe bouge (les lucioles s'en servent).
+    surDeplacement = () => {},
   } = options;
 
   const depart = racine.getBoundingClientRect();
@@ -89,6 +91,7 @@ export function creerLampe(racine, options = {}) {
       y = cy;
     }
     poser();
+    surDeplacement(x, y, allumee);
     const attente = examiner(maintenant());
     if (bouge || attente) demander();
   }
