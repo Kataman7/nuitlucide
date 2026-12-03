@@ -50,9 +50,8 @@ export function ouvrirEcran({ url = urlSocket(), WebSocketImpl = globalThis.WebS
       if (m.etat === 'connecte') etat.telephones.add(m.numero);
       else etat.telephones.delete(m.numero);
       surEtat({ type: 'telephone', numero: m.numero, etat: m.etat, nombre: etat.telephones.size });
-    } else if (m.t === 'o') {
-      emettre({ type: 'inclinaison', numero: m.n, ...inclinaison(m) });
     } else if (m.t === 'p') {
+      // stick droit de la manette : vitesse de rotation du regard (l'orientation du téléphone n'agit plus)
       emettre({ type: 'inclinaison', numero: m.n, x: m.x, y: m.y });
     } else if (m.t === 'j') {
       // joystick : x à droite, y vers le bas (pousser vers le haut = avancer) ; au bord, on court
@@ -82,7 +81,7 @@ const TEXTES = {
 };
 
 // Panneau prêt à poser : un bouton, puis le QR, le code et l'état de la liaison.
-export function monterPanneau(element, { ouvrir = ouvrirEcran, base = globalThis.location?.origin ?? '', textes = TEXTES } = {}) {
+export function monterPanneau(element, { ouvrir = ouvrirEcran, base = globalThis.location?.origin ?? '', textes = TEXTES, doc = element.ownerDocument } = {}) {
   element.classList.add('manette');
   element.innerHTML = `<button type="button" class="manette-ouvrir">${textes.bouton}</button>
     <div class="manette-salon" hidden>
@@ -120,5 +119,7 @@ export function monterPanneau(element, { ouvrir = ouvrirEcran, base = globalThis
     });
   });
 
+  // un souvenir réveillé fait vibrer les téléphones du salon
+  doc?.addEventListener?.('souvenir-reveille', () => liaison?.vibrer?.(80));
   return { liaison: () => liaison };
 }
