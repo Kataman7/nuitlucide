@@ -76,7 +76,7 @@ export function ouvrirEcran({ url = urlSocket(), WebSocketImpl = globalThis.WebS
 const TEXTES = {
   bouton: 'Piloter avec mon téléphone',
   attente: 'Scannez le QR avec votre téléphone, ou ouvrez l’adresse ci-dessous.',
-  connecte: (n) => (n > 1 ? `${n} téléphones connectés.` : 'Téléphone connecté : inclinez-le.'),
+  connecte: (n) => (n > 1 ? `${n} téléphones connectés.` : 'Téléphone connecté : à toi de jouer.'),
   aucun: 'Téléphone déconnecté. Le QR reste valable.',
   ferme: 'Liaison coupée. Rechargez la page pour recommencer.',
 };

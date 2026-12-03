@@ -331,6 +331,20 @@
       "boucle": false
     },
     {
+      "id": "oeuvre-potager-lunaire-2039",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "potager-lunaire-2039"
+      },
+      "texte": "Oh… de la lumière, enfin ! Je suis une laitue de la Lune, un souvenir du futur. En 2039, j’ai poussé en quarante jours dans de la poussière lunaire. J’avais un goût de fer. Personne ne s’en est plaint.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-potager-lunaire-2039.0742920964.mp3",
+      "duree": 13.97,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
       "id": "oeuvre-tuile-mer-2034",
       "personnage": "oeuvres-climat",
       "declencheur": {
@@ -754,6 +768,482 @@
       "texte": "Oh… de la lumière ! Nous sommes les remèdes des maladies trop rares, un souvenir du futur. Douze enfants dans le monde avaient cette maladie : trop peu pour un laboratoire, assez pour leurs parents. Nous sommes nés d’AlphaFold, qui a deviné la forme des protéines.",
       "url": "https://medias.nuitlucide.fr/audio/oeuvre-remedes-maladies-rares-2036.146001aaec.mp3",
       "duree": 20.91,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-moustiquaire-musee-2041",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "moustiquaire-musee-2041"
+      },
+      "texte": "Ah… de la lumière, enfin. Je suis la moustiquaire rangée au musée, un souvenir du futur. Je suis née du premier vaccin contre le paludisme recommandé pour les enfants, en 2021. Le vaccin ne me remplaçait pas. Puis un jour, on n’a plus eu besoin de moi. Alors on m’a rangée ici.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-moustiquaire-musee-2041.b60757a8bb.mp3",
+      "duree": 21.82,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-pansement-bleu-2031",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "pansement-bleu-2031"
+      },
+      "texte": "Oh, bonjour ! Je suis un pansement, un souvenir du futur, taillé dans une peau de thé fermenté. Je reste violet tant que ta plaie va bien, et je vire au bleu quand elle s’infecte. Ma culture d’origine venait d’un bocal oublié dans une salle de pause. Personne ne l’a jamais réclamé.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-pansement-bleu-2031.2098ff6ab2.mp3",
+      "duree": 19.33,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-test-goutte-2032",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "test-goutte-2032"
+      },
+      "texte": "Ah, de la lumière, parfait pour me lire ! Je suis le test de la goutte, un souvenir du futur. Une goutte de salive, une bande de papier, vingt minutes, et quarante maladies dépistées. Mon brevet a été versé dans le domaine public. Ça a fait rire les investisseurs. Puis beaucoup moins.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-test-goutte-2032.80af268523.mp3",
+      "duree": 19.33,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-antivenin-poche-2038",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "antivenin-poche-2038"
+      },
+      "texte": "Hm ? De la lumière… Je suis l’antivenin de poche, un souvenir du futur. Une poudre, sans frigo, contre le venin de plusieurs dizaines d’espèces de serpents. J’ai passé six ans dans un étui en cuir de chèvre. Le berger m’a prêté au musée. Pas l’étui.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-antivenin-poche-2038.8217001a62.mp3",
+      "duree": 18.06,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-courbe-redescend-2033",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "courbe-redescend-2033"
+      },
+      "texte": "Oh… bonjour. Je suis la courbe qui redescend, un souvenir du futur. Pendant deux siècles, je n’ai fait que monter. Je suis née de l’Accord de Paris : le 12 décembre 2015, 196 Parties ont fixé un cap. Le chemin reste long. Mais regarde-moi : je redescends.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-courbe-redescend-2033.a2341fd239.mp3",
+      "duree": 23.11,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-batterie-sel-2030",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "batterie-sel-2030"
+      },
+      "texte": "Ah, de la lumière… et un peu d’énergie, merci. Je suis la batterie au sel de cuisine, un souvenir du futur. Je descends de la batterie lithium-ion, née d’une crise du pétrole dans les années 1970. Moi, je me contente de sel. On m’a ouverte et refermée quarante fois.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-batterie-sel-2030.f86246253a.mp3",
+      "duree": 20.81,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-panneau-imprime-2032",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "panneau-imprime-2032"
+      },
+      "texte": "Ah, enfin, une lumière ! Moi qui en vis. Je suis le panneau imprimé comme un journal, un souvenir du futur. Je suis né du jour où l’Agence internationale de l’énergie a écrit que le solaire devenait le nouveau roi de l’électricité, en 2020. Depuis, une vieille rotative de journal m’imprime au mètre.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-panneau-imprime-2032.dfb45d614a.mp3",
+      "duree": 22.28,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ampoule-fusion-2044",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ampoule-fusion-2044"
+      },
+      "texte": "Oh… de la lumière. C’est moi qui devrais la faire. Je suis la première ampoule allumée par la fusion, un souvenir du futur. Je suis née d’un jour de décembre 2022 où, pour la première fois, la fusion a rendu plus d’énergie que les lasers ne lui en avaient donné. J’ai brillé une seule seconde. Ça valait vingt-deux ans d’attente.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ampoule-fusion-2044.77a6a44680.mp3",
+      "duree": 23.93,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ozone-arctique-2045",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ozone-arctique-2045"
+      },
+      "texte": "Ah… ce soleil, je le filtre depuis toujours. Je suis le ciel de l’Arctique réparé, un souvenir du futur. Je suis né du protocole de Montréal : le monde a renoncé aux gaz qui trouaient la couche d’ozone. On avait prévu que l’Arctique guérirait vers 2045. On avait raison.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ozone-arctique-2045.9198330cfc.mp3",
+      "duree": 23.41,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-pave-orage-2030",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "pave-orage-2030"
+      },
+      "texte": "Oh, de la lumière ! Pas d’orage, alors ? Je suis le pavé qui boit l’orage, un souvenir du futur. Argile cuite, coquilles d’huîtres et gros sable : j’avale une averse tropicale en quelques minutes. Je porte l’empreinte d’une patte de chat. Il a été déclaré citoyen d’honneur.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-pave-orage-2030.bfe7db781f.mp3",
+      "duree": 23.95,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-recif-terre-cuite-2041",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "recif-terre-cuite-2041"
+      },
+      "texte": "Ah, la lumière… comme sous la surface du lagon. Je suis une tuile du récif en terre cuite, un souvenir du futur. Des potières des îles Fidji m’ont façonnée pour que les jeunes coraux s’y accrochent. Moi, c’est un poulpe qui m’a habitée trois ans. Il m’a rendue très propre.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-recif-terre-cuite-2041.0b308d6d38.mp3",
+      "duree": 22.12,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-triangle-ecoute-2039",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "triangle-ecoute-2039"
+      },
+      "texte": "Oh… de la lumière ! Chut, j’écoute. Je suis le triangle qui écoute l’Univers, un souvenir du futur. Je suis né d’un frisson : le 14 septembre 2015, deux détecteurs ont entendu deux trous noirs fusionner. Einstein ne croyait pas qu’on y arriverait. Moi, j’entends ça tous les jours.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-triangle-ecoute-2039.58159c872a.mp3",
+      "duree": 25.63,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-film-trou-noir-2036",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "film-trou-noir-2036"
+      },
+      "texte": "De la lumière ? Sur moi ? Je suis le premier film d’un trou noir, un souvenir du futur. Je suis né d’une seule image : en 2019, huit radiotélescopes ont fait semblant d’être un seul œil grand comme la Terre. L’image était floue et orange. Moi, je bouge.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-film-trou-noir-2036.da2787f5ae.mp3",
+      "duree": 20.25,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ailes-grottes-mars-2042",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ailes-grottes-mars-2042"
+      },
+      "texte": "De la lumière ! On décolle ? Nous sommes les ailes des grottes de Mars, un souvenir du futur. Nous sommes nées d’Ingenuity, un petit hélicoptère : on lui demandait cinq vols, il en a fait 72. Nous, nous volons là où il faisait trop noir pour lui.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ailes-grottes-mars-2042.6ad19baab8.mp3",
+      "duree": 21.71,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ciel-autre-terre-2045",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ciel-autre-terre-2045"
+      },
+      "texte": "Oh, de la lumière ! Ça faisait si longtemps. Je suis le premier ciel d’une autre Terre, un souvenir du futur. Je suis né du miroir doré du télescope James-Webb, déplié comme un origami à un million et demi de kilomètres. Il regardait les premières galaxies. Moi, je suis le ciel qu’il cherchait.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ciel-autre-terre-2045.a9915cc3f8.mp3",
+      "duree": 23.55,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-catalogue-cailloux-2040",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "catalogue-cailloux-2040"
+      },
+      "texte": "Oups… pardon, je range. Je suis le catalogue des cailloux du ciel, un souvenir du futur. Je suis né de la sonde DART : en 2022, elle a percuté exprès un petit astéroïde, et son orbite a raccourci de 32 minutes. Depuis, on note chaque caillou. Au cas où.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-catalogue-cailloux-2040.10356a4909.mp3",
+      "duree": 17.58,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-oreille-sahel-2037",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "oreille-sahel-2037"
+      },
+      "texte": "Chut… j’écoute. Oh, de la lumière ! Je suis l’oreille du Sahel, un souvenir du futur. Six cents vieilles paraboles, repeintes par des lycéens, forment un seul radiotélescope. On y entend les orages du Soleil, et ceux de Jupiter.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-oreille-sahel-2037.eeceb21fde.mp3",
+      "duree": 15.56,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-filet-orbital-2043",
+      "personnage": "oeuvres-espace",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "filet-orbital-2043"
+      },
+      "texte": "Ah, de la lumière ! Ici, je ne vois que des étoiles : c’est bon signe. Je suis le filet qui a nettoyé l’orbite, un souvenir du futur, noué à la main par les ramendeuses de Valparaíso. Les alertes de collision ont été divisées par dix. Je sens encore un peu le poisson.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-filet-orbital-2043.90259861ae.mp3",
+      "duree": 16.7,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-bouton-lire-autrement-2031",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "bouton-lire-autrement-2031"
+      },
+      "texte": "Enfin, quelqu’un qui me lit ! Je suis le bouton pour lire autrement, un souvenir du futur. Je suis né des règles d’accessibilité du web, publiées le 11 décembre 2008 : une image doit pouvoir se dire avec des mots, et tout doit pouvoir se faire au clavier. Moi, je suis sur toutes les pages. Appuie.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-bouton-lire-autrement-2031.cf7e51676e.mp3",
+      "duree": 17.37,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-langues-sans-ecriture-2035",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "langues-sans-ecriture-2035"
+      },
+      "texte": "Ah, de la lumière ! Je suis l’encyclopédie des langues sans écriture, un souvenir du futur. Je suis née de Wikidata : un fait écrit une seule fois, et toutes les éditions de Wikipédia peuvent s’en servir. Moi, je garde aussi ce qui ne s’est jamais écrit.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-langues-sans-ecriture-2035.3beef9bf50.mp3",
+      "duree": 16.01,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ordinateur-trente-ans-2029",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ordinateur-trente-ans-2029"
+      },
+      "texte": "Oh, bonjour ! Je suis l’ordinateur garanti trente ans, un souvenir du futur. Je descends du Raspberry Pi, l’ordinateur à 35 dollars né un 29 février. Lui ne fêtait son anniversaire qu’une année sur quatre. Moi, j’ai trente ans devant moi.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ordinateur-trente-ans-2029.acaade7d75.mp3",
+      "duree": 14.61,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-grand-changement-serrures-2034",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "grand-changement-serrures-2034"
+      },
+      "texte": "Tiens, un visiteur ! Je suis le grand changement de serrures, un souvenir du futur. Je suis né du cadenas pour tous : le 3 décembre 2015, le petit cadenas du navigateur est devenu gratuit pour tout le monde. Puis on a tout changé, avant que les ordinateurs quantiques sachent l’ouvrir. Personne ne s’en est aperçu. C’était le but.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-grand-changement-serrures-2034.fd4b771195.mp3",
+      "duree": 20.21,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-code-services-publics-2028",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "code-services-publics-2028"
+      },
+      "texte": "Ah, de la lumière ! Je suis le code des services publics en commun, un souvenir du futur. Je suis né de Software Heritage, la bibliothèque qui garde tout le code source public du monde. Ce que paie le public, le public peut le lire. Logique, non ?",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-code-services-publics-2028.65bbf97f90.mp3",
+      "duree": 14.42,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-bibliotheque-pedales-2033",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "bibliotheque-pedales-2033"
+      },
+      "texte": "Ah, de la lumière, et pas une côte à l’horizon ! Je suis la bibliothèque à pédales, un souvenir du futur. Un vélo de facteur, une caisse en bois, un petit serveur : l’encyclopédie arrive au village à la vitesse d’une tournée. Mon compteur indique quarante et un mille kilomètres. Le facteur jure qu’il en a fait la moitié en descente.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-bibliotheque-pedales-2033.f833868e4e.mp3",
+      "duree": 20.68,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-bibliotheque-adn-2036",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "bibliotheque-adn-2036"
+      },
+      "texte": "Oh… la lumière ! Doucement, je suis en verre. Je suis la bibliothèque dans une goutte, un souvenir du futur. Toute l’encyclopédie libre, dans toutes ses langues, tient dans cette fiole. Et quelque part au milieu de tout, je garde les sujets des vingt premières Nuits de l’Info.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-bibliotheque-adn-2036.b19b1e50f4.mp3",
+      "duree": 16.18,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-capsule-pretee-2036",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "capsule-pretee-2036"
+      },
+      "texte": "Oh, de la lumière… On ne s’en lasse pas, quand on vient d’en bas. Je suis la capsule de secours prêtée par le monde, un souvenir du futur. Je suis née de Fénix 2, qui a remonté les 33 de la mine San José, un par un, en 2010. Depuis, je voyage d’un pays à l’autre.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-capsule-pretee-2036.256136ce56.mp3",
+      "duree": 17.2,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ligne-electrique-iles-2038",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ligne-electrique-iles-2038"
+      },
+      "texte": "Ah, du soleil ! Je n’ai jamais rien demandé d’autre. Je suis la ligne électrique des îles, un souvenir du futur : un petit avion électrique qui relie les îles quatre fois par jour. Je descends de Solar Impulse 2, qui a fait le tour de la Terre sans une goutte de carburant. Les écoliers m’appellent le bourdon.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ligne-electrique-iles-2038.93b97d4a5d.mp3",
+      "duree": 17.17,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-registre-mains-tendues-2033",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "registre-mains-tendues-2033"
+      },
+      "texte": "De la lumière… comme au bout de la grotte. Je suis le registre des mains tendues, un souvenir du futur. Je suis né des treize de Tham Luang : environ dix mille personnes sont venues les chercher, en 2018. Saman Kunan n’est pas revenu. Depuis, chacun écrit ici ce qu’il sait faire, et le temps qu’il lui faut pour partir.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-registre-mains-tendues-2033.a155a95307.mp3",
+      "duree": 19.77,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-ecole-charpentiers-2032",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "ecole-charpentiers-2032"
+      },
+      "texte": "Oh… la lumière revient. Je la connais bien. Je suis l’école des charpentiers du monde, un souvenir du futur. Je suis née de Notre-Dame de Paris : le 7 décembre 2024, on a frappé à sa porte, et elle a répondu. Ceux qui l’avaient reconstruite ont voulu apprendre leur métier à d’autres.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-ecole-charpentiers-2032.31f837e0ad.mp3",
+      "duree": 17.18,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-jetons-temps-2027",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "jetons-temps-2027"
+      },
+      "texte": "Oh, bonjour ! Une heure d’aide vaut une heure d’aide. Je suis un jeton du temps, un souvenir du futur, cuit par une potière de Montréal. J’ai circulé onze ans. J’ai même payé la garde d’un perroquet qui ne parlait qu’en jurons. Ça valait bien deux jetons.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-jetons-temps-2027.8ea7df974a.mp3",
+      "duree": 13.73,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-grande-reparation-2029",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "grande-reparation-2029"
+      },
+      "texte": "Ah, de la lumière ! Attention, je chauffe vite. Je suis un grille-pain de 2009, un souvenir du futur : celui du jour où réparer a coûté moins cher que jeter. J’ai été réparé onze fois. Je marche encore, et je sens toujours un peu le brûlé.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-grande-reparation-2029.e5f2e1770f.mp3",
+      "duree": 14.22,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-sirene-voisins-2035",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "sirene-voisins-2035"
+      },
+      "texte": "Oh… de la lumière. Pas de secousse ? Tant mieux. Je suis la sirène des voisins, un souvenir du futur : de vieux téléphones dans des pots de terre, à Katmandou. En onze ans, j’ai sonné quarante fois : trente-neuf vraies alertes, et une fois pour un camion de livraison de pianos.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-sirene-voisins-2035.927456a9f6.mp3",
+      "duree": 15.98,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-carnet-canicule-2045",
+      "personnage": "oeuvres-entraide",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "carnet-canicule-2045"
+      },
+      "texte": "De la lumière… pas trop chaude, merci. Je suis le carnet des canicules, un souvenir du futur. Chaque jour de grande chaleur, quelqu’un frappe chez chaque voisin âgé, puis signe. Ma dernière ligne dit : « Mme R., 94 ans, va bien. M’a battu aux cartes. »",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-carnet-canicule-2045.894aaeb6f5.mp3",
+      "duree": 15.69,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-plage-braille-2028",
+      "personnage": "oeuvres-savoir",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "plage-braille-2028"
+      },
+      "texte": "Oh… de la chaleur ! Doucement, je fonds. Je suis une plage braille à la cire, un souvenir du futur. Chaque picot repose sur une goutte de cire qui fond ou durcit. Un été à quarante-six degrés, j’ai fondu. On m’a réparée avec une bougie d’anniversaire.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-plage-braille-2028.eb5de3df42.mp3",
+      "duree": 19.19,
       "volume": 0.9,
       "spatial": true,
       "boucle": false

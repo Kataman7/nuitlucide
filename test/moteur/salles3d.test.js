@@ -81,6 +81,17 @@ describe('les salles autour du hall', () => {
     expect(verre.userData.coque).toBe(true);
   });
 
+  it('ouvre l’aile du casino sur la salle de la machine, enseigne tournée vers elle', () => {
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    const avec = [...SALLES, { id: 'machine', nom: 'Machine', ordre: 5 }, { id: 'casino', nom: 'Casino', ordre: 11 }];
+    const salles = construireSalles({ salles: avec, fiches: FICHES, kit: monde.kit, hall: monde.racine, boites: monde.boites, murs: monde.murs });
+    const casino = salles.zones.get('casino');
+    expect(casino.portails.map((p) => p.vers)).toEqual(['machine']);
+    expect(salles.zones.get('machine').portails.map((p) => p.vers)).toContain('casino');
+    salles.construire(casino);
+    expect(casino.groupe.children.length).toBeGreaterThan(1);
+  });
+
   it('écarte les plaques du mur du fond de la porte de la baie', () => {
     const s = { x0: -8, x1: 8 };
     const sans = abscissesDuFond(s, 8);

@@ -1,19 +1,8 @@
 // @vitest-environment happy-dom
-// Manette côté navigateur : www/manette.js (écran) et www/telephone.js (page /m/<code>),
+// Manette côté navigateur : www/manette.js (écran) ; la page du téléphone a ses propres tests (telephone.test.js),
 // avec un faux WebSocket qui enregistre ce qui part et simule ce qui arrive.
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { inclinaison, lisseur, monterPanneau, ouvrirEcran, urlSocket } from '../www/manette.js';
-import { codeDepuisChemin, demanderCapteurs, demarrerTelephone, limiter } from '../www/telephone.js';
-
-const ici = path.dirname(fileURLToPath(import.meta.url));
-const pageTelephone = readFileSync(path.join(ici, '..', 'www', 'manette.html'), 'utf8')
-  .match(/<body[^>]*>([\s\S]*)<\/body>/)[1]
-  .replaceAll(/<script[\s\S]*?<\/script>/g, '');
-
-const flush = () => new Promise((r) => setTimeout(r, 0));
 
 class FauxSocket {
   static derniers = [];
@@ -116,7 +105,7 @@ describe('manette côté écran', () => {
     expect(bouton.hidden).toBe(true);
 
     ws.recevoir({ t: 'telephone', numero: 1, etat: 'connecte' });
-    expect(element.querySelector('.manette-etat').textContent).toContain('inclinez');
+    expect(element.querySelector('.manette-etat').textContent).toContain('à toi de jouer');
     ws.recevoir({ t: 'telephone', numero: 2, etat: 'connecte' });
     expect(element.querySelector('.manette-etat').textContent).toBe('2 téléphones connectés.');
     expect(element.dataset.telephones).toBe('2');
@@ -126,125 +115,5 @@ describe('manette côté écran', () => {
     ws.close();
     expect(element.querySelector('.manette-etat').textContent).toContain('Rechargez');
     expect(element.dataset.telephones).toBe('0');
-  });
-});
-
-describe('manette côté téléphone', () => {
-  it('lit le code dans l’adresse', () => {
-    expect(codeDepuisChemin('/m/ab2c')).toBe('AB2C');
-    expect(codeDepuisChemin('/m/AB2C/')).toBe('AB2C');
-    expect(codeDepuisChemin('/m')).toBe('');
-    expect(codeDepuisChemin(undefined)).toBe('');
-  });
-
-  it('limite la fréquence d’envoi', () => {
-    let t = 0;
-    const autorise = limiter(10, () => t);
-    expect(autorise()).toBe(true);
-    t = 50;
-    expect(autorise()).toBe(false);
-    t = 100;
-    expect(autorise()).toBe(true);
-  });
-
-  it('demande l’accès au gyroscope seulement quand il le faut', async () => {
-    expect(await demanderCapteurs({})).toBe('indisponible');
-    expect(await demanderCapteurs({ DeviceOrientationEvent: class {} })).toBe('accorde');
-    const ios = (reponse) => ({ DeviceOrientationEvent: { requestPermission: reponse } });
-    expect(await demanderCapteurs(ios(async () => 'granted'))).toBe('accorde');
-    expect(await demanderCapteurs(ios(async () => 'denied'))).toBe('refuse');
-    expect(await demanderCapteurs(ios(async () => { throw new Error('hors geste'); }))).toBe('refuse');
-  });
-
-  function fenetreTelephone({ chemin = '/m/AB2C', gyroscope = true } = {}) {
-    const vibrations = [];
-    const ecouteurs = {};
-    const fenetre = {
-      location: { pathname: chemin, protocol: 'https:', host: 'site.fr' },
-      navigator: { vibrate: (ms) => vibrations.push(ms), wakeLock: { request: () => Promise.resolve() } },
-      addEventListener: (type, f) => {
-        ecouteurs[type] = f;
-      },
-    };
-    if (gyroscope) fenetre.DeviceOrientationEvent = class {};
-    return { fenetre, vibrations, ecouteurs };
-  }
-
-  async function rejoindre(options) {
-    document.body.innerHTML = pageTelephone;
-    const t = fenetreTelephone(options);
-    const telephone = demarrerTelephone(document, { fenetre: t.fenetre, WebSocketImpl: FauxSocket });
-    document.querySelector('#rejoindre').dispatchEvent(new Event('submit', { cancelable: true }));
-    await flush();
-    return { ...t, telephone, ws: FauxSocket.derniers[0], etat: () => document.querySelector('#etat').textContent };
-  }
-
-  it('se connecte avec le code de l’adresse et envoie l’inclinaison', async () => {
-    const t = await rejoindre();
-    expect(document.querySelector('#code').value).toBe('AB2C');
-    expect(t.ws.url).toBe('wss://site.fr/manette/ws?role=telephone&code=AB2C');
-    expect(t.etat()).toBe('Connexion…');
-
-    t.ws.recevoir({ t: 'pret', numero: 1 });
-    expect(document.querySelector('#commandes').hidden).toBe(false);
-    expect(document.querySelector('#rejoindre').hidden).toBe(true);
-    expect(t.etat()).toContain('Inclinez');
-    expect(t.vibrations).toEqual([30]);
-
-    vi.spyOn(performance, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(1005).mockReturnValueOnce(1100);
-    t.ecouteurs.deviceorientation({ alpha: 10, beta: 40, gamma: -5 });
-    t.ecouteurs.deviceorientation({ alpha: 11, beta: 41, gamma: -6 }); // trop tôt : ignoré
-    t.ecouteurs.deviceorientation({ alpha: null, beta: 42, gamma: null });
-    t.ecouteurs.deviceorientation({ beta: null });
-    expect(t.ws.envoyes).toEqual([
-      { t: 'o', a: 10, b: 40, g: -5 },
-      { t: 'o', a: 0, b: 42, g: 0 },
-    ]);
-
-    const a = document.querySelector('[data-bouton="a"]');
-    a.dispatchEvent(new Event('pointerdown'));
-    a.dispatchEvent(new Event('pointerup'));
-    expect(t.ws.envoyes.slice(-2)).toEqual([{ t: 'b', id: 'a', appui: true }, { t: 'b', id: 'a', appui: false }]);
-
-    t.ws.recevoir({ t: 'v', ms: 80 });
-    t.ws.recevoir('pas du json');
-    expect(t.vibrations).toEqual([30, 80]);
-    t.ws.recevoir({ t: 'fin' });
-    expect(t.etat()).toContain('L’écran s’est fermé');
-    t.ws.close();
-    expect(document.querySelector('#commandes').hidden).toBe(false);
-    expect(document.querySelector('#rejoindre').hidden).toBe(false);
-  });
-
-  it('passe au pavé tactile sans gyroscope', async () => {
-    const t = await rejoindre({ gyroscope: false });
-    t.ws.recevoir({ t: 'pret', numero: 1 });
-    const pave = document.querySelector('#pave');
-    expect(pave.hidden).toBe(false);
-    expect(t.etat()).toContain('pavé');
-    pave.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 });
-    const geste = (x, y) => Object.assign(new Event('pointermove'), { clientX: x, clientY: y });
-    const gestes = [geste(150, 25), geste(0, 0)]; // créés avant l'horloge truquée (un Event lit l'heure)
-    vi.spyOn(performance, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(1001);
-    for (const e of gestes) pave.dispatchEvent(e); // le second arrive trop tôt : ignoré
-    expect(t.ws.envoyes).toEqual([{ t: 'p', x: 0.5, y: -0.5 }]);
-  });
-
-  it('explique les refus et les codes mal saisis', async () => {
-    const t = await rejoindre();
-    t.ws.recevoir({ t: 'erreur', raison: 'salon-inconnu' });
-    expect(t.etat()).toContain('aucun écran');
-    t.ws.recevoir({ t: 'erreur', raison: 'autre' });
-    expect(t.etat()).toBe('Connexion refusée.');
-    t.ws.close();
-    expect(document.querySelector('#commandes').hidden).toBe(true);
-
-    document.querySelector('#code').value = 'x';
-    document.querySelector('#rejoindre').dispatchEvent(new Event('submit', { cancelable: true }));
-    await flush();
-    expect(t.etat()).toContain('4 caractères');
-    expect(FauxSocket.derniers).toHaveLength(1);
-    t.telephone.envoyer({ t: 'b', id: 'a' }); // socket fermée : rien ne part
-    expect(t.telephone.socket()).toBe(t.ws);
   });
 });

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { chargerMusee, lireEditions } from '../../src/data/musee.js';
 import { createLogger } from '../../src/logs/logger.js';
-import { dateCartel, dateLongue, esc, renderEdition, renderOeuvre, renderRacine, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
+import { dateCartel, dateLongue, esc, renderEdition, renderFalc, renderOeuvre, renderRacine, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
 
 const musee = chargerMusee();
 const editions = lireEditions();
@@ -52,6 +52,15 @@ describe('rendu de la visite', () => {
     expect(renderRacine({ titre: 'T', annee: 2010, qui: 'Q', resume: 'R', texte: 'X' })).toContain('T, 2010');
   });
 
+  it('propose la lecture facile à déplier, qui rappelle d’abord que le souvenir est imaginé', () => {
+    const html = renderFalc({ type: 'futur', falc: 'Une tuile. Elle boit la mer.' });
+    expect(html).toContain('<details class="cartel-falc"><summary>Lecture facile</summary>');
+    expect(html).toContain('C’est un souvenir du futur. Il n’est pas encore arrivé.');
+    expect(html).toContain('<p>Une tuile. Elle boit la mer.</p>');
+    expect(renderFalc({ type: 'reelle', falc: 'A. B.' })).not.toContain('souvenir du futur');
+    expect(renderFalc({ type: 'futur' })).toBe('');
+  });
+
   it('rend les éditions de la Nuit de l’Info, chiffres absents compris', () => {
     expect(renderEdition(editions.find((e) => e.annee === 2007))).toContain('1re édition');
     expect(renderEdition(editions.find((e) => e.annee === 2025))).toMatch(/6 177 participants/);
@@ -83,6 +92,13 @@ describe('rendu de la visite', () => {
     expect(html).toContain('Nous sommes en 2046.');
     expect(html).toContain(`Les ${musee.oeuvres.length} souvenirs du musée sont des réussites de 2026 à 2046`);
     expect(html).toContain(`${musee.oeuvres.filter((o) => o.racine).length} d’entre eux gardent leurs racines`);
+  });
+
+  it('finit sur la baie d’observation, qui renvoie vers la Terre dans le musée en 3D', () => {
+    const html = renderVisite(musee, editions);
+    expect(html).toContain('id="salle-baie"');
+    expect(html).toContain('la Terre de 2046');
+    expect(html).toContain('Voir la Terre depuis la baie, dans le musée en 3D');
   });
 });
 

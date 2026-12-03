@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AILE,
   BAIE,
   BORNES,
   couperAuxPortes,
@@ -192,6 +193,46 @@ describe('le plan du musée', () => {
     const baie = plan.places.find((p) => p.id === 'baie');
     expect(baie).toMatchObject({ z1: GALERIE.z0, cote: 'nord', via: 'galerie' });
     expect(plan.murs.filter((m) => m.salle === 'baie')).toHaveLength(7);
+  });
+
+  it('ouvre l’aile du casino au fond de la salle de la machine, sans rien déplacer d’autre', () => {
+    const avec = [...SALLES, { id: 'casino', nom: 'La salle de jeu des souvenirs', type: 'special', ordre: 11 }];
+    const sans = planMusee(SALLES, OEUVRES);
+    const plan = planMusee(avec, OEUVRES);
+    const machine = plan.places.find((p) => p.id === 'machine');
+    const casino = plan.places.find((p) => p.id === 'casino');
+    expect(machine.cote).toBe('ouest');
+    expect(casino).toMatchObject({ x1: machine.x0, x0: machine.x0 - AILE.largeur, cz: machine.cz, hauteur: AILE.hauteur, cote: 'aile', via: 'machine', versHote: 'est', annexe: true });
+    expect(casino.z1 - casino.z0).toBe(AILE.profondeur);
+    expect(casino.porte).toMatchObject({ x: machine.x0, z: machine.cz, axe: 'z', vers: 'casino' });
+    // aucune salle n'en chevauche une autre
+    for (const a of plan.places) for (const b of plan.places) if (a !== b) expect(a.x1 <= b.x0 || b.x1 <= a.x0 || a.z1 <= b.z0 || b.z1 <= a.z0).toBe(true);
+    // les autres salles et les lucioles ne bougent pas ; le mur du fond de la machine est percé et monte à 6 m
+    const lieux = (p) => p.places.filter((s) => s.id !== 'casino').map(({ id, x0, x1, z0, z1 }) => ({ id, x0, x1, z0, z1 }));
+    expect(lieux(plan)).toEqual(lieux(sans));
+    expect(plan.lucioles).toEqual(sans.lucioles);
+    const fond = plan.murs.filter((m) => m.salle === 'machine' && m.x0 === machine.x0 && m.x1 === machine.x0);
+    expect(fond).toHaveLength(2);
+    for (const m of fond) expect(m.z1 <= machine.cz - 1.3 || m.z0 >= machine.cz + 1.3).toBe(true);
+    for (const m of fond) expect(m.hauteur).toBe(AILE.hauteur);
+    // l'aile : fond, deux côtés, et les deux bouts qui dépassent de la machine
+    expect(plan.murs.filter((m) => m.salle === 'casino')).toHaveLength(5);
+    // la borne de la machine quitte l'axe des deux portes
+    const borne = plan.bornes.find((b) => b.salle === 'machine');
+    expect(Math.abs(borne.position[1] - machine.cz)).toBeGreaterThan(2);
+    expect(sans.bornes.find((b) => b.salle === 'machine').position[1]).toBe(machine.cz);
+    expect(zoneDe(casino.cx, casino.cz, plan.places)).toBe('casino');
+  });
+
+  it('sans salle de la machine, pas d’aile ; une machine à l’est ouvre l’aile à l’est', () => {
+    const sansHote = planMusee([...SALLES.filter((s) => s.id !== 'machine'), { id: 'casino', nom: 'Casino', ordre: 11 }], OEUVRES);
+    expect(sansHote.places.find((p) => p.id === 'casino')).toBeUndefined();
+    const ordre = SALLES.map((s) => (s.id === 'machine' ? { ...s, ordre: 8.5 } : s.id === 'labo' ? { ...s, ordre: 8 } : s));
+    const plan = planMusee([...ordre, { id: 'casino', nom: 'Casino', ordre: 11 }], OEUVRES);
+    const machine = plan.places.find((p) => p.id === 'machine');
+    const casino = plan.places.find((p) => p.id === 'casino');
+    expect(machine.cote).toBe('est');
+    expect(casino).toMatchObject({ x0: machine.x1, x1: machine.x1 + AILE.largeur, versHote: 'ouest' });
   });
 
   it('assemble le plan : murs, exposition sans doublon, bornes des défis, zones', () => {
