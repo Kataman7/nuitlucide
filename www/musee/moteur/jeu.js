@@ -22,6 +22,7 @@ import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
 import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
 import { creerLucioles3D } from './lucioles3d.js';
+import { chargerVisite, codeVisite, creerGuidage, monterBandeau } from './guidage.js';
 import { creerModules } from './modules.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
@@ -109,6 +110,16 @@ export function lancerJeu({
   };
   allerA(fenetre.location?.hash);
   fenetre.addEventListener('hashchange', () => allerA(fenetre.location?.hash));
+  // le guide (outil MCP, par la manette) et les visites composées proposent ; le visiteur accepte ou refuse
+  const ficheParId = new Map();
+  const guidage = creerGuidage({
+    element: monterBandeau(doc, tactile),
+    aller: (id) => {
+      modules.assise.rendre();
+      return allerA(`#oeuvre-${id}`);
+    },
+    titreDe: (id) => ficheParId.get(id)?.titre ?? exposees.find((o) => o.id === id)?.titre ?? null,
+  });
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
   // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
   if (moteur.renderer.initTexture) monde.kit.envoyer = (tex) => void moteur.file.ajouter('texture', () => moteur.renderer.initTexture(tex));
@@ -119,6 +130,7 @@ export function lancerJeu({
     // les œuvres du hall suivent les phares des données (mêmes places, id à jour après la bascule)
     if (m.oeuvres.length) attribuerPhares(exposees, pharesDu(m.oeuvres));
     const n = fusionnerFiches(exposees, m.oeuvres);
+    for (const f of m.oeuvres) ficheParId.set(f.id, f);
     salles = construireSalles({
       salles: m.salles.length ? m.salles : SALLES_REPLI,
       fiches: m.oeuvres.length ? m.oeuvres : OEUVRES,
@@ -145,6 +157,9 @@ export function lancerJeu({
     const total = monde.oeuvres.length + salles.plan.exposition.reduce((s, e) => s + e.oeuvres.length, 0);
     if (libelle) libelle.textContent = `/ ${total} souvenirs réveillés`;
     allerA(fenetre.location?.hash);
+    // /musee/?visite=CODE : la visite composée commence par sa première étape (proposée, pas imposée)
+    const code = codeVisite(params);
+    if (code) void chargerVisite(code, fenetre.fetch?.bind(fenetre)).then((v) => v && guidage.demarrerVisite(v));
     return n;
   });
 
@@ -171,21 +186,26 @@ export function lancerJeu({
     signalerMouvement: () => moteur.signalerMouvement?.(),
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
+    oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
+    reveiller: (id) => reveil.maj(id, 1, 1),
     surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
   });
   if (params.get('modules') !== '0') {
     modules.brancher({ nom: 'monde', zones: ['hall', 'galerie', 'baie'], charger: () => importerModule('/musee/monde/monde.js') });
     modules.brancher({ nom: 'casino', zones: ['casino'], charger: () => importerModule('/musee/casino/casino.js') });
+    // le musée partagé (?multi=1, ou ?multi=12 pour 11 visiteurs simulés) : monté dès que le musée est jouable
+    if (params.get('multi')) modules.brancher({ nom: 'multi', charger: () => importerModule('/musee/multi/module.js') });
   }
-  // Échap : on se relève
+  // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
   fenetre.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape') modules.assise.rendre();
+    if (e.code === 'Enter' && guidage.ouverte) guidage.accepter();
+    else if (e.code === 'Escape') guidage.refuser() || modules.assise.rendre();
   });
 
   // ---- contrôles
   const action = (a) => {
     if (a === 'lampe') torche.basculer();
-    else if (a === 'interagir') ouvrirVisee() || modules.interagir();
+    else if (a === 'interagir') guidage.accepter() || ouvrirVisee() || modules.interagir();
   };
   brancherClavier(etat, fenetre, { surAction: action });
   let souris = null;
@@ -253,10 +273,10 @@ export function lancerJeu({
     if (a === 'courir') etat.courirTactile = Boolean(appui);
     if (!appui) return;
     if (a === 'lampe') torche.basculer();
-    else if (a === 'interagir') ouvrirVisee() || modules.interagir();
+    else if (a === 'interagir') guidage.accepter() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') modules.sons.basculer();
-    // menu : on se relève, ou l'on revient au hall
-    else if (a === 'menu' && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
+    // menu : non au guide, ou l'on se relève, ou l'on revient au hall
+    else if (a === 'menu' && !guidage.refuser() && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
     else if (a?.startsWith('signe-')) modules.signe(Number(a.slice(6)));
   };
   fenetre.addEventListener('manette', (e) => {
@@ -264,6 +284,7 @@ export function lancerJeu({
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
     else if (d.type === 'bouton') agirManette(actionBouton(d.id), d.appui);
+    else if (d.type === 'aller') guidage.proposer(d.oeuvre);
   });
 
   // ---- boucle
@@ -397,6 +418,7 @@ export function lancerJeu({
     // l'API des modules : jeu.brancher(module) ou jeu.brancher({ nom, zones, charger })
     brancher: (m) => modules.brancher(m),
     modules,
+    guidage,
     erreursModules,
   };
 }

@@ -39,6 +39,9 @@ describe('règles de la manette', () => {
     expect(nettoyer('{"t":"o","a":"x","b":0,"g":0}')).toBeNull();
     expect(nettoyer('{"t":"p","x":3,"y":-0.5}')).toEqual({ t: 'p', x: 1, y: -0.5 });
     expect(nettoyer('{"t":"p","x":null,"y":0}')).toBeNull();
+    expect(nettoyer('{"t":"aller","oeuvre":"tuile-mer-2034","x":1}')).toEqual({ t: 'aller', oeuvre: 'tuile-mer-2034' });
+    expect(nettoyer('{"t":"aller","oeuvre":"../secret"}')).toBeNull();
+    expect(nettoyer('{"t":"aller"}')).toBeNull();
     expect(nettoyer('{"t":"b","id":"a"}')).toEqual({ t: 'b', id: 'a', appui: true });
     expect(nettoyer('{"t":"b","id":"a","appui":false}')).toEqual({ t: 'b', id: 'a', appui: false });
     expect(nettoyer('{"t":"b","id":"<script>"}')).toBeNull();

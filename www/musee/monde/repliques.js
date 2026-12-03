@@ -12,7 +12,7 @@ export const REPLIQUES_REPLI = [
   { id: 'monde-baie-reparer', cle: 'baie', texte: 'Toutes les tempêtes ne sont pas passées. Mais on a appris à vivre avec, et à réparer derrière.' },
   { id: 'monde-aurore', cle: 'aurore', texte: 'Une aurore, près du pôle. Le Soleil nous envoie ses particules, et la Terre répond en couleurs.' },
   { id: 'monde-vaisseau', cle: 'vaisseau', texte: 'Le cargo de six heures douze. Il monte des graines et redescend nos déchets triés. Toujours à l’heure.' },
-  { id: 'monde-galerie-etoiles', cle: 'galerie', texte: 'Tu as vu ? Les étoiles bougent. Ce n’est pas le ciel, c’est nous. Le musée tourne, tout doucement.' },
+  { id: 'monde-galerie-etoiles', cle: 'galerie', texte: 'Tu as vu les étoiles, dans la verrière du hall ? Elles bougent. Ce n’est pas le ciel, c’est nous. Le musée tourne, tout doucement.' },
   { id: 'monde-galerie-fenetre', cle: 'galerie', texte: 'Au bout de la galerie, il y a une fenêtre. Va voir. Je n’en dis pas plus.' },
   { id: 'monde-galerie-banc', cle: 'galerie', texte: 'Le banc de musée, quelle invention. Personne n’a jamais pensé à l’exposer.' },
   { id: 'monde-borne-accueil', cle: 'souvenir-futur', texte: 'Ici, on expose les souvenirs que les visiteurs rapportent du futur. Choisis le tien, je l’écris pour toi.' },
