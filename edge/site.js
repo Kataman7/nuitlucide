@@ -135,8 +135,11 @@ export function creerSite({
   }
 
   async function statique(requete, url, env, ctx) {
-    const connus = await fichiersConnus(env, url);
-    const essais = candidats(url.pathname).filter(({ fichier }) => !connus || connus.has(fichier));
+    // Un seul candidat (/, /musee/, fichier avec extension) : on le lit directement, sans
+    // attendre la liste, ce qui épargne une lecture au premier passage d'un visiteur.
+    const tous = candidats(url.pathname);
+    const connus = tous.length > 1 ? await fichiersConnus(env, url) : null;
+    const essais = tous.filter(({ fichier }) => !connus || connus.has(fichier));
     for (const { fichier, rediriger } of essais) {
       const reponse = await env.ASSETS.fetch(new Request(new URL(fichier, url), { method: requete.method, headers: requete.headers }));
       if (reponse.status === 404) continue;
