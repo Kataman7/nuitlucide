@@ -368,6 +368,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ampoule-fusion-2044",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, sous une cloche de verre, une ampoule à filament au culot de laiton, son câble tressé coupé net.",
     "objet3d": "Ampoule à filament en verre clair sur un culot de laiton, sous une cloche de verre, avec un câble tressé coupé net.",
     "racine": {
       "titre": "L’ignition de la fusion",
@@ -402,6 +405,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ozone-arctique-2045",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un ballon-sonde blanc dégonflé et plié, à côté de sa petite sonde de polystyrène blanc et de sa ficelle enroulée.",
     "objet3d": "Ballon-sonde météorologique blanc dégonflé et plié, avec sa petite sonde de polystyrène blanc et sa ficelle enroulée.",
     "racine": {
       "titre": "La couche d’ozone se referme",
@@ -499,6 +505,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/triangle-ecoute-2039",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une cage de verre sur un socle de chêne, un petit cube d’or et de platine suspendu à un fil, qui ne touche rien.",
     "objet3d": "Petit cube d’or et de platine poli, de la taille d’un dé à jouer, suspendu au centre d’une cage de verre.",
     "racine": {
       "titre": "Les ondes gravitationnelles",
@@ -533,6 +542,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/film-trou-noir-2036",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de basalte noir, un anneau de verre orangé et lumineux, plus brillant d’un côté.",
     "objet3d": "Anneau de verre orangé et lumineux, plus brillant d’un côté, qui tourne lentement sur un socle de basalte noir.",
     "racine": {
       "titre": "La première image d’un trou noir",
