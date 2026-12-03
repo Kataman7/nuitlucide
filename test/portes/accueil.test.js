@@ -29,10 +29,32 @@ describe('accueil du terminal', () => {
   it('liste chaque salle et chaque œuvre, avec son année et sa phrase', () => {
     for (const s of musee.salles.filter((x) => x.type !== 'accueil')) expect(aPlat).toContain(s.nom);
     for (const o of musee.oeuvres) {
-      expect(aPlat).toContain(`${o.annee}${o.type === 'futur' ? '*' : ''}`);
+      expect(aPlat).toContain(String(o.annee));
       expect(aPlat).toContain(o.titre.replace(/\s+/g, ' '));
       expect(aPlat).toContain(o.resume.replace(/\s+/g, ' '));
+      expect(aPlat).toContain((o.racine?.titre ?? o.titre).replace(/\s+/g, ' '));
     }
+  });
+
+  const petit = (oeuvres) => pageAccueil({ oeuvres, salles: [{ id: 's', nom: 'Salle', type: 'theme' }], oeuvresDe: () => oeuvres }, { site: SITE }).replace(/\s+/g, ' ');
+
+  it('raconte un musée de souvenirs, avec la racine réelle sous chacun', () => {
+    const futur = petit([{ annee: 2031, type: 'futur', titre: 'Un titre', resume: 'Une phrase.', racine: { titre: 'Un fait', annee: 2020 } }]);
+    expect(futur).toContain('Il fait nuit, en 2046 : 1 souvenirs');
+    expect(futur).toContain('Né d’un fait réel : Un fait (2020).');
+    expect(futur).toContain('Ces souvenirs sont imaginés, et 1 d’entre eux est né d’une réussite bien réelle, notée dessous.');
+    const sans = petit([{ annee: 2031, type: 'futur', titre: 'T', resume: 'r' }, { annee: 2032, type: 'futur', titre: 'U', resume: 's' }]);
+    expect(sans).toContain('Ces souvenirs sont imaginés.');
+    const deux = petit([1, 2].map((n) => ({ annee: 2030 + n, type: 'futur', titre: `T${n}`, resume: 'r', racine: { titre: `F${n}` } })));
+    expect(deux).toContain('et 2 d’entre eux sont nés d’une réussite');
+    expect(futur).not.toContain('2031*');
+  });
+
+  it('garde l’étoile quand des faits côtoient les souvenirs imaginés', () => {
+    const melange = petit([{ annee: 2019, type: 'reelle', titre: 'Fait', resume: 'x' }, { annee: 2031, type: 'futur', titre: 'Rêve', resume: 'y', racine: { titre: 'Racine sans année' } }]);
+    expect(melange).toContain('2031* Rêve');
+    expect(melange).toContain('Né d’un fait réel : Racine sans année.');
+    expect(melange).toContain('Une étoile (*)');
   });
 
   it('marque les souvenirs imaginés et aligne les phrases sous le titre', () => {
