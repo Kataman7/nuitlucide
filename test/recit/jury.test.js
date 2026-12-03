@@ -13,8 +13,9 @@ const readme = readFileSync(path.join(racine, 'README.md'), 'utf8');
 
 // Ancre d'un titre telle que GitHub la calcule : minuscules, ponctuation retirée, espaces en tirets.
 const ancre = (titre) => titre.trim().toLowerCase().replace(/[^\p{L}\p{N} -]/gu, '').replaceAll(' ', '-');
-// Routes servies par le serveur en plus des fichiers de www/.
-const ROUTES = new Set(['/visite', '/credits', '/api/labo/decisions']);
+// Routes servies par le serveur en plus des fichiers de www/ : lues dans src/app.js et ses routeurs.
+const sourcesRoutes = ['src/app.js', 'src/labo/routes.js'].map((f) => readFileSync(path.join(racine, f), 'utf8')).join('\n');
+const ROUTES = new Set([...sourcesRoutes.matchAll(/\.get\(\s*\[?\s*'(\/[^']*)'/g)].map((m) => m[1]));
 
 function existe(chemin) {
   if (ROUTES.has(chemin)) return true;
