@@ -39,7 +39,7 @@ await check('curl reçoit du texte ≤ 80 colonnes (< 10 s)', async () => {
   const trop = txt.split('\n').filter((l) => [...l].length > 80);
   assert(!trop.length, `${trop.length} ligne(s) > 80 colonnes`);
 });
-await check('API /api/items', async () => assert(Array.isArray(await (await get('/api/items')).json()), 'pas un tableau'));
+await check('Collections /api/musee', async () => assert((await (await get('/api/musee')).json()).oeuvres?.length > 0, 'aucune œuvre'));
 await check('Santé /sante', async () => assert((await (await get('/sante')).json()).ok, 'ok=false'));
 await check('MCP initialize', async () => {
   const r = await fetch(base + '/mcp', {

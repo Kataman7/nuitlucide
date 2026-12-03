@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { createStore } from '../src/data/store.js';
 import { wrap, box, table, renderPage, displayWidth, WIDTH } from '../src/render/terminal.js';
 import { isTerminalClient } from '../src/render/negotiate.js';
 import { createLogger } from '../src/logs/logger.js';
@@ -7,25 +6,6 @@ import { createAudience, shareLinks } from '../src/analytics/audience.js';
 import { audit, explainResult } from '../src/quality/audit.js';
 
 const fits = (text, w = WIDTH) => text.split('\n').every((l) => displayWidth(l) <= w);
-
-describe('store', () => {
-  const s = createStore([{ id: 1, titre: 'Vélo Gravel' }, { id: 2, titre: 'Chaussettes' }]);
-  it('cherche sans tenir compte des accents ni de la casse', () => {
-    expect(s.search('velo')).toHaveLength(1);
-    expect(s.search('')).toHaveLength(2);
-  });
-  it('ajoute avec un nouvel identifiant et valide le titre', () => {
-    expect(s.add({ titre: 'Tente' }).id).toBe(3);
-    expect(() => s.add({})).toThrow(/titre/);
-    expect(() => s.add(null)).toThrow(TypeError);
-    expect(s.count()).toBe(3);
-  });
-  it('renvoie des copies', () => {
-    s.get(1).titre = 'modifié';
-    expect(s.get(1).titre).toBe('Vélo Gravel');
-    expect(s.get(99)).toBeNull();
-  });
-});
 
 describe('rendu terminal', () => {
   it('coupe à 80 colonnes, y compris les mots trop longs', () => {

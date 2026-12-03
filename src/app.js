@@ -1,24 +1,25 @@
 // Assemble l'application. Chaque brique est indépendante : on peut en
 // retirer une sans casser les autres. Règle d'or : les routes lisent la
-// couche données (store) et choisissent le rendu (HTML, texte, JSON, MCP).
+// couche données (src/data) et choisissent le rendu (HTML, texte, JSON, MCP).
 import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createLogger, requestLogger, errorHandler } from './logs/logger.js';
 import { createAudience, shareLinks } from './analytics/audience.js';
-import { explainResult } from './quality/audit.js';
 import { codeValide, qrSvg, qrTexte, urlTelephone } from './manette/manette.js';
 import { creerAssistant, MODELE } from './mcp/assistant.js';
 import { mountMcp } from './mcp/mcp.js';
 import { routeurLabo } from './labo/routes.js';
 import { isTerminalClient, sendText } from './render/negotiate.js';
 import { renderPage } from './render/terminal.js';
+import { pageAccueil } from './render/accueil.js';
 import { securite } from './securite.js';
-import { chargerMusee, lireEditions } from './data/musee.js';
+import { chargerMusee, lireEditions, lireSite } from './data/musee.js';
 import { renderVisite } from './musee/visite.js';
 import { renderCredits } from './musee/credits.js';
 import { render404 } from './musee/erreur.js';
+import { renderConfidentialite, renderMentions } from './musee/legal.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(here, '..', 'www');
@@ -36,7 +37,7 @@ export function entetesCache(res, chemin) {
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export function createApp({ store, logger = createLogger(), audience = createAudience(), adminToken = process.env.ADMIN_TOKEN, publicUrl = process.env.PUBLIC_URL ?? 'http://localhost:3000', assistant, musee = chargerMusee(), editions = lireEditions() } = {}) {
+export function createApp({ logger = createLogger(), audience = createAudience(), adminToken = process.env.ADMIN_TOKEN, publicUrl = process.env.PUBLIC_URL ?? 'http://localhost:3000', assistant, musee = chargerMusee(), editions = lireEditions() } = {}) {
   assistant ??= creerAssistant({ urlMcp: `${publicUrl.replace(/\/+$/, '')}/mcp`, logger });
   const app = express();
   app.disable('x-powered-by');
@@ -45,55 +46,11 @@ export function createApp({ store, logger = createLogger(), audience = createAud
   app.use(requestLogger(logger));
   app.use(audience.middleware());
 
-  // ---------- Accueil : même contenu pour le navigateur et pour curl ----------
+  // ---------- Accueil : le même musée pour le navigateur et pour curl ----------
+  const accueil = pageAccueil(musee, { site: publicUrl });
   app.get('/', (req, res, next) => {
     if (!isTerminalClient(req)) return next(); // le navigateur reçoit www/index.html
-    const items = store.all();
-    sendText(
-      res,
-      renderPage({
-        titre: 'Nuit de l’Info 2026 — notre application',
-        sousTitre: 'Version terminal : même contenu, mêmes données que le site.',
-        sections: [
-          { titre: 'Éléments', tableau: { rows: items, columns: [{ key: 'id', label: '#' }, { key: 'titre', label: 'Titre' }, { key: 'categorie', label: 'Catégorie' }, { key: 'description', label: 'Description' }] } },
-          { titre: 'Aller plus loin', liste: ['curl -s <site>/api/items?q=mot   → recherche (JSON)', 'curl -s <site>/elements/1         → fiche détaillée', 'curl -s <site>/stats              → audience sans traceur'] },
-        ],
-        liens: [{ label: 'Site', url: publicUrl }],
-      }),
-    );
-  });
-
-  app.get('/elements/:id', (req, res, next) => {
-    const it = store.get(req.params.id);
-    if (!it) return next();
-    if (!isTerminalClient(req)) return res.redirect(`/#element-${it.id}`);
-    sendText(res, renderPage({ titre: it.titre, sections: [{ cadre: { titre: `Élément #${it.id}`, lignes: Object.entries(it).map(([k, v]) => `${k} : ${v}`) } }] }));
-  });
-
-  // ---------- API JSON ----------
-  app.get('/api/items', (req, res) => res.json(store.search(req.query.q ?? '', { limit: Number(req.query.limit) || 50 })));
-  app.get('/api/items/:id', (req, res) => {
-    const it = store.get(req.params.id);
-    return it ? res.json(it) : res.status(404).json({ erreur: 'introuvable' });
-  });
-  app.post('/api/items', (req, res) => {
-    try {
-      res.status(201).json(store.add(req.body));
-    } catch (e) {
-      res.status(400).json({ erreur: e.message });
-    }
-  });
-
-  // Data Detective : le chiffre affiché + d'où il vient + ce qui change si on corrige.
-  app.get('/api/confiance', (_req, res) => {
-    const items = store.all();
-    res.json(
-      explainResult(items, (rs) => rs.length, {
-        identity: (r) => String(r.titre).toLowerCase().trim(),
-        required: ['titre', 'categorie'],
-        rules: [{ nom: 'valeur positive', test: (r) => r.valeur === undefined || r.valeur >= 0, message: 'valeur négative' }],
-      }),
-    );
+    sendText(res, accueil);
   });
 
   app.get('/api/partage', (req, res) => res.json(shareLinks(req.query.url ?? publicUrl, req.query.texte ?? 'Découvrez notre projet Nuit de l’Info')));
@@ -138,7 +95,7 @@ export function createApp({ store, logger = createLogger(), audience = createAud
     res.type('html').send(`<!doctype html><html lang="fr"><meta charset="utf-8"><title>Journal</title><link rel="stylesheet" href="/styles.css"><main class="admin"><h1>Que s’est-il passé ?</h1><form><input name="q" placeholder="Code, route, message…"><select name="niveau"><option value="">tous niveaux</option><option>warn</option><option>error</option></select>${adminToken ? `<input type="hidden" name="token" value="${esc(adminToken)}">` : ''}<button>Filtrer</button></form><h2>Incidents regroupés</h2><ul>${grp || '<li>Aucun incident 🎉</li>'}</ul><h2>Entrées</h2><table><thead><tr><th>Heure</th><th>Niveau</th><th>Composant</th><th>Route / page</th><th>Message</th><th>Code</th></tr></thead><tbody>${rows}</tbody></table></main></html>`);
   });
 
-  app.get('/sante', (_req, res) => res.json({ ok: true, uptimeS: Math.round(process.uptime()), memoireMo: Math.round(process.memoryUsage().rss / 1e6), elements: store.count() }));
+  app.get('/sante', (_req, res) => res.json({ ok: true, uptimeS: Math.round(process.uptime()), memoireMo: Math.round(process.memoryUsage().rss / 1e6), oeuvres: musee.oeuvres.length }));
 
   // ---------- Manette : le téléphone du visiteur pilote l'écran (src/manette/manette.js) ----------
   // La liaison temps réel passe par /manette/ws (WebSocket, branché dans server.js).
@@ -168,12 +125,17 @@ export function createApp({ store, logger = createLogger(), audience = createAud
     return res.status(statut).json(corps);
   });
 
-  mountMcp(app, { store, logger });
+  mountMcp(app, { logger });
   app.use(routeurLabo({ logger, site: publicUrl }));
 
   // ---------- Le musée : visite sans 3D rendue côté serveur, données pour la 3D et la machine ----------
   const pageVisite = renderVisite(musee, editions);
   app.get('/visite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageVisite));
+  const site = lireSite();
+  const pageMentions = renderMentions(site);
+  const pageConfidentialite = renderConfidentialite(site);
+  app.get('/mentions-legales', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageMentions));
+  app.get('/confidentialite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageConfidentialite));
   const pageCredits = renderCredits(musee);
   const page404 = render404();
   app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
@@ -194,7 +156,7 @@ export function createApp({ store, logger = createLogger(), audience = createAud
   app.use(express.static(WWW, { extensions: ['html'], maxAge: '7d', setHeaders: entetesCache }));
 
   app.use((req, res) => {
-    if (isTerminalClient(req)) return sendText(res.status(404), renderPage({ titre: '404 — page introuvable', sections: [{ texte: `Rien à l’adresse ${req.path}. Essayez / ou /api/items.` }] }));
+    if (isTerminalClient(req)) return sendText(res.status(404), renderPage({ titre: '404 — page introuvable', sections: [{ texte: `Rien à l’adresse ${req.path}. Essaie / ou /visite.` }] }));
     // Un navigateur reçoit la page « Ce souvenir s'est effacé » ; une API, du JSON.
     if (!req.path.startsWith('/api/') && req.accepts(['json', 'html']) === 'html') return res.status(404).type('html').send(page404);
     res.status(404).json({ erreur: 'introuvable', chemin: req.path });

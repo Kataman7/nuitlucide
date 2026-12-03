@@ -2,10 +2,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { A_REVALIDER, createApp } from '../../src/app.js';
-import { createStore } from '../../src/data/store.js';
 import { createLogger } from '../../src/logs/logger.js';
 
-const app = createApp({ store: createStore([]), logger: createLogger() });
+const app = createApp({ logger: createLogger() });
 
 describe('cache des fichiers statiques', () => {
   it('revalide la feuille de style, les scripts et les pages', async () => {

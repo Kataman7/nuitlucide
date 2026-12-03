@@ -17,6 +17,7 @@ import {
   gardableEnSecours,
   originEnPanne,
 } from './aiguillage.js';
+import { ENTETE_JETON, MESSAGE_ROBOTS, SANS_JETON_PAR_JOUR, gardee, jourDe, verifierJeton } from './garde.js';
 import { codeValide, origineAcceptee, tirerCode } from './manette/protocole.js';
 
 const MARQUE = 'X-Nuitlucide-Edge';
@@ -37,7 +38,14 @@ const pageHtml = (reponse) => (reponse.headers.get('content-type') ?? '').includ
  * @param {(req: Request) => Promise<Response>} [deps.versOrigine] fetch vers le serveur d'origine
  * @param {() => Cache} [deps.cacheSecours] cache de l'edge (caches.default)
  */
-export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSecours = () => caches.default, qr = renderSVG, code = tirerCode } = {}) {
+export function creerSite({
+  versOrigine = (r, init) => fetch(r, init),
+  externe = (adresse, init) => fetch(adresse, init),
+  cacheSecours = () => caches.default,
+  qr = renderSVG,
+  code = tirerCode,
+  horloge = Date.now,
+} = {}) {
   // ---------- Origine ----------
   function requeteOrigine(requete, url, env) {
     const base = env.ORIGINE ? new URL(env.ORIGINE) : url;
@@ -189,6 +197,27 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
     return avecEntetes(reponse, { ...ENTETES_SECURITE, 'Cache-Control': 'no-cache', ...marque(env, 'manette') });
   }
 
+  // ---------- Garde du guide (edge/garde.js) ----------
+  async function garderGuide(requete, url, env, ctx) {
+    // Sans secret ni compteur déployés, la garde est absente : tout passe, comme avant.
+    if (!env.TURNSTILE_SECRET || !env.COMPTEUR) return origine(requete, url, env, ctx);
+    const jeton = requete.headers.get(ENTETE_JETON);
+    const humain = await verifierJeton({ jeton, secret: env.TURNSTILE_SECRET, ip: requete.headers.get('cf-connecting-ip'), appeler: externe });
+    if (!humain) {
+      const compteur = env.COMPTEUR.get(env.COMPTEUR.idFromName('guide'));
+      const corps = JSON.stringify({ jour: jourDe(horloge()), max: SANS_JETON_PAR_JOUR });
+      const { autorise } = await compteur
+        .fetch(new Request('https://compteur/', { method: 'POST', body: corps }))
+        .then((r) => r.json())
+        .catch(() => ({ autorise: true })); // compteur indisponible : on laisse passer
+      if (!autorise) return Response.json({ erreur: MESSAGE_ROBOTS }, { status: 429, headers: { ...ENTETES_SECURITE, ...marque(env, 'garde') } });
+    }
+    const relayee = new Request(requete);
+    relayee.headers.delete(ENTETE_JETON);
+    // Dit au navigateur (et au jury) si la question est passée avec un jeton vérifié.
+    return avecEntetes(await origine(relayee, url, env, ctx), { 'X-Nuitlucide-Garde': humain ? 'jeton' : 'sans-jeton' });
+  }
+
   // ---------- Point d'entrée ----------
   async function servir(requete, env, ctx) {
     const url = new URL(requete.url);
@@ -205,7 +234,7 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
       case 'manette-page':
         return manettePage(requete, url, env);
       default:
-        return origine(requete, url, env, ctx);
+        return gardee(requete.method, url) ? garderGuide(requete, url, env, ctx) : origine(requete, url, env, ctx);
     }
   }
   servir.rafraichirSecours = rafraichirSecours;

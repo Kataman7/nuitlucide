@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { createStore } from '../src/data/store.js';
 import { createLogger } from '../src/logs/logger.js';
 
 const make = (opts = {}) => {
   const logger = createLogger();
-  const store = createStore([{ id: 1, titre: 'Vélo', categorie: 'sport', description: 'Un vélo' }]);
-  return { app: createApp({ store, logger, ...opts }), logger, store };
+  return { app: createApp({ logger, ...opts }), logger };
 };
 const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' };
 const BROWSER = { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' };
@@ -19,15 +17,15 @@ describe('curl-moi ça', () => {
     expect(t.status).toBe(200);
     expect(t.headers['content-type']).toMatch(/text\/plain; charset=utf-8/);
     expect(t.headers.vary).toMatch(/Accept/);
-    expect(t.text).toContain('Vélo');
+    expect(t.text).toContain('NUIT LUCIDE');
+    expect(t.text).toContain('Ouvert de 16h39 à 8h01');
+    expect(t.text).toContain('La première image d’un trou noir');
     expect(t.text.split('\n').every((l) => [...l].length <= 80)).toBe(true);
     const h = await request(app).get('/').set(BROWSER);
     expect(h.headers['content-type']).toMatch(/text\/html/);
   });
-  it('fiche détaillée, stats et 404 en texte', async () => {
+  it('stats et 404 en texte', async () => {
     const { app } = make();
-    expect((await request(app).get('/elements/1').set(CURL)).text).toContain('Élément #1');
-    expect((await request(app).get('/elements/1').set(BROWSER)).status).toBe(302);
     expect((await request(app).get('/stats').set(CURL)).text).toContain('AUDIENCE');
     const nf = await request(app).get('/nexistepas').set(CURL);
     expect(nf.status).toBe(404);
@@ -51,8 +49,8 @@ describe('sécurité et adresse canonique', () => {
     const { app } = make();
     const curl = await request(app).get('/').set({ ...CURL, ...HTTP, Host: 'www.nuitlucide.fr' });
     expect(curl.status).toBe(200);
-    expect(curl.text).toContain('Vélo');
-    const envoi = await request(app).post('/api/items').set({ ...HTTP, Host: 'nuitlucide.fr' }).send({ titre: 'Rame', categorie: 'sport' });
+    expect(curl.text).toContain('NUIT LUCIDE');
+    const envoi = await request(app).post('/api/logs/client').set({ ...HTTP, Host: 'nuitlucide.fr' }).send({ message: 'essai' });
     expect(envoi.status).toBe(201);
     const https = await request(app).get('/').set({ ...BROWSER, 'CF-Visitor': '{"scheme":"https"}', Host: 'nuitlucide.fr' });
     expect(https.status).toBe(200);
@@ -62,21 +60,19 @@ describe('sécurité et adresse canonique', () => {
 });
 
 describe('API', () => {
-  it('liste, cherche, consulte, ajoute', async () => {
+  it('ne garde aucune route d’exemple', async () => {
     const { app } = make();
-    expect((await request(app).get('/api/items?q=velo')).body).toHaveLength(1);
-    expect((await request(app).get('/api/items/1')).body.titre).toBe('Vélo');
-    expect((await request(app).get('/api/items/9')).status).toBe(404);
-    expect((await request(app).post('/api/items').send({ titre: 'Tente' })).status).toBe(201);
-    expect((await request(app).post('/api/items').send({})).status).toBe(400);
+    for (const url of ['/api/items', '/api/items/1', '/elements/1', '/api/confiance']) {
+      expect((await request(app).get(url)).status).toBe(404);
+    }
+    expect((await request(app).get('/api/musee')).body.oeuvres.length).toBeGreaterThan(0);
   });
-  it('confiance, partage, stats, santé', async () => {
+  it('partage, stats, santé', async () => {
     const { app } = make();
-    expect((await request(app).get('/api/confiance')).body).toHaveProperty('scoreConfiance');
     expect((await request(app).get('/api/partage?url=https://x.fr')).body.length).toBeGreaterThan(1);
     await request(app).get('/').set(BROWSER);
     expect((await request(app).get('/api/stats')).body.total).toBeGreaterThanOrEqual(1);
-    expect((await request(app).get('/sante')).body.ok).toBe(true);
+    expect((await request(app).get('/sante')).body).toMatchObject({ ok: true, oeuvres: expect.any(Number) });
   });
 });
 
@@ -129,10 +125,9 @@ describe('journal admin', () => {
   });
   it('transforme une exception serveur en code à transmettre', async () => {
     const logger = createLogger();
-    const store = createStore([]);
-    store.search = () => { throw new Error('base indisponible'); };
-    const app = createApp({ store, logger });
-    const r = await request(app).get('/api/items');
+    const assistant = { actif: true, repondre: async () => { throw new Error('base indisponible'); } };
+    const app = createApp({ logger, assistant });
+    const r = await request(app).post('/api/assistant').send({ question: 'Bonsoir' });
     expect(r.status).toBe(500);
     expect(logger.list({ level: 'error' }).some((e) => e.message === 'base indisponible' && e.id === r.body.code)).toBe(true);
   });

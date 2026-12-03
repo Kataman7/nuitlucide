@@ -2,6 +2,7 @@
 // la logique est dans site.js et manette/, testée sans le runtime de Cloudflare.
 import { creerSite } from './site.js';
 
+export { CompteurGuide } from './garde.js';
 export { SalonManette } from './manette/salon.js';
 
 const servir = creerSite();
