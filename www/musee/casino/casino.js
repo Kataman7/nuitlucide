@@ -149,7 +149,7 @@ export function creerModuleCasino({
     function asseoirMachine(i) {
       if (assis) return;
       prendre(assiseMachine(disp.machines[i]), { type: 'machine', i });
-      ui.ouvrir(`Machine à souvenirs n° ${i + 1}`, AIDE.machine);
+      ui.ouvrir(`Machine à souvenirs n° ${i + 1}`, AIDE.machine, seLever);
       machines.asseoir(i);
       machines.eclairer(i, true);
     }
@@ -157,14 +157,14 @@ export function creerModuleCasino({
     function asseoirTable(i) {
       if (assis) return;
       prendre(places[i], { type: 'table', i });
-      ui.ouvrir('Table de blackjack', AIDE.table);
+      ui.ouvrir('Table de blackjack', AIDE.table, seLever);
       table.asseoir(i);
     }
 
     function asseoirPoker() {
       if (assis) return;
       prendre(salle.placesPoker[0], { type: 'poker', i: 0 });
-      ui.ouvrir('Poker des automates', AIDE.poker);
+      ui.ouvrir('Poker des automates', AIDE.poker, seLever);
       poker.asseoir();
     }
 
@@ -215,6 +215,11 @@ export function creerModuleCasino({
     fenetre?.addEventListener('manette', surManette);
     // « Aller voir l'œuvre » : on se lève avant que le moteur n'emmène le visiteur devant elle
     const liberer = () => (ctx.assise?.liberer ?? ctx.assise?.rendre)?.call(ctx.assise);
+    // le bouton « Se lever » : le moteur rend la main (et appelle surQuitter) ; lever() ne joue qu'une fois
+    const seLever = () => {
+      liberer();
+      lever();
+    };
     const surAncre = () => {
       if (assis) liberer();
       lever();

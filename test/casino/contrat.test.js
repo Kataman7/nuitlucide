@@ -141,6 +141,20 @@ describe('le geste qui fait asseoir', () => {
   });
 });
 
+describe('se lever sans clavier', () => {
+  it('le bouton « Se lever » du panneau relève le visiteur', async () => {
+    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx = fauxCtx(THREE, document);
+    const c = await module.monter(ctx);
+    c.asseoirTable(2);
+    ctx.ui.querySelector('.casino-lever').click();
+    expect(c.assis).toBeNull();
+    expect(ctx.assises).toContain('libere');
+    expect(ctx.ui.querySelector('.casino-panneau').hidden).toBe(true);
+    module.demonter();
+  });
+});
+
 describe('les voix par le lecteur', () => {
   it('le lecteur coupé ne joue rien ; couper la voix arrête le lecteur', () => {
     const pause = vi.fn();

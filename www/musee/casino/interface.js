@@ -29,7 +29,12 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
   const tete = el(doc, 'header', 'casino-tete');
   const titre = el(doc, 'h2', 'casino-titre');
   const jetons = el(doc, 'p', 'casino-jetons');
-  tete.append(titre, jetons);
+  // se lever sans clavier (téléphone, tablette) : Échap ou B font la même chose
+  const lever = el(doc, 'button', 'bouton-second casino-lever', 'Se lever');
+  lever.type = 'button';
+  let surLever = () => {};
+  lever.addEventListener('click', () => surLever());
+  tete.append(titre, jetons, lever);
   const message = el(doc, 'p', 'casino-message');
   message.setAttribute('role', 'status');
   const resultat = el(doc, 'div', 'casino-resultat');
@@ -58,7 +63,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
 
   return {
     racine,
-    ouvrir(nom, ligneAide) {
+    ouvrir(nom, ligneAide, quandLever = () => {}) {
+      surLever = quandLever;
       titre.textContent = nom;
       aide.textContent = ligneAide;
       racine.hidden = false;
