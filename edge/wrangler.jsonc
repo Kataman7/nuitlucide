@@ -1,5 +1,7 @@
 // Worker du site nuitlucide.fr : fichiers statiques à l'edge, relais de la manette
 // en Durable Object, le reste au serveur d'origine. Mise en ligne : bash edge/deployer.sh
+// Secret à poser une fois par Worker (jamais dans ce fichier) : TURNSTILE_SECRET, la clé
+// secrète du widget Turnstile du guide. Sans lui, la garde du guide est simplement absente.
 {
   "name": "nuitlucide",
   "main": "worker.js",
@@ -16,8 +18,16 @@
   },
   "routes": [{ "pattern": "nuitlucide.fr/*", "zone_id": "6bec1d2b656ff54fd10ee9946f19f5b8" }],
   "vars": { "ORIGINE": "https://nuitlucide.fr", "MANETTE": "edge" },
-  "durable_objects": { "bindings": [{ "name": "SALONS", "class_name": "SalonManette" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SalonManette"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "SALONS", "class_name": "SalonManette" },
+      { "name": "COMPTEUR", "class_name": "CompteurGuide" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SalonManette"] },
+    { "tag": "v2", "new_sqlite_classes": ["CompteurGuide"] }
+  ],
   // Copies durables des lectures publiques (secours si l'origine tombe), recopiées toutes les 15 min.
   "kv_namespaces": [{ "binding": "SECOURS", "id": "4e889b1cfee345b9836c88ca51e03b5c" }],
   "triggers": { "crons": ["*/15 * * * *"] },
@@ -29,7 +39,12 @@
       "name": "nuitlucide-preprod",
       "routes": [{ "pattern": "edge.nuitlucide.fr/*", "zone_id": "6bec1d2b656ff54fd10ee9946f19f5b8" }],
       "vars": { "ORIGINE": "https://nuitlucide.fr", "MANETTE": "edge" },
-      "durable_objects": { "bindings": [{ "name": "SALONS", "class_name": "SalonManette" }] },
+      "durable_objects": {
+        "bindings": [
+          { "name": "SALONS", "class_name": "SalonManette" },
+          { "name": "COMPTEUR", "class_name": "CompteurGuide" }
+        ]
+      },
       "kv_namespaces": [{ "binding": "SECOURS", "id": "4e889b1cfee345b9836c88ca51e03b5c" }],
       "triggers": { "crons": [] }
     }
