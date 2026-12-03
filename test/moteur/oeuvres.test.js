@@ -38,6 +38,16 @@ describe('les œuvres exposées et leur cartel', () => {
     expect(el.classList.contains('cartel-futur')).toBe(true);
   });
 
+  it('l’événement de réveil remonte jusqu’à window, où la visite et la machine l’écoutent', () => {
+    const recu = vi.fn();
+    window.addEventListener('souvenir-reveille', recu);
+    const detail = emettreReveil(document, trouNoir, 2);
+    window.removeEventListener('souvenir-reveille', recu);
+    expect(recu).toHaveBeenCalledTimes(1);
+    expect(recu.mock.calls[0][0].bubbles).toBe(true);
+    expect(detail.id).toBe('trou-noir-2019');
+  });
+
   it('le visuel d’une œuvre est chargé en texture et posé dans son cadre', () => {
     const texture = new THREE.Texture();
     const charger = vi.fn(() => texture);

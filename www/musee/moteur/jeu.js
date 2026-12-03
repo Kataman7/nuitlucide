@@ -41,16 +41,16 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
   const parId = new Map(monde.oeuvres.map((o) => [o.oeuvre.id, o.oeuvre]));
   const reveil = creerReveil({
     surReveil: (id) => {
-      emettreReveil(fenetre, parId.get(id), reveil.trouvees);
+      emettreReveil(doc, parId.get(id), reveil.trouvees);
       signalerReveil(id, fenetre.fetch?.bind(fenetre));
       if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
   });
   const cartel = doc.querySelector('#cartel');
-  if (cartel) monterCartel(cartel, { cible: fenetre });
+  if (cartel) monterCartel(cartel, { cible: doc });
   const nombre = doc.querySelector('#compteur-nombre');
   const libelle = doc.querySelector('#compteur');
-  if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: fenetre });
+  if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: doc });
 
   // ---- contrôles
   const action = (a) => {
