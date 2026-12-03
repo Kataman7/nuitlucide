@@ -117,6 +117,8 @@ describe('le plan du musée', () => {
     expect(p.z).toBeCloseTo(0, 12);
     expect(p.yaw).toBeCloseTo(Math.PI / 2, 12);
     expect(devant({ x: 1, z: 1, orientation: 0 }, 3)).toMatchObject({ x: 1, z: 4 });
+    // une œuvre du hall n'a pas d'orientation : jamais de NaN, on la regarde depuis +z
+    expect(devant({ x: 0, z: 2.2 })).toEqual({ x: 0, z: 4.6, yaw: 0, pitch: -0.12 });
   });
 
   it('cache vingt lucioles, une par édition, et suit les places imposées', () => {

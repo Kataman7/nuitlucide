@@ -1,26 +1,37 @@
-// Les vraies collections : chaque suggestion du guide doit trouver de quoi répondre.
+// Les vraies collections : chaque suggestion du guide doit trouver de quoi répondre, quelles que
+// soient les œuvres rangées dans src/data/.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chargerMusee } from '../../src/mcp/musee.js';
 import { SUGGESTIONS } from '../../www/assistant.js';
 import { appMcp, outil } from './outils.js';
 
-describe('le guide devant les vraies collections', () => {
-  const app = () => appMcp({ musee: chargerMusee() }).app;
+const collections = chargerMusee();
+const fiches = JSON.parse(readFileSync(new URL('../../src/data/oeuvres.json', import.meta.url), 'utf8'));
+const salleCitee = (question) => collections.salles.find((s) => question.includes(s.nom));
 
-  it('a de quoi répondre aux quatre suggestions', async () => {
-    expect(SUGGESTIONS).toHaveLength(4);
-    const a = app();
-    const espace = await outil(a, 'decrire_salle', { salle: 'Espace' });
-    expect(espace.donnees.oeuvres.length).toBeGreaterThan(0);
-    const trou = await outil(a, 'chercher_oeuvre', { texte: 'trou noir' });
-    const cartel = await outil(a, 'raconter_oeuvre', { id: trou.donnees.oeuvres[0].id });
-    expect(cartel.donnees.source).toMatch(/^https:/);
-    expect(cartel.donnees.sourceNom).toBeTruthy();
-    expect(cartel.donnees.inventaire).toMatch(/^NL-/);
-    expect((await outil(a, 'lancer_visite', { theme: 'entraide' })).donnees.horsTheme).toBe(false);
-    // La quatrième nomme sa salle : il doit y avoir un souvenir du futur à y réveiller.
-    expect(SUGGESTIONS[3]).toContain('Espace');
-    expect((await outil(a, 'chercher_oeuvre', { salle: 'Espace', epoque: 'futur' })).donnees.total).toBeGreaterThan(0);
+describe('le guide devant les vraies collections', () => {
+  const app = () => appMcp({ musee: collections }).app;
+
+  it.each([SUGGESTIONS[0], SUGGESTIONS[1], SUGGESTIONS[3]])('trouve la salle nommée et ses œuvres : %s', async (question) => {
+    const r = await outil(app(), 'decrire_salle', { salle: salleCitee(question)?.id });
+    expect(r.donnees.oeuvres.length).toBeGreaterThan(0);
+  });
+
+  it('a une source à citer dans la salle de la deuxième suggestion', () => {
+    const salle = salleCitee(SUGGESTIONS[1]).id;
+    const accrochees = fiches.filter((o) => o.salle === salle);
+    // La source est celle de l’œuvre, ou celle de la réussite réelle dont le souvenir est né.
+    const sources = accrochees.map((o) => o.racine ?? o).filter((x) => x.source);
+    expect(sources.length).toBeGreaterThan(0);
+    expect(sources[0].source).toMatch(/^https:/);
+    expect(sources[0].sourceNom).toBeTruthy();
+    expect(accrochees.every((o) => /^NL-/.test(o.inventaire))).toBe(true);
+  });
+
+  it('compose la visite de la troisième suggestion sur son thème', async () => {
+    expect(SUGGESTIONS[2]).toContain('entraide');
+    expect((await outil(app(), 'lancer_visite', { theme: 'entraide' })).donnees.horsTheme).toBe(false);
   });
 
   it('envoie vers la page du labo depuis sa salle', async () => {

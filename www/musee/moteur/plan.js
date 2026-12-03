@@ -186,7 +186,9 @@ export function placerOeuvres(s, oeuvres, disposition = null) {
 
 // devant une œuvre : à bonne distance, le regard tourné vers elle
 export function devant(place, recul = 2.4) {
-  return { x: place.x + Math.sin(place.orientation) * recul, z: place.z + Math.cos(place.orientation) * recul, yaw: place.orientation, pitch: -0.12 };
+  // une œuvre sans orientation (celles du hall) regarde +z
+  const o = Number.isFinite(place.orientation) ? place.orientation : 0;
+  return { x: place.x + Math.sin(o) * recul, z: place.z + Math.cos(o) * recul, yaw: o, pitch: -0.12 };
 }
 
 // 20 lucioles, une par édition : deux par salle dans les coins sombres, le reste dans la galerie
