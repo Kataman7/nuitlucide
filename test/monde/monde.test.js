@@ -201,7 +201,7 @@ describe('creerModuleMonde', () => {
     expect(st.hidden).toBe(true);
     // banc de la galerie : une autre série de phrases
     ctx.interactions.liste.get('monde:banc:galerie-1').action();
-    expect(st.textContent).toContain('Les étoiles bougent');
+    expect(st.textContent).toContain('Elles bougent');
     m.demonter();
   });
 
