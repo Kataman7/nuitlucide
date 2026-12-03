@@ -73,8 +73,8 @@ export function questionGuide(oeuvre, reveillees = []) {
   const demande = deja
     ? `J'ai déjà réveillé ${deja}. En deux ou trois phrases : pourquoi ce souvenir compte, quel lien avec ce que j’ai déjà vu, et quelle œuvre du musée aller voir ensuite ?`
     : 'C’est mon premier tirage. En deux ou trois phrases : pourquoi ce souvenir compte, et quelle œuvre du musée aller voir ensuite ?';
-  const q = `Machine à souvenirs : je viens de tirer « ${oeuvre.titre} » (${oeuvre.annee}, rareté ${oeuvre.rarete}). ${demande} `
-    + 'Sans adresse web : la source est déjà sur l’œuvre.';
+  const q = `Machine à souvenirs : je viens de tirer « ${oeuvre.titre} » (${oeuvre.annee}). ${demande} `
+    + 'Sans adresse web : la source est déjà sur l’œuvre. Ne parle pas de sa rareté : la machine l’affiche déjà.';
   return q.slice(0, 500);
 }
 
