@@ -2,6 +2,7 @@
 //   uTorche     : position (xyz) et cosinus du bord du cône (w)
 //   uTorcheDir  : direction (xyz) et cosinus du cœur du cône (w)
 //   uTorcheLum  : couleur × force (rgb) et portée en mètres (w)
+//   uAutres, uAutresDir, uAutresN : les lampes des autres visiteurs (multijoueur, 4 au plus, rien quand il n'y en a pas)
 // Dans chaque matière (onBeforeCompile) : la tache de la lampe par pixel, et hors du faisceau « l'oubli » :
 // désaturation, voile bleuté, grain, et une texture lue à un niveau de mip plus élevé (le flou ne coûte rien).
 // Une œuvre réveillée (uEveil = 1) garde sa couleur même dans le noir.
@@ -10,6 +11,7 @@ import * as THREE from 'three';
 export const CONE_EXT = THREE.MathUtils.degToRad(19);
 export const CONE_INT = THREE.MathUtils.degToRad(9);
 export const PORTEE = 11;
+export const AUTRES_MAX = 4;
 
 // valeurs de la direction artistique : lampe #FFD49A, lune #8DA2C8 très faible, voile #121826
 export function creerTorche({ couleur = 0xffd49a, force = 4, ambiance = 0x8da2c8, lune = 0.17, voile = 0x121826 } = {}) {
@@ -22,6 +24,12 @@ export function creerTorche({ couleur = 0xffd49a, force = 4, ambiance = 0x8da2c8
     uLune: { value: new THREE.Vector4(0, 0.5, 4, 5.5) },
     uVoile: { value: new THREE.Color(voile) },
     uTemps: { value: 0 },
+    // lampes des autres : position (xyz) et force (w) ; direction (xyz)
+    uAutres: { value: Array.from({ length: AUTRES_MAX }, () => new THREE.Vector4()) },
+    uAutresDir: { value: Array.from({ length: AUTRES_MAX }, () => new THREE.Vector4(0, 0, -1, 0)) },
+    uAutresN: { value: 0 },
+    // leur couleur ne dépend pas de ma lampe (éteinte, je vois encore la leur)
+    uAutresLum: { value: new THREE.Color(couleur).multiplyScalar(force) },
   };
   const teinte = new THREE.Color(couleur);
   const st = { force, allumee: true, niveau: 1, facteur: 1 };
@@ -62,6 +70,22 @@ export function creerTorche({ couleur = 0xffd49a, force = 4, ambiance = 0x8da2c8
       uniforms.uTorche.value.set(pos.x, pos.y, pos.z, Math.cos(CONE_EXT));
       uniforms.uTorcheDir.value.set(dir.x, dir.y, dir.z, Math.cos(CONE_INT));
       majLum();
+    },
+    // les lampes des autres visiteurs : au plus AUTRES_MAX { x, y, z, dx, dy, dz, force }, les plus proches d'abord
+    autres: {
+      definir(liste = []) {
+        const n = Math.min(AUTRES_MAX, Array.isArray(liste) ? liste.length : 0);
+        for (let i = 0; i < n; i++) {
+          const t = liste[i];
+          uniforms.uAutres.value[i].set(t.x, t.y, t.z, Number.isFinite(t.force) ? t.force : 1);
+          uniforms.uAutresDir.value[i].set(t.dx, t.dy, t.dz, 0);
+        }
+        uniforms.uAutresN.value = n;
+        return n;
+      },
+      get nombre() {
+        return uniforms.uAutresN.value;
+      },
     },
     // part de la lampe reçue par une sphère (centre, rayon) : 0 hors du cône ou trop loin, 1 au cœur
     eclairage(centre, rayon = 0.4) {
@@ -127,6 +151,10 @@ uniform float uTemps;
 uniform float uEveil;
 uniform float uFlou;
 uniform vec2 uBrillance;
+uniform vec4 uAutres[ ${AUTRES_MAX} ];
+uniform vec4 uAutresDir[ ${AUTRES_MAX} ];
+uniform int uAutresN;
+uniform vec3 uAutresLum;
 varying vec3 vPosM;
 varying vec3 vNorM;
 float hashT( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
@@ -145,7 +173,16 @@ float coneT = smoothstep( uTorche.w, uTorcheDir.w, dot( -lLampe, uTorcheDir.xyz 
 float pT = uTorcheLum.w;
 float attT = 1.0 / ( 1.0 + 9.0 * dLampe * dLampe / ( pT * pT ) );
 float tacheT = coneT * attT;
-float reveleT = clamp( max( tacheT * 2.6, uEveil ), 0.0, 1.0 );
+// les lampes des autres visiteurs : même cône, même portée (aucune boucle quand on est seul)
+float tacheA = 0.0;
+for ( int i = 0; i < ${AUTRES_MAX}; i++ ) {
+  if ( i >= uAutresN ) break;
+  vec3 vA = uAutres[ i ].xyz - vPosM;
+  float dA = length( vA );
+  float cA = smoothstep( uTorche.w, uTorcheDir.w, dot( -vA / max( dA, 1e-4 ), uAutresDir[ i ].xyz ) );
+  tacheA += cA * uAutres[ i ].w / ( 1.0 + 9.0 * dA * dA / ( pT * pT ) );
+}
+float reveleT = clamp( max( ( tacheT + tacheA ) * 2.6, uEveil ), 0.0, 1.0 );
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D( map, vMapUv, uFlou * ( 1.0 - reveleT ) );
   diffuseColor *= sampledDiffuseColor;
@@ -167,6 +204,7 @@ const OUBLI_FRAG = /* glsl */ `
   outgoingLight += diffuseColor.rgb * uAmbiance * luneT * ( 0.72 + 0.28 * nT.y );
 #endif
   outgoingLight += diffuseColor.rgb * uTorcheLum.rgb * tacheT * ndlT;
+  outgoingLight += diffuseColor.rgb * uAutresLum * tacheA * 0.7;
   // reflet de la lampe (Blinn-Phong) : sol poli, laiton, vernis des toiles
   vec3 hT = normalize( lLampe + normalize( cameraPosition - vPosM ) );
   outgoingLight += uTorcheLum.rgb * tacheT * pow( max( dot( nT, hT ), 0.0 ), uBrillance.x ) * uBrillance.y;

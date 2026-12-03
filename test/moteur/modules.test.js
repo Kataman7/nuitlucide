@@ -153,6 +153,9 @@ describe('le gestionnaire de modules', () => {
     expect(ctx.creerCanvas(4, 2)).toBeNull();
     expect(ctx.envoyer(new THREE.Texture())).toBeUndefined();
     await expect(ctx.compiler(new THREE.Object3D())).resolves.toBeUndefined();
+    expect(ctx.oeuvres()).toEqual([]);
+    expect(ctx.reveiller('x')).toBe(false);
+    expect(ctx.torchesAutres.definir([{}])).toBe(0);
     expect(ctx.joueur.cap).toBe(0);
     expect(ctx.joueur.regard).toBe(0);
     modules.maj(0.016, new Set(['hall', 'baie']));

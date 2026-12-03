@@ -186,11 +186,15 @@ export function lancerJeu({
     signalerMouvement: () => moteur.signalerMouvement?.(),
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
+    oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
+    reveiller: (id) => reveil.maj(id, 1, 1),
     surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
   });
   if (params.get('modules') !== '0') {
     modules.brancher({ nom: 'monde', zones: ['hall', 'galerie', 'baie'], charger: () => importerModule('/musee/monde/monde.js') });
     modules.brancher({ nom: 'casino', zones: ['casino'], charger: () => importerModule('/musee/casino/casino.js') });
+    // le musée partagé (?multi=1, ou ?multi=12 pour 11 visiteurs simulés) : monté dès que le musée est jouable
+    if (params.get('multi')) modules.brancher({ nom: 'multi', charger: () => importerModule('/musee/multi/module.js') });
   }
   // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
   fenetre.addEventListener('keydown', (e) => {

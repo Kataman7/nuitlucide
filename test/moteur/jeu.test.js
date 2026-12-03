@@ -496,6 +496,21 @@ describe('lancerJeu : modules', () => {
     expect(jeu.modules.assise.assis).toBe(true);
   });
 
+  it('?multi=1 charge le module multijoueur, qui voit les œuvres, réveille et éclaire avec les autres lampes', async () => {
+    let ctxMulti = null;
+    const importerModule = vi.fn(async (url) => (url.includes('multi') ? { default: { nom: 'multi', monter: (c) => (ctxMulti = c) } } : { default: null }));
+    const { jeu, images } = lancer({ importerModule, params: 'multi=1' });
+    images(6);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(importerModule).toHaveBeenCalledWith('/musee/multi/module.js');
+    expect(ctxMulti.oeuvres().length).toBe(jeu.monde.oeuvres.length);
+    const id = jeu.monde.oeuvres[0].oeuvre.id;
+    expect(ctxMulti.reveiller(id)).toBeDefined();
+    expect(ctxMulti.torchesAutres.definir([{ x: 0, y: 1.4, z: 0, dx: 0, dy: 0, dz: -1 }])).toBe(1);
+    expect(jeu.torche.uniforms.uAutresN.value).toBe(1);
+  });
+
   it('?modules=0 ne branche aucun module, et un module absent est écarté sans bruit', async () => {
     const importerModule = vi.fn(async () => ({ default: null }));
     const sans = lancer({ importerModule, params: 'modules=0' });
