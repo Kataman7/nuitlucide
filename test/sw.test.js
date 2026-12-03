@@ -56,7 +56,7 @@ describe('service worker', () => {
 
   it('ignore les requêtes non GET et celles des autres sites', async () => {
     const { handlers } = await chargerSw();
-    const post = evenement(requete('/api/items', 'POST'));
+    const post = evenement(requete('/api/musee', 'POST'));
     handlers.fetch(post);
     const ailleurs = evenement(requete('/x.js', 'GET', 'https://cdn.exemple'));
     handlers.fetch(ailleurs);
@@ -68,7 +68,7 @@ describe('service worker', () => {
     const { handlers, fetchMock, cache } = await chargerSw();
     const res = { clone: () => 'copie' };
     fetchMock.mockResolvedValue(res);
-    const e = evenement(requete('/api/items'));
+    const e = evenement(requete('/api/musee'));
     handlers.fetch(e);
     await expect(e.reponse).resolves.toBe(res);
     await Promise.resolve();
@@ -78,7 +78,7 @@ describe('service worker', () => {
   it('API : cache en secours si le réseau tombe', async () => {
     const { handlers, fetchMock } = await chargerSw({ enCache: 'version-enregistree' });
     fetchMock.mockRejectedValue(new Error('hors ligne'));
-    const e = evenement(requete('/api/items'));
+    const e = evenement(requete('/api/musee'));
     handlers.fetch(e);
     await expect(e.reponse).resolves.toBe('version-enregistree');
   });

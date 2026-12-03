@@ -3,7 +3,6 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { chargerMusee } from '../../src/data/musee.js';
-import { createStore } from '../../src/data/store.js';
 import { createLogger } from '../../src/logs/logger.js';
 import { renderCredits } from '../../src/musee/credits.js';
 
@@ -26,7 +25,7 @@ describe('crédits', () => {
   });
 
   it('sont servis sur /credits', async () => {
-    const app = createApp({ store: createStore([]), logger: createLogger() });
+    const app = createApp({ logger: createLogger() });
     const res = await request(app).get('/credits');
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-cache');

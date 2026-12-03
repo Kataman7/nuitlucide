@@ -4,7 +4,6 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createApp } from '../src/app.js';
-import { createStore } from '../src/data/store.js';
 import {
   codeValide,
   creerManette,
@@ -88,7 +87,7 @@ describe('règles de la manette', () => {
 });
 
 describe('routes HTTP de la manette', () => {
-  const app = createApp({ store: createStore([]), publicUrl: 'https://site.fr' });
+  const app = createApp({ publicUrl: 'https://site.fr' });
 
   it('sert le QR d’un code valide, refuse les autres', async () => {
     const ok = await request(app).get('/manette/qr.svg?code=ab2c');

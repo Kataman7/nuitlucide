@@ -1,5 +1,0 @@
-[
-  { "id": 1, "titre": "Exemple A", "categorie": "demo", "description": "Donnée factice : à remplacer par les données du sujet national.", "valeur": 12 },
-  { "id": 2, "titre": "Exemple B", "categorie": "demo", "description": "Deuxième entrée de démonstration.", "valeur": 7 },
-  { "id": 3, "titre": "Exemple C", "categorie": "autre", "description": "Troisième entrée de démonstration.", "valeur": 3 }
-]

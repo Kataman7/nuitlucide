@@ -1,11 +1,7 @@
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { createApp } from './app.js';
 import { creerManette } from './manette/manette.js';
-import { loadStore } from './data/store.js';
 import { createLogger } from './logs/logger.js';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Démarre le serveur. Exporté pour être testé : SonarCloud compte ce fichier
@@ -20,8 +16,7 @@ export function start({
   quitter = (code) => process.exit(code),
 } = {}) {
   const logger = createLogger({ file: logFile });
-  const store = loadStore(path.join(here, 'data', 'items.json'));
-  const app = createApp({ store, logger });
+  const app = createApp({ logger });
 
   if (handleProcessErrors) {
     process.on('unhandledRejection', (r) => logger.error('process', String(r?.message ?? r), { stack: String(r?.stack ?? '') }));

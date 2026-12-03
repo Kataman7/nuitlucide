@@ -2,7 +2,6 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { createStore } from '../src/data/store.js';
 import { createLogger } from '../src/logs/logger.js';
 import { BETA_MCP, creerAssistant, creerQuotas, MODELE, reveilDemande, SYSTEME, versEtapes, versMessages } from '../src/mcp/assistant.js';
 import { SUGGESTIONS } from '../www/assistant.js';
@@ -162,17 +161,16 @@ describe('le guide devant une injection de consignes', () => {
 });
 
 describe('route /api/assistant', () => {
-  const store = createStore([]);
 
   it('répond 503 sans clé, et le dit sur GET', async () => {
-    const app = createApp({ store, assistant: creerAssistant({ cle: undefined, urlMcp: 'u' }) });
+    const app = createApp({ assistant: creerAssistant({ cle: undefined, urlMcp: 'u' }) });
     expect((await request(app).get('/api/assistant')).body).toEqual({ actif: false, modele: MODELE });
     expect((await request(app).post('/api/assistant').send({ question: 'Q' })).status).toBe(503);
   });
 
   it('transmet la question, l’historique et l’adresse du visiteur vue par Cloudflare', async () => {
     const repondre = vi.fn(async () => ({ statut: 200, reponse: 'R', etapes: [] }));
-    const app = createApp({ store, assistant: { actif: true, repondre } });
+    const app = createApp({ assistant: { actif: true, repondre } });
     const r = await request(app).post('/api/assistant').set('CF-Connecting-IP', '203.0.113.7').send({ question: 'Q', historique: [{ role: 'user', texte: 'a' }] });
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ reponse: 'R', etapes: [] });
@@ -182,7 +180,7 @@ describe('route /api/assistant', () => {
   });
 
   it('crée l’assistant par défaut avec l’adresse MCP du site', async () => {
-    const app = createApp({ store, publicUrl: 'https://site.fr/' });
+    const app = createApp({ publicUrl: 'https://site.fr/' });
     expect((await request(app).get('/api/assistant')).body.actif).toBe(Boolean(process.env.ANTHROPIC_API_KEY));
   });
 });

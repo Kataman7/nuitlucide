@@ -3,13 +3,12 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { chargerMusee, lireEditions } from '../../src/data/musee.js';
-import { createStore } from '../../src/data/store.js';
 import { createLogger } from '../../src/logs/logger.js';
 import { dateCartel, dateLongue, esc, renderEdition, renderOeuvre, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
 
 const musee = chargerMusee();
 const editions = lireEditions();
-const app = createApp({ store: createStore([]), logger: createLogger() });
+const app = createApp({ logger: createLogger() });
 
 describe('rendu de la visite', () => {
   it('échappe le HTML et soigne la typographie française', () => {

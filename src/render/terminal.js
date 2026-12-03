@@ -19,13 +19,17 @@ export function padEnd(str, width) {
   return s + ' '.repeat(Math.max(0, width - displayWidth(s)));
 }
 
+// En français, « : ; ! ? » restent avec le mot qui précède, et les guillemets avec leur contenu.
+const LIEN = /\s+(?=[:;!?»](?:\s|$))|(?<=«)\s+/g;
+const COLLE = '\u0001';
+
 /** Coupe un texte en lignes de `width` colonnes maximum, sans couper les mots. */
 export function wrap(text, width = WIDTH) {
   const out = [];
   for (const para of String(text ?? '').split('\n')) {
     let line = '';
-    for (const word of para.split(/\s+/).filter(Boolean)) {
-      let w = word;
+    for (const word of para.replace(LIEN, COLLE).split(/\s+/).filter(Boolean)) {
+      let w = word.replaceAll(COLLE, ' ');
       while (displayWidth(w) > width) {
         if (line) { out.push(line); line = ''; }
         out.push(w.slice(0, width));
