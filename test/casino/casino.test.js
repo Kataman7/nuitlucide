@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { AIDE, creerModuleCasino, NOM } from '../../www/musee/casino/casino.js';
+import { AIDE, creerModuleCasino, NOM, orientation } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
@@ -194,6 +194,24 @@ describe('la table de blackjack', () => {
 });
 
 describe('petites règles de la table et de l’interface', () => {
+  it('cap et inclinaison du regard, comme le moteur (cap 0 vers −z)', () => {
+    const o = orientation({ x: 0, y: 1.5, z: 1 }, { x: 0, y: 1, z: 0 });
+    expect(o.yaw).toBeCloseTo(0);
+    expect(o.pitch).toBeLessThan(0);
+    expect(orientation({ x: 0, z: 0 }, { x: 1, z: 0 }).yaw).toBeCloseTo(-Math.PI / 2);
+    expect(orientation({ x: 0, z: 0 }, { x: 0, z: 1 }, { cx: 0, cz: 0, angle: Math.PI / 2 }).yaw).toBeCloseTo(-Math.PI / 2);
+  });
+  it('un moteur qui rend un id (ou rien) : le casino retire ses invitations par retirer(id), et se lève par rendre()', async () => {
+    const retires = [];
+    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx = { ...fauxCtx(THREE, document), interactions: { ajouter: () => undefined, retirer: (id) => retires.push(id) }, assise: { prendre() {}, rendre() { retires.push('rendu'); } } };
+    const c = await module.monter(ctx);
+    c.asseoirMachine(0);
+    module.demonter();
+    expect(retires).toHaveLength(9);
+    expect(retires).toContain('casino-machine-1');
+    expect(retires).toContain('rendu');
+  });
   it('miser prend tout ou rien, avec ou sans miser() dans la caisse', () => {
     const c = caisseMemoire(3);
     expect(miserDans(c, 5)).toBe(false);

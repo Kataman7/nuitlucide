@@ -28,6 +28,16 @@ export const AIDE = {
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
 const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
 
+// Cap et inclinaison du regard (convention du moteur : cap 0 = vers −z), d'un point vers un autre,
+// les deux dans le repère de la salle.
+export function orientation(de, vers, repere = REPERE_DEFAUT) {
+  const a = versMonde(de, repere);
+  const b = versMonde(vers, repere);
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2((vers.y ?? 0) - (de.y ?? 0), Math.hypot(dx, dz)) };
+}
+
 const demanderGuideDefaut = (question) =>
   fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json() : { oeuvres: [], salles: [] }));
@@ -97,7 +107,8 @@ export function creerModuleCasino({
       assis = quoi;
       ctx.assise?.prendre({
         position: monde(pose.yeux),
-        regard: monde(pose.regard),
+        // le point regardé, et le même regard en cap et inclinaison (deux formes possibles du contrat)
+        regard: { ...monde(pose.regard), ...orientation(pose.yeux, pose.regard, repere) },
         surQuitter: lever,
         surAction: agir,
       });
@@ -148,8 +159,9 @@ export function creerModuleCasino({
     };
     fenetre?.addEventListener('keydown', surTouche);
     // « Aller voir l'œuvre » : on se lève avant que le moteur n'emmène le visiteur devant elle
+    const liberer = () => (ctx.assise?.liberer ?? ctx.assise?.rendre)?.call(ctx.assise);
     const surAncre = () => {
-      if (assis) ctx.assise?.liberer?.();
+      if (assis) liberer();
       lever();
     };
     fenetre?.addEventListener('hashchange', surAncre);
@@ -159,7 +171,7 @@ export function creerModuleCasino({
     const ajouter = (o) => {
       const r = ctx.interactions?.ajouter(o);
       if (typeof r === 'function') retraits.push(r);
-      else if (r !== undefined) retraits.push(() => ctx.interactions?.retirer?.(r));
+      else retraits.push(() => ctx.interactions?.retirer?.(r ?? o.id));
     };
     disp.machines.forEach((mc, i) => {
       salle.eclairer(i, ECLAT.repos);
@@ -202,7 +214,7 @@ export function creerModuleCasino({
         fenetre?.removeEventListener('hashchange', surAncre);
         quitterCaisse?.();
         for (const r of retraits) r();
-        if (assis) ctx.assise?.liberer?.();
+        if (assis) liberer();
         voix.taire();
         ctx.scene.remove(groupe);
         salle.jeter();
