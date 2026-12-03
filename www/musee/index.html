@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nuit Lucide · le musée qui se réveille</title>
+  <meta name="description" content="Un musée 3D dans le noir : ta lampe réveille les réussites de l'Humanité, de 2006 à 2046.">
+  <meta name="theme-color" content="#070a14">
+  <link rel="stylesheet" href="./moteur/musee.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+</head>
+<body>
+  <main id="accueil" class="accueil">
+    <p class="surtitre">Nuit Lucide</p>
+    <h1>Le musée qui se réveille</h1>
+    <p class="chapo">La nuit, les souvenirs du futur dorment dans le noir. Ta lampe les réveille.</p>
+    <button id="entrer" class="entrer" type="button">Entrer dans le musée</button>
+    <p class="touches pc">Souris pour regarder · ZQSD, WASD ou flèches pour marcher · F pour la lampe</p>
+    <p class="touches mobile">Pouce gauche pour marcher · glisse à droite pour regarder</p>
+    <p id="message" class="message" role="status"></p>
+    <a class="lien" href="/visite">Visite sans 3D</a>
+  </main>
+
+  <canvas id="scene" aria-label="Le musée en 3D, à visiter avec la lampe"></canvas>
+  <div id="voile" class="voile" aria-hidden="true"></div>
+
+  <div class="hud">
+    <p id="compteur" class="compteur" aria-live="polite"></p>
+    <div class="viseur" aria-hidden="true"></div>
+    <p id="aide" class="aide">Clique pour regarder autour de toi · Échap pour sortir</p>
+    <aside id="cartel" class="cartel" aria-live="polite">
+      <p class="cartel-annee" data-cartel="annee"></p>
+      <h2 class="cartel-titre" data-cartel="titre"></h2>
+      <p class="cartel-resume" data-cartel="resume"></p>
+    </aside>
+    <div id="joystick" class="joystick" aria-hidden="true"><span></span></div>
+    <button id="gyro" class="gyro" type="button" aria-pressed="false" hidden>Incliner pour regarder</button>
+  </div>
+
+  <script type="module" src="./moteur/entree.js"></script>
+</body>
+</html>

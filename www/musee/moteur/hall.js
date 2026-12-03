@@ -1,0 +1,496 @@
+// Le hall de l'oubli et la salle de l'Espace : plan, matières, socles et œuvres de démonstration.
+// Aucune lumière three : tout est éclairé par la lampe (torche.js), une ambiance bleutée faible et des émissifs.
+import * as THREE from 'three';
+import { boiteCentree, boiteDuMur } from './collisions.js';
+import { hachage, installerTorche } from './torche.js';
+
+export const PLAN = {
+  epaisseur: 0.3,
+  salles: [
+    { id: 'hall', nom: "Hall de l'oubli", x0: -7, x1: 7, z0: -9, z1: 9, hauteur: 6.5, mur: 0x6b2f2c, sol: 0x8a8276 },
+    { id: 'espace', nom: 'Espace', x0: -6, x1: 6, z0: -23, z1: -9, hauteur: 5, mur: 0x1f2c52, sol: 0x5d6270 },
+  ],
+  murs: [
+    { salle: 'hall', x0: -7, z0: 9, x1: 7, z1: 9 },
+    { salle: 'hall', x0: -7, z0: -9, x1: -7, z1: 9 },
+    { salle: 'hall', x0: 7, z0: -9, x1: 7, z1: 9 },
+    { salle: 'hall', x0: -7, z0: -9, x1: -1.6, z1: -9 },
+    { salle: 'hall', x0: 1.6, z0: -9, x1: 7, z1: -9 },
+    { salle: 'espace', x0: -6, z0: -23, x1: -6, z1: -9 },
+    { salle: 'espace', x0: 6, z0: -23, x1: 6, z1: -9 },
+    { salle: 'espace', x0: -6, z0: -23, x1: 6, z1: -23 },
+  ],
+  porte: { x: 0, z: -9, largeur: 3.2, hauteur: 3.6 },
+  depart: { x: 0, z: 7.2, yaw: 0 },
+};
+
+// œuvres de démonstration, en attendant src/data/oeuvres.json
+export const OEUVRES = [
+  {
+    id: 'ocean-2038',
+    salle: 'hall',
+    type: 'futur',
+    annee: 2038,
+    titre: 'La grande clarté des océans',
+    resume: 'Souvenir du futur : en 2038, des bénévoles et de petits robots ont rendu aux océans leur transparence.',
+    forme: 'cristal',
+    couleur: 0x4fd6e6,
+    x: 0,
+    z: 2.2,
+  },
+  {
+    id: 'arn',
+    salle: 'hall',
+    type: 'reelle',
+    annee: 2020,
+    titre: 'Les vaccins à ARN messager',
+    resume: 'Fin 2020, une molécule messagère apprend à nos cellules à se défendre : les premiers vaccins à ARN sont autorisés.',
+    forme: 'helice',
+    couleur: 0xc77ddc,
+    x: -3.4,
+    z: -3,
+  },
+  {
+    id: 'solaire',
+    salle: 'hall',
+    type: 'reelle',
+    annee: 2020,
+    titre: "Le soleil à portée de tous",
+    resume: "Entre 2010 et 2020, le prix de l'électricité solaire a baissé de plus de 80 %.",
+    forme: 'soleil',
+    couleur: 0xf2b84b,
+    x: 3.4,
+    z: -3,
+  },
+  {
+    id: 'trou-noir',
+    salle: 'espace',
+    type: 'reelle',
+    annee: 2019,
+    titre: "La première image d'un trou noir",
+    resume: "En 2019, huit observatoires reliés en un télescope grand comme la Terre photographient l'ombre du trou noir de M87.",
+    forme: 'anneau',
+    couleur: 0xff8a3d,
+    x: 0,
+    z: -19.5,
+  },
+  {
+    id: 'webb',
+    salle: 'espace',
+    type: 'reelle',
+    annee: 2021,
+    titre: 'Le télescope spatial James Webb',
+    resume: 'Lancé le 25 décembre 2021, son miroir doré de 6,5 m regarde la lumière des premières galaxies.',
+    forme: 'hexagones',
+    couleur: 0xe9c25a,
+    x: -3.4,
+    z: -14,
+  },
+  {
+    id: 'rosetta',
+    salle: 'espace',
+    type: 'reelle',
+    annee: 2014,
+    titre: 'Philae se pose sur une comète',
+    resume: 'Le 12 novembre 2014, le robot Philae de la mission Rosetta se pose sur la comète Tchourioumov-Guérassimenko.',
+    forme: 'comete',
+    couleur: 0xb9a48a,
+    x: 3.4,
+    z: -14,
+  },
+];
+
+export const HAUTEUR_SOCLE = 1.05;
+
+// ------------------------------------------------------------------ textures dessinées (canvas 2D)
+export function toile(largeur, hauteur, dessiner, doc = globalThis.document) {
+  const c = doc?.createElement?.('canvas');
+  const ctx = c?.getContext?.('2d');
+  if (!ctx) return null;
+  c.width = largeur;
+  c.height = hauteur;
+  dessiner(ctx, largeur, hauteur);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+const teinte = (base, ecart, n) => {
+  const c = new THREE.Color(base);
+  const k = 1 + (hachage(n) - 0.5) * ecart;
+  return `#${c.multiplyScalar(k).getHexString()}`;
+};
+
+export function dessinerDalles(ctx, l, h, base = 0x8a8276) {
+  const n = 4;
+  const p = l / n;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      ctx.fillStyle = teinte(base, 0.16, i * 17 + j * 31);
+      ctx.fillRect(i * p, j * p, p, p);
+      // veines douces
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const y0 = j * p + hachage(i * 7 + j) * p;
+      ctx.moveTo(i * p, y0);
+      ctx.bezierCurveTo(i * p + p * 0.3, y0 + p * 0.2, i * p + p * 0.6, y0 - p * 0.25, i * p + p, y0 + p * 0.1);
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = 'rgba(10,8,6,0.55)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i <= n; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * p, 0);
+    ctx.lineTo(i * p, h);
+    ctx.moveTo(0, i * p);
+    ctx.lineTo(l, i * p);
+    ctx.stroke();
+  }
+}
+
+// mur : plinthe, lambris jusqu'à 1,1 m, cimaise, enduit plus sombre vers le haut (texture verticale)
+export function dessinerMur(ctx, l, h, hauteurMur = 6.5) {
+  const y = (m) => h - (m / hauteurMur) * h;
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#9a9a9a');
+  g.addColorStop(1, '#ffffff');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, l, h);
+  ctx.fillStyle = '#c9c9c9';
+  ctx.fillRect(0, y(1.1), l, y(0) - y(1.1));
+  ctx.fillStyle = '#e9d9a8';
+  ctx.fillRect(0, y(1.16), l, y(1.1) - y(1.16));
+  ctx.fillStyle = '#2a2622';
+  ctx.fillRect(0, y(0.16), l, y(0) - y(0.16));
+}
+
+export function dessinerTableau(ctx, l, h, graine = 1) {
+  const a = hachage(graine) * 360;
+  const g = ctx.createLinearGradient(0, 0, l, h);
+  g.addColorStop(0, `hsl(${a}, 55%, 22%)`);
+  g.addColorStop(0.6, `hsl(${(a + 40) % 360}, 60%, 45%)`);
+  g.addColorStop(1, `hsl(${(a + 80) % 360}, 70%, 70%)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, l, h);
+  for (let i = 0; i < 14; i++) {
+    const r = 10 + hachage(graine * 13 + i) * l * 0.18;
+    ctx.fillStyle = `hsla(${(a + hachage(i + graine) * 160) % 360}, 75%, ${45 + hachage(i * 3) * 35}%, 0.55)`;
+    ctx.beginPath();
+    ctx.arc(hachage(graine + i * 5) * l, hachage(graine + i * 9) * h, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,240,210,0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.7);
+  for (let x = 0; x <= l; x += l / 12) ctx.lineTo(x, h * (0.62 + 0.1 * Math.sin(x * 0.03 + graine)));
+  ctx.stroke();
+}
+
+export function dessinerEtoiles(ctx, l, h) {
+  ctx.fillStyle = '#05070f';
+  ctx.fillRect(0, 0, l, h);
+  for (let i = 0; i < 900; i++) {
+    const r = hachage(i * 2.1) ** 6 * 2.2 + 0.4;
+    ctx.fillStyle = `rgba(${200 + hachage(i) * 55},${210 + hachage(i + 1) * 45},255,${0.35 + hachage(i * 5) * 0.65})`;
+    ctx.beginPath();
+    ctx.arc(hachage(i * 7.3) * l, hachage(i * 3.7) * h, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export function dessinerVerriere(ctx, l, h) {
+  ctx.fillStyle = '#9fb6e8';
+  ctx.fillRect(0, 0, l, h);
+  ctx.fillStyle = '#1a1f2c';
+  const n = 6;
+  for (let i = 0; i <= n; i++) {
+    ctx.fillRect((i * l) / n - 3, 0, 6, h);
+    ctx.fillRect(0, (i * h) / n - 3, l, 6);
+  }
+}
+
+export function dessinerEnseigne(ctx, l, h, texte) {
+  ctx.fillStyle = '#14110d';
+  ctx.fillRect(0, 0, l, h);
+  ctx.fillStyle = '#e8c77d';
+  ctx.font = `600 ${Math.round(h * 0.42)}px Georgia, 'Times New Roman', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(texte.toUpperCase().split('').join(' '), l / 2, h / 2);
+}
+
+// ------------------------------------------------------------------ formes des œuvres
+function geometriesDe(forme) {
+  switch (forme) {
+    case 'helice': {
+      const brin = (phase) =>
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.42 + phase) * 0.28, i * 0.032, Math.sin(i * 0.42 + phase) * 0.28))),
+          120,
+          0.035,
+          8,
+        );
+      return [brin(0), brin(Math.PI)];
+    }
+    case 'soleil': {
+      const g = [new THREE.SphereGeometry(0.22, 24, 16).translate(0, 0.65, 0)];
+      for (let i = 0; i < 12; i++) {
+        const r = new THREE.BoxGeometry(0.05, 0.3, 0.012).translate(0, 0.42, 0).rotateZ((i / 12) * Math.PI * 2).translate(0, 0.65, 0);
+        g.push(r);
+      }
+      return g;
+    }
+    case 'cristal':
+      return [new THREE.IcosahedronGeometry(0.36, 0).translate(0, 0.7, 0)];
+    case 'anneau':
+      return [new THREE.TorusGeometry(0.42, 0.1, 16, 64).translate(0, 0.9, 0), new THREE.CircleGeometry(0.33, 48).translate(0, 0.9, -0.02)];
+    case 'hexagones': {
+      const g = [];
+      const pas = 0.21;
+      for (const [q, r] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1], [2, -1], [-2, 1], [1, 1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, -2], [-2, 2], [1, -2]]) {
+        const x = pas * (q + r / 2) * 1.05;
+        const y = pas * r * 0.91;
+        g.push(new THREE.CylinderGeometry(0.105, 0.105, 0.03, 6).rotateX(Math.PI / 2).rotateZ(Math.PI / 6).translate(x, y + 0.85, 0));
+      }
+      return g;
+    }
+    case 'comete': {
+      const geo = new THREE.IcosahedronGeometry(0.38, 2);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const k = 0.78 + hachage(Math.round(p.getX(i) * 50) * 7 + Math.round(p.getY(i) * 50) * 13 + Math.round(p.getZ(i) * 50)) * 0.32;
+        p.setXYZ(i, p.getX(i) * k * 1.25, p.getY(i) * k, p.getZ(i) * k);
+      }
+      geo.computeVertexNormals();
+      return [geo.translate(0, 0.7, 0), new THREE.BoxGeometry(0.1, 0.07, 0.1).translate(0.12, 1.08, 0.05)];
+    }
+    default:
+      return [new THREE.BoxGeometry(0.5, 0.5, 0.5).translate(0, 0.5, 0)];
+  }
+}
+
+// une œuvre : socle, forme, halo ; maj(etat, dt, t) l'anime selon son éveil
+export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
+  const groupe = new THREE.Group();
+  groupe.name = `oeuvre:${oeuvre.id}`;
+  groupe.position.set(oeuvre.x, 0, oeuvre.z);
+  const uEveil = { value: 0 };
+  const mat = installerTorche(new THREE.MeshLambertMaterial({ color: oeuvre.couleur, emissive: oeuvre.couleur, emissiveIntensity: 0 }), torche, { eveil: uEveil });
+  if (oeuvre.forme === 'cristal') mat.flatShading = true;
+  const forme = new THREE.Group();
+  forme.position.y = HAUTEUR_SOCLE;
+  for (const g of geometriesDe(oeuvre.forme)) forme.add(new THREE.Mesh(g, mat));
+  groupe.add(forme);
+  let sprite = null;
+  if (halo) {
+    sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: oeuvre.couleur, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    sprite.scale.set(2.2, 2.2, 1);
+    sprite.position.y = HAUTEUR_SOCLE + 0.8;
+    sprite.renderOrder = 5;
+    groupe.add(sprite);
+  }
+  const centre = new THREE.Vector3(oeuvre.x, HAUTEUR_SOCLE + 0.75, oeuvre.z);
+  return {
+    oeuvre,
+    groupe,
+    centre,
+    rayon: 0.55,
+    uEveil,
+    materiau: mat,
+    maj({ eveil, progres }, dt, t) {
+      uEveil.value = eveil;
+      mat.emissiveIntensity = eveil * 0.6 + progres * 0.08;
+      forme.rotation.y += dt * (0.08 + 0.55 * eveil);
+      forme.position.y = HAUTEUR_SOCLE + Math.sin(t * 1.3) * 0.04 * eveil;
+      if (sprite) sprite.material.opacity = eveil * 0.32;
+    },
+  };
+}
+
+// ------------------------------------------------------------------ le bâtiment
+export function construireMusee({ torche, doc = globalThis.document } = {}) {
+  const racine = new THREE.Group();
+  racine.name = 'musee';
+  const boites = [];
+  const murs = [];
+  const tm = (o) => installerTorche(new THREE.MeshLambertMaterial(o), torche);
+  const texMur = toile(64, 512, (c, l, h) => dessinerMur(c, l, h), doc);
+  const texDalles = toile(1024, 1024, (c, l, h) => dessinerDalles(c, l, h, 0xffffff), doc);
+  if (texDalles) {
+    texDalles.wrapS = THREE.RepeatWrapping;
+    texDalles.wrapT = THREE.RepeatWrapping;
+  }
+
+  for (const s of PLAN.salles) {
+    const L = s.x1 - s.x0;
+    const P = s.z1 - s.z0;
+    const cx = (s.x0 + s.x1) / 2;
+    const cz = (s.z0 + s.z1) / 2;
+    // sol
+    const tSol = texDalles?.clone();
+    tSol?.repeat.set(L / 6, P / 6);
+    const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(-Math.PI / 2), tm({ color: s.sol, map: tSol ?? null }));
+    sol.position.set(cx, 0, cz);
+    sol.name = `sol:${s.id}`;
+    racine.add(sol);
+    // plafond
+    const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), tm({ color: 0x2a2a30 }));
+    plafond.position.set(cx, s.hauteur, cz);
+    racine.add(plafond);
+  }
+
+  // murs : une matière par salle
+  const matMur = {};
+  for (const s of PLAN.salles) matMur[s.id] = tm({ color: s.mur, map: texMur });
+  for (const m of PLAN.murs) {
+    const s = PLAN.salles.find((x) => x.id === m.salle);
+    const b = boiteDuMur(m, PLAN.epaisseur);
+    boites.push(b);
+    murs.push(b);
+    const mur = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX, s.hauteur, b.maxZ - b.minZ), matMur[s.id]);
+    mur.position.set((b.minX + b.maxX) / 2, s.hauteur / 2, (b.minZ + b.maxZ) / 2);
+    racine.add(mur);
+  }
+  // linteau au-dessus de la porte, côté hall
+  const { porte } = PLAN;
+  const hHall = PLAN.salles[0].hauteur;
+  const linteau = new THREE.Mesh(new THREE.BoxGeometry(porte.largeur, hHall - porte.hauteur, PLAN.epaisseur), matMur.hall);
+  linteau.position.set(porte.x, porte.hauteur + (hHall - porte.hauteur) / 2, porte.z);
+  racine.add(linteau);
+  // encadrement de la porte (laiton)
+  const laiton = tm({ color: 0xb08d4a, emissive: 0x3a2a10, emissiveIntensity: 0.2 });
+  for (const dx of [-1, 1]) {
+    const montant = new THREE.Mesh(new THREE.BoxGeometry(0.16, porte.hauteur, 0.42), laiton);
+    montant.position.set(porte.x + (dx * porte.largeur) / 2, porte.hauteur / 2, porte.z);
+    racine.add(montant);
+  }
+  const traverse = new THREE.Mesh(new THREE.BoxGeometry(porte.largeur + 0.16, 0.16, 0.42), laiton);
+  traverse.position.set(porte.x, porte.hauteur, porte.z);
+  racine.add(traverse);
+  // enseigne de la salle
+  const texEnseigne = toile(1024, 128, (c, l, h) => dessinerEnseigne(c, l, h, 'Espace'), doc);
+  const enseigne = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 0.32),
+    tm({ color: 0xffffff, map: texEnseigne, emissive: 0xe8c77d, emissiveMap: texEnseigne, emissiveIntensity: 0.35 }),
+  );
+  enseigne.position.set(porte.x, porte.hauteur + 0.45, porte.z + PLAN.epaisseur / 2 + 0.01);
+  racine.add(enseigne);
+
+  // pilastres du hall : rythme des murs latéraux (une instance par pilastre)
+  const pilastres = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, hHall, 0.36), tm({ color: 0x3d2220 }), 8);
+  const m4 = new THREE.Matrix4();
+  let n = 0;
+  for (const x of [-6.82, 6.82]) for (const z of [-6.5, -1, 4.5, 8.6]) pilastres.setMatrixAt(n++, m4.makeTranslation(x, hHall / 2, z));
+  racine.add(pilastres);
+
+  // verrière : la lune entre par le plafond du hall
+  const texVerriere = toile(256, 256, (c, l, h) => dessinerVerriere(c, l, h), doc);
+  const verriere = new THREE.Mesh(
+    new THREE.PlaneGeometry(5, 7).rotateX(Math.PI / 2),
+    tm({ color: 0x000000, emissive: 0x6f88c4, emissiveMap: texVerriere, emissiveIntensity: 0.22 }),
+  );
+  verriere.position.set(0, hHall - 0.02, 0.5);
+  racine.add(verriere);
+  racine.add(creerRaiDeLune({ x: 0, z: 0.5, largeur: 5, profondeur: 7, hauteur: hHall }));
+
+  // ciel étoilé de la salle de l'Espace
+  const texEtoiles = toile(1024, 1024, (c, l, h) => dessinerEtoiles(c, l, h), doc);
+  if (texEtoiles) {
+    texEtoiles.wrapS = THREE.RepeatWrapping;
+    texEtoiles.wrapT = THREE.RepeatWrapping;
+    texEtoiles.repeat.set(1.5, 1.75);
+  }
+  const sEsp = PLAN.salles[1];
+  const ciel = new THREE.Mesh(
+    new THREE.PlaneGeometry(sEsp.x1 - sEsp.x0 - 0.1, sEsp.z1 - sEsp.z0 - 0.1).rotateX(Math.PI / 2),
+    tm({ color: 0x0b1024, emissive: 0xffffff, emissiveMap: texEtoiles, emissiveIntensity: 0.85 }),
+  );
+  ciel.position.set(0, sEsp.hauteur - 0.03, (sEsp.z0 + sEsp.z1) / 2);
+  racine.add(ciel);
+
+  // tableaux du hall (décor) : un cadre doré, une toile qui redevient nette sous la lampe
+  const cadreMat = tm({ color: 0xa88440 });
+  const tableaux = [
+    { x: -6.83, z: -3.8, ry: Math.PI / 2, g: 3 },
+    { x: -6.83, z: 1.8, ry: Math.PI / 2, g: 8 },
+    { x: 6.83, z: -3.8, ry: -Math.PI / 2, g: 5 },
+    { x: 6.83, z: 1.8, ry: -Math.PI / 2, g: 11 },
+  ];
+  for (const t of tableaux) {
+    const g = new THREE.Group();
+    g.position.set(t.x, 2.6, t.z);
+    g.rotation.y = t.ry;
+    const cadre = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.75, 0.08), cadreMat);
+    const tex = toile(512, 384, (c, l, h) => dessinerTableau(c, l, h, t.g), doc);
+    const peinture = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 1.5), tm({ color: 0xffffff, map: tex }));
+    peinture.position.z = 0.045;
+    g.add(cadre, peinture);
+    racine.add(g);
+  }
+
+  // socles (une géométrie partagée) et œuvres
+  const socleGeo = new THREE.BoxGeometry(0.8, HAUTEUR_SOCLE, 0.8).translate(0, HAUTEUR_SOCLE / 2, 0);
+  const socleMat = tm({ color: 0xb9b09f });
+  const plaqueGeo = new THREE.BoxGeometry(0.34, 0.12, 0.02);
+  const halo = toile(128, 128, dessinerHalo, doc);
+  const oeuvres = [];
+  for (const o of OEUVRES) {
+    const socle = new THREE.Mesh(socleGeo, socleMat);
+    socle.position.set(o.x, 0, o.z);
+    const plaque = new THREE.Mesh(plaqueGeo, laiton);
+    plaque.position.set(o.x, HAUTEUR_SOCLE - 0.18, o.z + 0.41);
+    racine.add(socle, plaque);
+    boites.push(boiteCentree(o.x, o.z, 0.8, 0.8));
+    const oe = creerOeuvre(o, torche, { halo });
+    racine.add(oe.groupe);
+    oeuvres.push(oe);
+  }
+  return { racine, boites, murs, oeuvres, depart: PLAN.depart };
+}
+
+export function dessinerHalo(ctx, l, h) {
+  const g = ctx.createRadialGradient(l / 2, h / 2, 0, l / 2, h / 2, l / 2);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.25)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, l, h);
+}
+
+// rai de lune : un prisme additif très léger sous la verrière, plus une flaque pâle au sol (2 appels)
+export function creerRaiDeLune({ x, z, largeur, profondeur, hauteur }) {
+  const g = new THREE.Group();
+  g.name = 'rai-de-lune';
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uH: { value: hauteur } },
+    vertexShader: 'varying float vY; varying vec2 vXZ; void main() { vY = position.y; vXZ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uH; varying float vY; varying vec2 vXZ;
+      void main() { float a = smoothstep(0.0, uH, vY + 0.6) * 0.045; gl_FragColor = vec4(vec3(0.55, 0.68, 1.0) * a, 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const rai = new THREE.Mesh(new THREE.BoxGeometry(largeur * 0.9, hauteur, profondeur * 0.9, 1, 1, 1).translate(0, hauteur / 2, 0), mat);
+  rai.position.set(x, 0, z);
+  rai.renderOrder = 4;
+  const flaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(largeur * 1.3, profondeur * 1.3).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec2 vUv;
+        void main() { vec2 d = abs(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.55, 1.0, max(d.x, d.y))) * 0.10; gl_FragColor = vec4(vec3(0.5, 0.62, 0.95) * a, 1.0); }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  flaque.position.set(x, 0.01, z);
+  flaque.renderOrder = 3;
+  g.add(rai, flaque);
+  return g;
+}
