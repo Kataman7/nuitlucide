@@ -13,17 +13,18 @@
 // « visite-guidee » { code, titre, lien, oeuvres: [{ id, titre }] } quand le guide compose un parcours.
 // Sans clé côté serveur, le panneau se ferme proprement (« assistant indisponible »).
 
-// Quatre questions qui font appel à quatre outils différents.
+// Quatre questions qui font appel à quatre outils différents. Elles ne nomment aucune œuvre : les
+// collections peuvent changer sans les casser.
 export const SUGGESTIONS = [
   'Que voit-on dans la salle Espace ?',
-  'Raconte-moi la première image d’un trou noir, avec ta source.',
+  'Raconte-moi une réussite bien réelle de l’Espace, avec sa source.',
   'Prépare-moi une visite sur l’entraide.',
-  'Choisis un souvenir du futur dans l’Espace et réveille-le.',
+  'Choisis un souvenir de l’Espace et réveille-le.',
 ];
 
 // Les mêmes gestes, autour de l’œuvre que le visiteur éclaire.
-export const suggestionsPour = ({ titre, type }) => [
-  type === 'futur' ? `Raconte-moi ce souvenir du futur : « ${titre} ».` : `Raconte-moi « ${titre} », avec ta source.`,
+export const suggestionsPour = ({ titre }) => [
+  `Raconte-moi « ${titre} » : d’où vient ce souvenir ?`,
   `Réveille « ${titre} ».`,
   `Compose-moi une visite qui commence par « ${titre} ».`,
 ];
