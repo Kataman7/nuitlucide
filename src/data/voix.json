@@ -58,6 +58,10 @@
       "nom": "Le croupier automate",
       "volume": 0.9
     },
+    "audiodescription": {
+      "nom": "L’audiodescription",
+      "volume": 1
+    },
     "ambiance": {
       "nom": "Les nappes d’ambiance",
       "volume": 0.25
@@ -1575,6 +1579,62 @@
       "boucle": false
     },
     {
+      "id": "croupier-flop",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "flop"
+      },
+      "texte": "Le flop.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-flop.47b3c6f594.mp3",
+      "duree": 1.04,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-tournant",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "tournant"
+      },
+      "texte": "Le tournant.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-tournant.f0135f5453.mp3",
+      "duree": 1.05,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-riviere",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "riviere"
+      },
+      "texte": "La rivière.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-riviere.2ca371407b.mp3",
+      "duree": 1.31,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-abattage",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "abattage"
+      },
+      "texte": "Abattage.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-abattage.f93312282d.mp3",
+      "duree": 1.53,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
       "id": "monde-baie-revelation",
       "personnage": "conservateur",
       "declencheur": {
@@ -1766,6 +1826,566 @@
       "texte": "Ton souvenir est au mur. Il y restera jusqu’au matin.",
       "url": "https://medias.nuitlucide.fr/audio/monde-borne-merci.f8d6dbe432.mp3",
       "duree": 3.28,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-drepanocytose-une-visite-2033",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "drepanocytose-une-visite-2033"
+      },
+      "texte": "La drépanocytose soignée en une visite. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine de verre sur un socle de chêne, un ballon de football usé et un peu dégonflé, couvert de gribouillis de feutre de couleur, posé sur un coussin de velours rouge. La drépanocytose est une maladie du sang. Elle touche beaucoup d’enfants en Afrique. En 2033, des hôpitaux la soignent en une seule visite.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-drepanocytose-une-visite-2033.5a11b49dcb.mp3",
+      "duree": 23.89,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-moto-dix-jours-2030",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "moto-dix-jours-2030"
+      },
+      "texte": "La moto des dix jours. C’est un souvenir du futur, il n’est pas encore arrivé. Sur une estrade de bois, une moto tout-terrain rouge couverte de boue séchée, une caisse isotherme blanche sanglée sur le porte-bagages. Ebola est un virus très dangereux. En 2030, des soignants partent à moto avec un petit laboratoire. Ils arrêtent le virus en 10 jours.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-moto-dix-jours-2030.2c5f045699.mp3",
+      "duree": 22.57,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-pansement-bleu-2031",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "pansement-bleu-2031"
+      },
+      "texte": "Le pansement qui vire au bleu. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine, un pansement ambré posé sur un plateau émaillé, un coin teinté de bleu, à côté d’un flacon de pigment violet. Ce pansement est fait avec du thé fermenté. Il devient bleu quand la plaie s’infecte. On le voit avant d’avoir mal.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-pansement-bleu-2031.ab49511c4e.mp3",
+      "duree": 20.63,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-test-goutte-2032",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "test-goutte-2032"
+      },
+      "texte": "Le test de la goutte. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine, une bandelette de papier pliée, quadrillée de petits carrés roses et bleus, posée sur un linge à côté d’une pipette. On met une goutte de salive sur un papier. En 20 minutes, on sait si on a une de 40 maladies. Ce test coûte le prix d’une baguette.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-test-goutte-2032.3024ca59f1.mp3",
+      "duree": 21.14,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-antivenin-poche-2038",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "antivenin-poche-2038"
+      },
+      "texte": "L’antivenin de poche. C’est un souvenir du futur, il n’est pas encore arrivé. Une sacoche de toile ouverte d’où dépassent un sachet et une ampoule de poudre, à côté d’une mue de serpent. Certains serpents ont un venin mortel. Ce remède est une poudre qui tient dans une poche. Il n’a pas besoin de frigo.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-antivenin-poche-2038.ce919ea9bf.mp3",
+      "duree": 18.05,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-courbe-redescend-2033",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "courbe-redescend-2033"
+      },
+      "texte": "La courbe qui redescend. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un pupitre de chêne, une plaque de laiton patinée gravée d’une courbe qui monte longtemps puis redescend. Les pays rejettent des gaz qui réchauffent la Terre. Pendant 200 ans, ces gaz ont augmenté. En 2033, pour la première fois, la courbe descend.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-courbe-redescend-2033.df1e0e0a70.mp3",
+      "duree": 20.56,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-batterie-sel-2030",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "batterie-sel-2030"
+      },
+      "texte": "La batterie au sel de cuisine. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, une grosse cellule de batterie au boîtier transparent, aux couches grises et blanches, entourée de gros sel. Une batterie garde l’électricité pour plus tard. Celle-ci est faite avec du sel. On peut la réparer à la main.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-batterie-sel-2030.062eb91dd1.mp3",
+      "duree": 18.89,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-panneau-imprime-2032",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "panneau-imprime-2032"
+      },
+      "texte": "Le panneau imprimé comme un journal. C’est un souvenir du futur, il n’est pas encore arrivé. Sur le marbre d’une vieille presse en fonte, un rouleau de film solaire sombre et irisé, à moitié déroulé. Un panneau solaire fait de l’électricité avec le soleil. En 2032, une imprimerie de journaux imprime des panneaux solaires. On les pose sur les toits comme un tapis.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-panneau-imprime-2032.391573cd5c.mp3",
+      "duree": 21.53,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ampoule-fusion-2044",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ampoule-fusion-2044"
+      },
+      "texte": "La première ampoule allumée par la fusion. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, sous une cloche de verre, une ampoule à filament au culot de laiton, son câble tressé coupé net. La fusion est l’énergie des étoiles. En 2044, des savants la font marcher sur Terre. Pendant une seconde, elle allume une ampoule.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ampoule-fusion-2044.3e594c3637.mp3",
+      "duree": 22.54,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ozone-arctique-2045",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ozone-arctique-2045"
+      },
+      "texte": "Le ciel de l’Arctique réparé. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine, un ballon-sonde blanc dégonflé et plié, à côté de sa petite sonde de polystyrène blanc et de sa ficelle enroulée. La couche d’ozone protège la Terre contre les rayons du soleil. Elle avait un trou. En 2045, au-dessus du pôle Nord, elle est réparée.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ozone-arctique-2045.f6c1c0891d.mp3",
+      "duree": 21.38,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-pave-orage-2030",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "pave-orage-2030"
+      },
+      "texte": "Le pavé qui boit l’orage. C’est un souvenir du futur, il n’est pas encore arrivé. Deux pavés de terre cuite criblés de trous et de coquilles broyées, l’un coupé en deux pour montrer ses pores. Ces pavés boivent l’eau de pluie. Quand il y a un orage, la rue ne déborde plus. L’eau va dans la terre.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-pave-orage-2030.26b11d3388.mp3",
+      "duree": 17.74,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-tuile-mer-2034",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "tuile-mer-2034"
+      },
+      "texte": "La tuile qui boit la mer. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, une tuile de céramique vert céladon percée de milliers de petits canaux, avec quelques cristaux de sel, à côté d’une carafe d’eau claire. Cette tuile se pose au soleil sur un toit. Elle transforme l’eau de mer en eau douce. Elle marche sans électricité.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-tuile-mer-2034.96e1db058f.mp3",
+      "duree": 20.85,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-recif-terre-cuite-2041",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "recif-terre-cuite-2041"
+      },
+      "texte": "Le récif en terre cuite. C’est un souvenir du futur, il n’est pas encore arrivé. Dans un bac d’eau claire, une tuile hexagonale de terre cuite couverte de jeunes coraux roses et orangés. Les coraux sont des animaux de la mer. Ils ont besoin d’un sol pour grandir. Des potières ont fabriqué ce sol en terre cuite.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-recif-terre-cuite-2041.927e84fe9d.mp3",
+      "duree": 19.67,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-triangle-ecoute-2039",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "triangle-ecoute-2039"
+      },
+      "texte": "Le triangle qui écoute l’Univers. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une cage de verre sur un socle de chêne, un petit cube d’or et de platine suspendu à un fil, qui ne touche rien. Trois satellites tournent autour du Soleil. Ils écoutent les vibrations de l’espace. Ils entendent des trous noirs très lointains.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-triangle-ecoute-2039.2c49ebe7ff.mp3",
+      "duree": 19.25,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ciel-autre-terre-2045",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ciel-autre-terre-2045"
+      },
+      "texte": "Le premier ciel d’une autre Terre. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, un segment de miroir hexagonal doré monté sur un trépied de laiton, qui reflète une fenêtre du musée. Une autre planète, comme la Terre, tourne autour d’une autre étoile. En 2045, un télescope trouve de l’eau dans son air. Ce n’est pas une preuve de vie.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ciel-autre-terre-2045.205bffe357.mp3",
+      "duree": 22.7,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-catalogue-cailloux-2040",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "catalogue-cailloux-2040"
+      },
+      "texte": "Le catalogue des cailloux du ciel. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un pupitre de bois, un gros registre ancien ouvert sur des colonnes d’écriture fine, avec un petit caillou de météorite noir posé dessus. Des cailloux de l’espace passent près de la Terre. En 2040, on connaît tous les gros. Aucun ne nous menace pour 100 ans.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-catalogue-cailloux-2040.bc6d769d7b.mp3",
+      "duree": 21.46,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-oreille-sahel-2037",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "oreille-sahel-2037"
+      },
+      "texte": "L’oreille du Sahel. C’est un souvenir du futur, il n’est pas encore arrivé. Une vieille antenne parabolique repeinte de grands aplats de couleurs vives, un petit récepteur fixé à son bras. Des lycéens du Sahel ont repeint 600 vieilles antennes de télévision. Ensemble, ces antennes écoutent le ciel. C’est un grand télescope fait par des élèves.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-oreille-sahel-2037.cbc9053151.mp3",
+      "duree": 20.22,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-potager-lunaire-2039",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "potager-lunaire-2039"
+      },
+      "texte": "Le premier potager de la Lune. C’est un souvenir du futur, il n’est pas encore arrivé. Sous une cloche de verre poussiéreuse, une jeune laitue pousse dans un bac de poudre grise cerclé de laiton. En 2039, des gens vivent sur la Lune. Ils ont fait pousser une salade dans la poussière de la Lune. Elle avait un goût de fer.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-potager-lunaire-2039.e2a489b63f.mp3",
+      "duree": 21.51,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-langues-sans-ecriture-2035",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "langues-sans-ecriture-2035"
+      },
+      "texte": "L’encyclopédie des langues sans écriture. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de bois, un cahier d’écolier ouvert et, posé dessus, un petit enregistreur de poche en cuir et bois avec un micro de laiton. Certaines langues ne s’écrivent pas. En 2035, des grands-parents enregistrent leurs mots. Les enfants peuvent les écouter.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-langues-sans-ecriture-2035.cac16337cb.mp3",
+      "duree": 18.29,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ordinateur-trente-ans-2029",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ordinateur-trente-ans-2029"
+      },
+      "texte": "L’ordinateur garanti trente ans. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, un boîtier de bois clair ouvert sur une carte électronique verte vissée, à côté d’un tournevis à manche rouge. Cet ordinateur se démonte avec un seul tournevis. On peut changer chaque pièce. Il peut durer 30 ans.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ordinateur-trente-ans-2029.78ccb0514c.mp3",
+      "duree": 17.63,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-grand-changement-serrures-2034",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "grand-changement-serrures-2034"
+      },
+      "texte": "Le grand changement de serrures. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine, un gros cadenas de laiton ouvert et un trousseau de clés neuves sur un coussin de velours bleu nuit. Les sites internet ont des cadenas pour protéger nos données. De nouveaux ordinateurs auraient pu les ouvrir. En 2034, on a changé tous les cadenas à temps.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-grand-changement-serrures-2034.cf009ee262.mp3",
+      "duree": 18.26,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-code-services-publics-2028",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "code-services-publics-2028"
+      },
+      "texte": "Le code des services publics en commun. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de bois, une boîte d’archives en carton gris ouverte, pleine de disquettes et de clés USB aux étiquettes vierges. Les mairies utilisent des logiciels. En 2028, elles les partagent. Une mairie fait un logiciel, et les autres l’utilisent sans payer.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-code-services-publics-2028.d95e4a306e.mp3",
+      "duree": 17.86,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-plage-braille-2028",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "plage-braille-2028"
+      },
+      "texte": "La plage braille à la cire. C’est un souvenir du futur, il n’est pas encore arrivé. Sous verre, une réglette de laiton et de bois hérissée d’une rangée de petits picots, des outils d’horloger à côté. Le braille est une écriture avec des points en relief. On la lit avec les doigts. Cet appareil fait monter les points avec de la cire.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-plage-braille-2028.7936fb5687.mp3",
+      "duree": 17.76,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-bibliotheque-pedales-2033",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "bibliotheque-pedales-2033"
+      },
+      "texte": "La bibliothèque à pédales. C’est un souvenir du futur, il n’est pas encore arrivé. Un vieux vélo de facteur portant sur son porte-bagages une caisse en bois reliée à la dynamo de la roue. Dans les montagnes de Bolivie, il n’y a pas d’internet. Un facteur à vélo apporte une encyclopédie dans un petit ordinateur. Les villages peuvent apprendre.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-bibliotheque-pedales-2033.7926c51881.mp3",
+      "duree": 18.62,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-bibliotheque-adn-2036",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "bibliotheque-adn-2036"
+      },
+      "texte": "La bibliothèque dans une goutte. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine, une minuscule fiole bouchée tenue par un berceau de laiton, sur un coussin de velours, à côté d’un petit boîtier de céramique. Toute une encyclopédie est rangée dans une goutte. On écrit les textes dans de l’ADN. La goutte tient dans un petit flacon.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-bibliotheque-adn-2036.9da380af7c.mp3",
+      "duree": 21.42,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-capsule-pretee-2036",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "capsule-pretee-2036"
+      },
+      "texte": "La capsule de secours prêtée par le monde. C’est un souvenir du futur, il n’est pas encore arrivé. Sur une estrade de bois, une capsule de sauvetage étroite peinte en blanc et rouge, à la porte grillagée semée de petites étoiles rouges. Parfois, des mineurs restent bloqués sous la terre. Une capsule descend pour les remonter. En 2036, 15 pays partagent ces capsules.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-capsule-pretee-2036.cf002f503a.mp3",
+      "duree": 21.17,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ligne-electrique-iles-2038",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ligne-electrique-iles-2038"
+      },
+      "texte": "La ligne électrique des îles. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, la maquette en bois peint d’un petit avion à hélice à longues ailes, sur un carré d’herbe avec deux éoliennes miniatures. Un petit avion électrique relie des îles d’Écosse. Il fait le voyage 4 fois par jour. Il apporte le pain et le courrier.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ligne-electrique-iles-2038.cdd083fa1e.mp3",
+      "duree": 19.78,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-registre-mains-tendues-2033",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "registre-mains-tendues-2033"
+      },
+      "texte": "Le registre des mains tendues. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de bois, un épais registre relié de toile bleue, gonflé de fiches cornées, avec une lampe de plongée jaune posée dessus. Ce registre donne le nom de volontaires du monde entier. Il y a des plongeurs, des médecins et des secouristes. Quand il y a un accident, on les trouve en 1 heure.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-registre-mains-tendues-2033.7a80410f80.mp3",
+      "duree": 21.83,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ecole-charpentiers-2032",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ecole-charpentiers-2032"
+      },
+      "texte": "L’école des charpentiers du monde. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un vieil établi de chêne, un assemblage de deux poutres de chêne à tenon et mortaise, chevillé, posé à plat à côté d’une hache de charpentier et de quelques copeaux. Des charpentiers ont refait le toit de Notre-Dame de Paris. En 2032, ils apprennent leur métier à des jeunes de 20 pays. Ces jeunes réparent les monuments de chez eux.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ecole-charpentiers-2032.2fa9908e82.mp3",
+      "duree": 24.55,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-jetons-temps-2027",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "jetons-temps-2027"
+      },
+      "texte": "Les jetons du temps. C’est un souvenir du futur, il n’est pas encore arrivé. Une coupelle de bois pleine de jetons de terre cuite, chacun marqué d’un petit cadran d’horloge sans chiffres. Dans ce quartier, on échange du temps. Une heure d’aide vaut une heure d’aide. On paie avec des jetons, pas avec de l’argent.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-jetons-temps-2027.b7ece2b61f.mp3",
+      "duree": 17.68,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-grande-reparation-2029",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "grande-reparation-2029"
+      },
+      "texte": "Le jour où réparer a coûté moins cher que jeter. C’est un souvenir du futur, il n’est pas encore arrivé. Un vieux grille-pain chromé couvert de vis dépareillées et de pièces rapportées, une étiquette en carton au fil, à côté d’un carnet usé. En 2029, réparer un objet coûte moins cher que d’en acheter un neuf. Des ateliers de réparation ouvrent partout. Ce grille-pain a été réparé 11 fois.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-grande-reparation-2029.8d6ef8d2e9.mp3",
+      "duree": 21.76,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-sirene-voisins-2035",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "sirene-voisins-2035"
+      },
+      "texte": "La sirène des voisins. C’est un souvenir du futur, il n’est pas encore arrivé. Un vieux téléphone fêlé scellé dans un pot de terre cuite muni d’une grille de haut-parleur, fixé dans un pan de mur. Au Népal, la terre tremble souvent. De vieux téléphones sentent arriver le tremblement de terre. Ils préviennent toute la rue quelques secondes avant.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-sirene-voisins-2035.b070ce6cf2.mp3",
+      "duree": 19.12,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-carnet-canicule-2045",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "carnet-canicule-2045"
+      },
+      "texte": "Le carnet des canicules. C’est un souvenir du futur, il n’est pas encore arrivé. Un carnet d’écolier pendu à un clou par une ficelle, un crayon attaché, à côté d’une cruche de céramique. Une canicule, c’est quand il fait très chaud plusieurs jours. Dans cet immeuble, un carnet est accroché dans l’entrée. Chaque jour, un voisin vérifie que les personnes âgées vont bien.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-carnet-canicule-2045.8044fac873.mp3",
+      "duree": 20.36,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-atelier-vaccins-2031",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "atelier-vaccins-2031"
+      },
+      "texte": "L’atelier à vaccins de quartier. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de chêne, un petit caisson d’acier brossé à hublot rond, où l’on voit deux rangées de flacons à capsule bleue, une clé plate posée dessus. Un vaccin protège contre une maladie. En 2031, un petit atelier fabrique des vaccins près de l’hôpital. Il lui faut une semaine, pas des années.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-atelier-vaccins-2031.15b6bb1017.mp3",
+      "duree": 24.05,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-remedes-maladies-rares-2036",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "remedes-maladies-rares-2036"
+      },
+      "texte": "Les remèdes des maladies trop rares. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de bois, un coffret de chêne clair ouvert, garni de feutre vert, avec douze petits flacons de verre ambré aux étiquettes vierges. Certaines maladies sont très rares. Personne ne cherchait de médicament pour elles. En 2036, des parents et un laboratoire en fabriquent un pour 12 enfants.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-remedes-maladies-rares-2036.b318895875.mp3",
+      "duree": 26.93,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-moustiquaire-musee-2041",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "moustiquaire-musee-2041"
+      },
+      "texte": "La moustiquaire rangée au musée. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un tabouret de bois sculpté, une moustiquaire blanche pliée en carré et nouée d’un ruban bleu. Le paludisme est une maladie donnée par les moustiques. Une moustiquaire protège pendant le sommeil. En 2041, une famille du Malawi n’en a plus besoin et l’offre au musée.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-moustiquaire-musee-2041.42dd882ff6.mp3",
+      "duree": 22.74,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-film-trou-noir-2036",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "film-trou-noir-2036"
+      },
+      "texte": "Le premier film d’un trou noir. C’est un souvenir du futur, il n’est pas encore arrivé. Sur un socle de basalte noir, un anneau de verre orangé et lumineux, plus brillant d’un côté. Un trou noir avale tout, même la lumière. En 2019, on a eu sa première photo. En 2036, on a son premier film.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-film-trou-noir-2036.bf88c6d95a.mp3",
+      "duree": 19.18,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-ailes-grottes-mars-2042",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "ailes-grottes-mars-2042"
+      },
+      "texte": "Les ailes des grottes de Mars. C’est un souvenir du futur, il n’est pas encore arrivé. Sous une cloche de verre, un petit hélicoptère à quatre pales couvert de poussière rouge, posé sur de la poussière rouge. La planète Mars a des grottes sous le sol. En 2042, de petits drones volent dans ces grottes. Ils dessinent la première carte.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-ailes-grottes-mars-2042.e786efb27c.mp3",
+      "duree": 21.95,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-filet-orbital-2043",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "filet-orbital-2043"
+      },
+      "texte": "Le filet qui a nettoyé l’orbite. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une haute vitrine, un grand filet de corde blanche noué à la main, un éclat de métal pris dans ses mailles. Des déchets tournent autour de la Terre. Ils sont dangereux pour les satellites. Des femmes qui réparent les filets de pêche ont aidé à les ramasser.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-filet-orbital-2043.05a8cb9102.mp3",
+      "duree": 21.15,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "audiodescription-bouton-lire-autrement-2031",
+      "personnage": "audiodescription",
+      "declencheur": {
+        "type": "audiodescription",
+        "cle": "bouton-lire-autrement-2031"
+      },
+      "texte": "Le bouton pour lire autrement. C’est un souvenir du futur, il n’est pas encore arrivé. Dans une vitrine, un boîtier de bois ciré portant un gros bouton-poussoir rond en laiton et un voyant ambré. Certaines personnes ont du mal à lire un site internet. En 2031, chaque site a le même bouton. Il rend le texte plus simple, plus grand ou parlé.",
+      "url": "https://medias.nuitlucide.fr/audio/audiodescription-bouton-lire-autrement-2031.5dc3a417f8.mp3",
+      "duree": 21.45,
       "volume": 1,
       "spatial": false,
       "boucle": false
