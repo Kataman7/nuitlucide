@@ -48,6 +48,13 @@ describe('protocole de la manette (contrat avec le serveur)', () => {
     for (const brut of BRUTS) expect(lireTelephone(brut), String(brut)).toEqual(nettoyer(brut));
   });
 
+  it('relaie « aller » vers une œuvre, avec un identifiant borné', () => {
+    expect(lireTelephone('{"t":"aller","oeuvre":"trou-noir-2019"}')).toEqual({ t: 'aller', oeuvre: 'trou-noir-2019' });
+    expect(lireTelephone(JSON.stringify({ t: 'aller', oeuvre: 'a'.repeat(80) }))).toEqual({ t: 'aller', oeuvre: 'a'.repeat(80) });
+    for (const oeuvre of ['a'.repeat(81), '', 'Trou-Noir', '../admin', '<b>', 42, null]) expect(lireTelephone(JSON.stringify({ t: 'aller', oeuvre }))).toBeNull();
+    expect(lireTelephone('{"t":"aller"}')).toBeNull();
+  });
+
   it('lit aussi les messages binaires', () => {
     const octets = new TextEncoder().encode('{"t":"p","x":0.5,"y":0.25}');
     expect(lireTelephone(octets.buffer)).toEqual({ t: 'p', x: 0.5, y: 0.25 });
