@@ -38,7 +38,7 @@ export function renderMentions(site) {
     titre: 'Mentions légales',
     description: `Éditeur, directeur de la publication, contact et hébergeurs du site ${site.nom}.`,
     corps: `<h1>Mentions légales</h1>
-<p class="chapeau">${typo(`${site.nom} est le musée des réussites de l’Humanité, de 2006 à 2046, construit pendant la Nuit de l’Info 2026.`)}</p>
+<p class="chapeau">${typo(`${site.nom} est le musée des réussites de l’Humanité, de 2026 à 2046, construit pendant la Nuit de l’Info 2026.`)}</p>
 <h2>Éditeur</h2>
 <p>${typo(site.editeur)}.</p>
 <p>Directeur de la publication&nbsp;: ${typo(site.directeur)}.</p>
