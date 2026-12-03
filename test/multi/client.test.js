@@ -28,6 +28,15 @@ describe('avatar de luciole', () => {
     expect(m.depthWrite).toBe(false);
     expect(m.vertexShader).toContain('instanceMatrix');
     expect(m.fragmentShader).toContain('bord');
+    expect(m.uniforms.uCoeur.value).toBe(0);
+  });
+
+  it('la lampe tenue est un halo qui brille au centre', () => {
+    expect(materiauLueur(THREE, 0xffd49a, 1.4, 'coeur').uniforms.uCoeur.value).toBe(1);
+    const [, lampes] = creerSilhouettes(THREE).groupe.children;
+    expect(lampes.material.uniforms.uCoeur.value).toBe(1);
+    lampes.geometry.computeBoundingSphere();
+    expect(lampes.geometry.boundingSphere.radius).toBeCloseTo(0.13);
   });
 });
 
