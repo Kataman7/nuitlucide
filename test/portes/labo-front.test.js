@@ -1,0 +1,129 @@
+// @vitest-environment happy-dom
+// La page du labo, avec les vraies données et un faux serveur.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cas, controles, lireEditions, resultat } from '../../src/labo/calcul.js';
+import { monterLabo } from '../../www/labo/labo.js';
+
+const corps = readFileSync(path.resolve('www/labo/index.html'), 'utf8').match(/<body[^>]*>([\s\S]*)<\/body>/)[1];
+const page = corps.replace(/<script[\s\S]*?<\/script>/g, ''); // le module est importé par le test lui-même
+const editions = lireEditions();
+const bilan = () => ({ resultat: resultat(editions), cas: cas(editions), editions: controles(editions), decisions: [] });
+const reponse = (status, corps) => Promise.resolve({ ok: status < 400, status, json: () => (corps === undefined ? Promise.reject(new Error('vide')) : Promise.resolve(corps)) });
+const attendre = () => new Promise((r) => setTimeout(r, 0));
+const plat = (s) => s.replace(/\s+/g, ' ');
+
+const decision = { numero: 1, quand: '2026-12-03T21:00:00Z', cas: 'en-cours-2026', titre: 'L’édition 2026 comptée avant la fin', libelle: 'Correction acceptée', motif: '<img src=x onerror=1>', retenu: '×30,6' };
+
+async function ouvrir(fetchImpl, options = {}) {
+  document.body.className = 'page-labo';
+  document.body.innerHTML = page;
+  const labo = monterLabo(document, { fetchImpl, ouvrir: null, ...options });
+  await labo.pret;
+  return document;
+}
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  document.body.className = '';
+  vi.unstubAllGlobals();
+});
+
+describe('page du labo', () => {
+  it('montre le résultat, sa règle, ses sources et les vingt éditions', async () => {
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(doc.querySelector('[data-labo="facteur"]').textContent).toBe('×30,6');
+    expect(doc.querySelector('[data-labo="regle"]').textContent).toContain('dernière édition close');
+    expect([...doc.querySelectorAll('[data-labo="sources"] a')].map((a) => a.href)).toEqual(['https://www.nuitdelinfo.com/archives/2007', 'https://www.nuitdelinfo.com/archives/2025']);
+    expect(doc.querySelectorAll('[data-labo="barres"] li')).toHaveLength(20);
+    expect([...doc.querySelectorAll('[data-labo="barres"] li')].map((li) => li.dataset.etat).filter((e) => e !== 'autre')).toEqual(['calcul', 'signalee', 'signalee', 'signalee', 'calcul', 'en-cours']);
+    expect(doc.querySelectorAll('[data-labo="lignes"] tr')).toHaveLength(20);
+    expect(doc.querySelectorAll('.labo-cas')).toHaveLength(4);
+    expect(doc.querySelector('[data-labo="registre"]').textContent).toContain('La première ligne est pour toi.');
+    expect(doc.querySelector('[data-decision-de]').textContent).toBe('Aucune décision sur ce cas.');
+  });
+
+  it('rejoue un cas : avant et après, côte à côte', async () => {
+    const doc = await ouvrir(() => reponse(200, bilan()), { ouvrir: 'chute-2020' });
+    expect(doc.querySelector('#rejeu-chute-2020').hidden).toBe(false);
+    const bouton = doc.querySelector('#cas-en-cours-2026 button[aria-controls]');
+    expect(doc.querySelector('#rejeu-en-cours-2026').hidden).toBe(true);
+    bouton.click();
+    expect(doc.querySelector('#rejeu-en-cours-2026').hidden).toBe(false);
+    expect(bouton.getAttribute('aria-expanded')).toBe('true');
+    const cellules = [...doc.querySelectorAll('#rejeu-en-cours-2026 tbody tr')[0].querySelectorAll('strong')].map((s) => s.textContent);
+    expect(cellules).toEqual(['×25,1', '×30,6']);
+    bouton.click();
+    expect(doc.querySelector('#rejeu-en-cours-2026').hidden).toBe(true);
+  });
+
+  it('ouvre le cas visé par un lien direct ou par un lien du tableau', async () => {
+    window.location.hash = '#cas-detail-2023';
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(doc.querySelector('#rejeu-detail-2023').hidden).toBe(false);
+    expect(doc.querySelector('#rejeu-manque-2009').hidden).toBe(true);
+    window.location.hash = '#cas-manque-2009';
+    window.dispatchEvent(new Event('hashchange'));
+    expect(doc.querySelector('#rejeu-manque-2009').hidden).toBe(false);
+    window.location.hash = '';
+    window.dispatchEvent(new Event('hashchange'));
+    expect(doc.querySelector('#rejeu-chute-2020').hidden).toBe(true);
+  });
+
+  it('enregistre la décision et le motif, sans jamais l’interpréter comme du HTML', async () => {
+    const fetchImpl = vi.fn((url, options) => {
+      if (url === '/api/labo') return reponse(200, bilan());
+      if (options?.method === 'POST') return reponse(201, { decision });
+      return reponse(200, { decisions: [decision] });
+    });
+    const doc = await ouvrir(fetchImpl, { ouvrir: 'en-cours-2026' });
+    const form = doc.querySelector('#rejeu-en-cours-2026 form');
+    const envoyer = async () => {
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      for (let i = 0; i < 4; i++) await attendre();
+    };
+    await envoyer();
+    expect(form.querySelector('[role="status"]').textContent).toBe('Choisis une réponse et écris ton motif.');
+    form.querySelector('input[value="accepter"]').checked = true;
+    form.querySelector('textarea').value = 'Chiffre provisoire.';
+    await envoyer();
+    const [, options] = fetchImpl.mock.calls.find(([, o]) => o?.method === 'POST');
+    expect(JSON.parse(options.body)).toEqual({ cas: 'en-cours-2026', choix: 'accepter', motif: 'Chiffre provisoire.' });
+    expect(form.querySelector('[role="status"]').textContent).toBe('Décision n° 1 enregistrée. Résultat retenu : ×30,6.');
+    expect(doc.querySelector('[data-labo="registre"] img')).toBeNull();
+    expect(doc.querySelector('[data-labo="registre"]').textContent).toContain('<img src=x onerror=1>');
+    expect(plat(doc.querySelector('[data-decision-de="en-cours-2026"]').textContent)).toContain('correction acceptée');
+    expect(form.querySelector('button').disabled).toBe(false);
+  });
+
+  it('dit pourquoi une décision est refusée', async () => {
+    const doc = await ouvrir((url) => (url === '/api/labo' ? reponse(200, bilan()) : reponse(429, { erreur: 'Beaucoup de décisions d’un coup.' })), { ouvrir: 'detail-2023' });
+    const form = doc.querySelector('#rejeu-detail-2023 form');
+    form.querySelector('input[value="verifier"]').checked = true;
+    form.querySelector('textarea').value = 'À vérifier.';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    for (let i = 0; i < 4; i++) await attendre();
+    expect(form.querySelector('[role="status"]').textContent).toBe('Beaucoup de décisions d’un coup.');
+  });
+
+  it('s’excuse quand le serveur ne répond pas ou n’a rien', async () => {
+    const panne = await ouvrir(() => reponse(500, undefined));
+    expect(panne.querySelector('[data-labo="phrase"]').textContent).toBe('Le labo ne répond pas.');
+    const vide = await ouvrir(() => reponse(200, { resultat: null }));
+    expect(vide.querySelector('[data-labo="phrase"]').textContent).toContain('vides');
+    expect(vide.querySelector('[data-labo="facteur"]').textContent).toBe('—');
+  });
+
+  it('se lance seule sur la page du labo', async () => {
+    vi.resetModules();
+    const fetchImpl = vi.fn(() => reponse(200, bilan()));
+    vi.stubGlobal('fetch', fetchImpl);
+    document.body.className = 'page-labo';
+    document.body.innerHTML = page;
+    await import('../../www/labo/labo.js');
+    for (let i = 0; i < 4; i++) await attendre();
+    expect(fetchImpl).toHaveBeenCalledWith('/api/labo', undefined);
+    expect(document.querySelector('[data-labo="facteur"]').textContent).toBe('×30,6');
+  });
+});
