@@ -17,6 +17,9 @@ export const TAILLE_CARTE = { l: 0.09, h: 0.126 };
 export const COULEURS_JETONS = ['#efe6d2', '#a3243b', '#c9a45c'];
 // La plaque de la salle, peinte dans la place libre de l'atlas des cartes.
 export const PLAQUE = { x: 160, y: 4 * CASE_CARTE.h + 8, l: 1860, h: CASE_CARTE.h - 16, texte: 'SALLE DE JEU DES SOUVENIRS · MODÈLE 2046' };
+export const PLAQUE_MACHINE = { x: 0, y: 5 * CASE_CARTE.h + 6, l: 720, h: 132, texte: 'MODÈLE 2046' };
+// Les ampoules du fronton : AMPOULES petites sphères sur l'arc, avec le bandeau, un seul maillage instancié.
+export const AMPOULES = 9;
 
 const BOIS = '#3a2418';
 const BORDEAUX = '#5a1f2a';
@@ -57,6 +60,16 @@ function fronton() {
   g.rotateX(-Math.PI / 2);
   g.translate(0, 1.66, -0.075);
   return teinter(g, BORDEAUX, 0.9);
+}
+
+// Le bandeau sous le fronton et les ampoules sur son arc (repère de la machine).
+export function formesLumieres() {
+  const formes = [boite(0.62, 0.05, 0.02, 0, 1.5, 0.16, '#ffffff')];
+  for (let k = 0; k < AMPOULES; k += 1) {
+    const a = (Math.PI * (k + 0.5)) / AMPOULES;
+    formes.push(sphere(0.022, -Math.cos(a) * 0.37, 1.66 + Math.sin(a) * 0.37, 0.16, '#ffffff', { segments: 8 }));
+  }
+  return formes;
 }
 
 // Le levier : tige et pommeau, pivot à l'origine (sa base), il s'abaisse autour de x.
@@ -173,8 +186,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   const leviers = new THREE.InstancedMesh(fusionner(formesLevier()), new THREE.MeshBasicMaterial({ vertexColors: true }), machines.length);
   leviers.name = 'casino-leviers';
   racine.add(leviers);
-  const bandeauGeo = new THREE.BoxGeometry(0.62, 0.06, 0.02);
-  const lumieres = new THREE.InstancedMesh(bandeauGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), machines.length);
+  const lumieres = new THREE.InstancedMesh(fusionner(formesLumieres()), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), machines.length);
   lumieres.name = 'casino-lumieres';
   racine.add(lumieres);
 
@@ -200,11 +212,17 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     texteAjuste(g, PLAQUE.texte, PLAQUE.x + PLAQUE.l / 2, PLAQUE.y + PLAQUE.h / 2, PLAQUE.l - 60, 96, 760);
+    g.fillStyle = TEINTES.laiton;
+    g.fillRect(PLAQUE_MACHINE.x, PLAQUE_MACHINE.y, PLAQUE_MACHINE.l, PLAQUE_MACHINE.h);
+    g.fillStyle = TEINTES.encre;
+    texteAjuste(g, PLAQUE_MACHINE.texte, PLAQUE_MACHINE.x + PLAQUE_MACHINE.l / 2, PLAQUE_MACHINE.y + PLAQUE_MACHINE.h / 2, PLAQUE_MACHINE.l - 40, 96, 760);
   }));
   texCartes.colorSpace = THREE.SRGBColorSpace;
   texCartes.anisotropy = 8;
-  const cartesGeo = carteGeometrie(TAILLE_CARTE.l, TAILLE_CARTE.h, CARTES_MAX + 1);
-  const cartes = new THREE.InstancedMesh(cartesGeo, materiauAtlas(texCartes), CARTES_MAX + 1);
+  // après les cartes : la plaque de la salle, puis une plaque par machine
+  const instancesCartes = CARTES_MAX + 1 + machines.length;
+  const cartesGeo = carteGeometrie(TAILLE_CARTE.l, TAILLE_CARTE.h, instancesCartes);
+  const cartes = new THREE.InstancedMesh(cartesGeo, materiauAtlas(texCartes), instancesCartes);
   cartes.name = 'casino-cartes';
   cartes.frustumCulled = false;
   racine.add(cartes);
@@ -255,7 +273,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   machines.forEach((m, i) => {
     for (let r = 0; r < 3; r += 1) poserRouleau(i, r, 0);
     poserLevier(i, 0);
-    m4.makeTranslation(m.x, 1.5, m.z + 0.16);
+    m4.makeTranslation(m.x, 0, m.z);
     lumieres.setMatrixAt(i, m4);
     eclairer(i, 0);
   });
@@ -272,6 +290,16 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     cartes.setMatrixAt(plaque, m4);
     uvBuf.setXYZW(plaque, PLAQUE.x / ATLAS_CARTES.l, 1 - (PLAQUE.y + PLAQUE.h) / ATLAS_CARTES.h, PLAQUE.l / ATLAS_CARTES.l, PLAQUE.h / ATLAS_CARTES.h);
   }
+  // les plaques des machines, sur la face du fronton
+  machines.forEach((m, i) => {
+    const l = 0.34;
+    e.set(Math.PI / 2, 0, 0);
+    q.setFromEuler(e);
+    v.set(m.x, 1.76, m.z + 0.153);
+    m4.compose(v, q, new THREE.Vector3(l / TAILLE_CARTE.l, 1, (l * PLAQUE_MACHINE.h) / PLAQUE_MACHINE.l / TAILLE_CARTE.h));
+    cartes.setMatrixAt(plaque + 1 + i, m4);
+    uvBuf.setXYZW(plaque + 1 + i, PLAQUE_MACHINE.x / ATLAS_CARTES.l, 1 - (PLAQUE_MACHINE.y + PLAQUE_MACHINE.h) / ATLAS_CARTES.h, PLAQUE_MACHINE.l / ATLAS_CARTES.l, PLAQUE_MACHINE.h / ATLAS_CARTES.h);
+  });
   for (let k = 0; k < CARTES_MAX; k += 1) cartes.setMatrixAt(k, zero);
   for (let k = 0; k < JETONS_MAX; k += 1) jetons.setMatrixAt(k, zero);
   uvBuf.needsUpdate = true;
