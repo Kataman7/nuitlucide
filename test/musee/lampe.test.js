@@ -137,6 +137,18 @@ describe('creerLampe', () => {
     expect(zone.dataset.lampe).toBe('plein-feu');
   });
 
+  it('signale chaque déplacement de la lampe', () => {
+    document.body.innerHTML = '<div id="z"></div>';
+    const z = document.getElementById('z');
+    z.getBoundingClientRect = () => rect(0, 0, 100, 100);
+    const file = [];
+    const surDeplacement = vi.fn();
+    const lampe = creerLampe(z, { reduit: true, planifier: (f) => file.push(f), surDeplacement });
+    lampe.viser(30, 40);
+    file.splice(0).forEach((f) => f());
+    expect(surDeplacement).toHaveBeenCalledWith(30, 40, true);
+  });
+
   it('se détache de la page', () => {
     const { zone, lampe, file } = scene();
     lampe.detruire();
