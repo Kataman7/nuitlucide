@@ -110,6 +110,9 @@ describe('le son des modules', () => {
     s.couper();
     expect(s.actif).toBe(false);
     expect(s.jouer('/x.mp3')).toBeNull();
+    expect(s.basculer()).toBe(true);
+    expect(s.actif).toBe(true);
+    expect(s.basculer()).toBe(false);
     expect(creerSons({}).actif).toBe(false);
     expect(creerSons({}).jouer('/x.mp3')).toBeNull();
   });
@@ -220,5 +223,26 @@ describe('le gestionnaire de modules', () => {
     expect(pos).toEqual({ x: 0, z: 0 });
     expect(demonter).toHaveBeenCalledOnce();
     expect(modules.modules[0].etat).toBe('demonte');
+  });
+});
+
+describe('les signes de la manette', () => {
+  it('vont aux modules abonnés, et plus après désabonnement', async () => {
+    const { modules } = monter();
+    const vus = [];
+    let desabonner = null;
+    modules.brancher({ nom: 'multi', monter: (ctx) => {
+      desabonner = ctx.entrees.surSigne((n) => vus.push(n));
+      ctx.entrees.surSigne(() => {
+        throw new Error('abonné en panne');
+      });
+    } });
+    modules.maj(0.016, new Set());
+    await attendre();
+    expect(modules.signe(2)).toBe(2);
+    expect(vus).toEqual([2]);
+    desabonner();
+    modules.signe(3);
+    expect(vus).toEqual([2]);
   });
 });

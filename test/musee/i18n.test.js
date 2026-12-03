@@ -44,7 +44,7 @@ describe('les textes d’interface en anglais', () => {
 
   it('n’a pas de traduction orpheline', async () => {
     const DICT = await dictionnaire();
-    const utilisees = new Set([...cles.keys(), 'switch', 'pleinFeu', 'hasardTire', 'hasardVoir', 'hasardTroisD', 'hasardRate', 'promptReflechit', 'promptReponse', 'promptVide']);
+    const utilisees = new Set([...cles.keys(), 'switch', 'pleinFeu', 'hasardTire', 'hasardVoir', 'hasardTroisD', 'hasardRate', 'promptReflechit', 'promptReponse', 'promptVide', 'directAucune', 'directUne', 'directPlusieurs']);
     expect(Object.keys(DICT.en).filter((k) => !utilisees.has(k))).toEqual([]);
   });
 });

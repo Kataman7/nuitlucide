@@ -263,18 +263,53 @@ describe('lancerJeu : clavier, manette et souris', () => {
     expect(jeu.torche.allumee).toBe(true);
   });
 
-  it('la manette tourne le regard par inclinaison et fait marcher par son joystick', () => {
+  it('la manette tourne le regard par son stick droit, lissé, et fait marcher par son joystick', () => {
     const { jeu, fenetre, images } = ctx;
     images(2);
-    manette(fenetre, { type: 'inclinaison', x: 0.5, y: 0 });
+    // dans la zone morte : rien
+    manette(fenetre, { type: 'inclinaison', x: 0.05, y: 0 });
     images(10);
-    expect(jeu.etat.yaw).toBeLessThan(-0.1);
+    expect(jeu.etat.yaw).toBe(0);
+    manette(fenetre, { type: 'inclinaison', x: 1, y: 0 });
+    images(30);
+    expect(jeu.etat.yaw).toBeLessThan(-0.5);
     manette(fenetre, { type: 'inclinaison', x: 0, y: 0 });
+    // le regard ralentit en douceur, puis s'arrête
+    images(60);
     const yaw = jeu.etat.yaw;
     images(5);
     expect(jeu.etat.yaw).toBe(yaw);
     manette(fenetre, { type: 'joystick', x: 0, y: -1 });
     expect(jeu.etat.joystick).toEqual({ x: 0, y: -1 });
+  });
+
+  it('les boutons de la manette v2 : lampe, courir tenu, son, menu et signes', () => {
+    const { jeu, fenetre, images } = ctx;
+    images(2);
+    manette(fenetre, { type: 'bouton', id: 'lampe', appui: true });
+    expect(jeu.torche.allumee).toBe(false);
+    manette(fenetre, { type: 'bouton', id: 'lampe', appui: false });
+    expect(jeu.torche.allumee).toBe(false);
+    manette(fenetre, { type: 'bouton', id: 'courir', appui: true });
+    expect(jeu.etat.courirTactile).toBe(true);
+    manette(fenetre, { type: 'bouton', id: 'courir', appui: false });
+    expect(jeu.etat.courirTactile).toBe(false);
+    manette(fenetre, { type: 'bouton', id: 'son', appui: true });
+    expect(jeu.modules.sons.actif).toBe(false);
+    // menu : retour au hall, ou l'on se relève
+    jeu.teleporter(0, -20);
+    manette(fenetre, { type: 'bouton', id: 'menu', appui: true });
+    images(1);
+    expect(jeu.moteur.camera.position.z).toBeCloseTo(7.2, 6);
+    jeu.modules.assise.prendre({ position: { x: 1, y: 1.2, z: 1 } });
+    manette(fenetre, { type: 'bouton', id: 'menu', appui: true });
+    expect(jeu.modules.assise.assis).toBe(false);
+    // les signes vont aux modules (le gestionnaire les distribue) ; un bouton inconnu ne fait rien
+    const signe = vi.spyOn(jeu.modules, 'signe');
+    manette(fenetre, { type: 'bouton', id: 'signe-3', appui: true });
+    manette(fenetre, { type: 'bouton', id: 'inconnu', appui: true });
+    expect(signe).toHaveBeenCalledWith(3);
+    expect(signe).toHaveBeenCalledOnce();
   });
 
   it('souris : un clic demande le verrou du pointeur ; verrouillée, elle tourne le regard', () => {
