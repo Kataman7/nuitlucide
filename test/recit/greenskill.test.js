@@ -11,6 +11,7 @@ import {
   enMarkdown,
   estMinifie,
   lireArguments,
+  normaliser,
   parcourir,
   principal,
 } from '../../greenskill/skills/greenskill-analyser/scripts/detecter.mjs';
@@ -158,6 +159,12 @@ describe('règles JavaScript et 3D', () => {
     expect(regles(boucleRendu('gl.readPixels(0, 0, 1, 1, f, t, p);'))).toContain('relecture-gpu');
     expect(regles(boucleRendu('const h = el.offsetHeight;'))).toContain('mise-en-page-rendu');
     expect(regles(boucleRendu("console.log('image');"))).toContain('console-rendu');
+  });
+
+  it('repère une propriété CSS personnalisée réécrite à chaque image', () => {
+    expect(regles(boucleRendu("main.style.setProperty('--lx', `${x}px`);"))).toContain('variable-css-animee');
+    expect(regles(boucleRendu("el.style.setProperty('opacity', '1');"))).not.toContain('variable-css-animee');
+    expect(regles("main.style.setProperty('--lx', '0px');")).toEqual([]);
   });
 
   it('repère la compilation des shaders interrogée à chaque image et laissée vérifiée', () => {
@@ -347,10 +354,23 @@ describe('parcours, rapport et ligne de commande', () => {
     expect(enMarkdown({ fichiersAnalyses: 0, total: 0, parGravite: {}, problemes: [] })).toContain('0 problème(s)');
   });
 
+  it('garde le contexte de tout le dossier mais ne rapporte que la portion demandée', () => {
+    mkdirSync(path.join(dossier, 'portee'));
+    writeFileSync(path.join(dossier, 'portee', 'boucle.js'), 'function animer() {\n  requestAnimationFrame(animer);\n  monde.update();\n}\n');
+    writeFileSync(path.join(dossier, 'portee', 'monde.js'), 'export const monde = {\n  update() {\n    const v = new Vector3();\n  },\n};\n');
+    const seul = detecter([path.join(dossier, 'portee', 'monde.js')], { base: dossier });
+    expect(seul.problemes.map((p) => p.regle)).not.toContain('alloc-rendu');
+    const portee = detecter([dossier], { base: dossier, seulement: ['portee/monde.js'] });
+    expect(portee.problemes.map((p) => `${p.regle}@${p.fichier}`)).toEqual(['alloc-rendu@portee/monde.js']);
+    expect(detecter([dossier], { base: dossier, seulement: ['portee'] }).problemes.every((p) => p.fichier.startsWith('portee/'))).toBe(true);
+    expect(normaliser('.\\src\\monde.js')).toBe('src/monde.js');
+    expect(lireArguments(['.', '--seulement', './www/lampe.js']).seulement).toEqual(['www/lampe.js']);
+  });
+
   it('lit les arguments et refuse une gravité inconnue', () => {
     expect(lireArguments([])).toMatchObject({ chemins: ['.'], minGravite: 'basse', strict: false });
     expect(lireArguments(['a', '--json', 'r.json', '--md', 'r.md', '--min-gravite', 'haute', '--strict'])).toEqual({
-      chemins: ['a'], json: 'r.json', md: 'r.md', minGravite: 'haute', strict: true,
+      chemins: ['a'], json: 'r.json', md: 'r.md', minGravite: 'haute', strict: true, seulement: [],
     });
     expect(() => lireArguments(['--min-gravite', 'extreme'])).toThrow(/Gravité inconnue/);
   });

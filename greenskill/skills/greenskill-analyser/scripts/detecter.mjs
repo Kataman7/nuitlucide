@@ -4,7 +4,10 @@
 // Aucune dépendance : Node 18 ou plus récent suffit.
 //
 //   node detecter.mjs <dossier ou fichier>... [--json rapport.json] [--md rapport.md]
-//                     [--min-gravite haute|moyenne|basse] [--strict]
+//                     [--min-gravite haute|moyenne|basse] [--strict] [--seulement <chemin>]
+//
+// --seulement : analyser tout le dossier (pour savoir qui appelle quoi à chaque
+// image), mais ne rapporter que les problèmes de la portion demandée.
 //
 // Une ligne marquée « greenskill-ignore » (sur la ligne ou celle du dessus) est
 // ignorée : c'est ainsi qu'on consigne un faux positif confirmé.
@@ -164,7 +167,7 @@ function compter(problemes, cle) {
 }
 
 /** Analyse un ou plusieurs chemins et rend le rapport complet. */
-export function detecter(chemins, { minGravite = 'basse', base = process.cwd() } = {}) {
+export function detecter(chemins, { minGravite = 'basse', base = process.cwd(), seulement = [] } = {}) {
   const rang = GRAVITES.indexOf(minGravite);
   const preps = [];
   const trouves = [];
@@ -179,7 +182,8 @@ export function detecter(chemins, { minGravite = 'basse', base = process.cwd() }
   propagerRendu(preps.map((p) => p.analyse));
   for (const prep of preps) trouves.push(...appliquerRegles(prep));
   const analyses = preps.length;
-  const problemes = trouves.filter((p) => GRAVITES.indexOf(p.gravite) <= rang);
+  const dansPortee = (f) => !seulement.length || seulement.some((s) => f === s || f.startsWith(s.endsWith('/') ? s : `${s}/`));
+  const problemes = trouves.filter((p) => GRAVITES.indexOf(p.gravite) <= rang && dansPortee(p.fichier));
   problemes.sort((a, b) => GRAVITES.indexOf(a.gravite) - GRAVITES.indexOf(b.gravite) || a.fichier.localeCompare(b.fichier) || a.ligne - b.ligne);
   return {
     outil: 'greenskill-analyser',
@@ -217,15 +221,19 @@ export function enMarkdown(rapport) {
   return lignes.join('\n');
 }
 
+/** Chemin relatif au format du rapport : barres obliques, sans « ./ » en tête. */
+export const normaliser = (chemin) => String(chemin).replaceAll('\\', '/').replace(/^\.\//, '');
+
 /** Lit les arguments de la ligne de commande. */
 export function lireArguments(argv) {
-  const options = { chemins: [], json: null, md: null, minGravite: 'basse', strict: false };
+  const options = { chemins: [], json: null, md: null, minGravite: 'basse', strict: false, seulement: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--json') options.json = argv[(i += 1)];
     else if (a === '--md') options.md = argv[(i += 1)];
     else if (a === '--min-gravite') options.minGravite = argv[(i += 1)];
     else if (a === '--strict') options.strict = true;
+    else if (a === '--seulement') options.seulement.push(normaliser(argv[(i += 1)]));
     else options.chemins.push(a);
   }
   if (!GRAVITES.includes(options.minGravite)) throw new Error(`Gravité inconnue : ${options.minGravite} (haute, moyenne ou basse)`);
@@ -236,7 +244,7 @@ export function lireArguments(argv) {
 /** Point d'entrée : rend le code de sortie (1 en mode strict si un problème grave reste). */
 export function principal(argv, ecrire = (t) => process.stdout.write(t)) {
   const options = lireArguments(argv);
-  const rapport = detecter(options.chemins, { minGravite: options.minGravite });
+  const rapport = detecter(options.chemins, { minGravite: options.minGravite, seulement: options.seulement });
   const markdown = enMarkdown(rapport);
   if (options.json) writeFileSync(options.json, `${JSON.stringify(rapport, null, 2)}\n`);
   if (options.md) writeFileSync(options.md, `${markdown}\n`);

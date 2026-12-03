@@ -21,6 +21,7 @@ Ce skill applique un catalogue de motifs gourmands mesurés (`regles.md`) avec u
    node <dossier-du-skill>/scripts/detecter.mjs <chemin> --json greenskill-rapport.json --md greenskill-rapport.md
    ```
    `--min-gravite haute` pour un premier passage rapide ; `--strict` rend le code de sortie 1 s'il reste un problème grave (utile en intégration continue).
+   **Si la portion est un fichier ou un sous-dossier, analyse quand même tout le code source et filtre** : `detecter.mjs src www --seulement www/lampe.js`. Le détecteur a besoin des autres fichiers pour savoir qu'une fonction est appelée à chaque image depuis une boucle de rendu définie ailleurs ; seul, le fichier paraît anodin.
 3. **Confirme chaque cas**, gravité haute d'abord. Ouvre le fichier à la ligne indiquée et réponds à deux questions :
    - combien de fois ce code s'exécute-t-il (une fois au démarrage, à chaque requête, à chaque image, à chaque élément d'une liste de quelle taille) ?
    - que coûte une exécution (allocation, accès réseau, disque, GPU) ?

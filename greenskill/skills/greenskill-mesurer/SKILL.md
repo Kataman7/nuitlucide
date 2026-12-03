@@ -30,6 +30,7 @@ Le script ouvre la page sans interface, attend la fin du chargement, puis observ
 | `imagesParSeconde`, `tempsImageMoyenMs`, `tempsImageP95Ms`, `imagesLongues` | Fluidité : une image de plus de 50 ms se voit. |
 | `chargementKo`, `requetes` | Poids et nombre de requêtes au chargement, cache désactivé. |
 | `tasMo` | Mémoire JavaScript utilisée. |
+| `miseEnPageMsParSeconde`, `misesEnPageParSeconde`, `stylesMsParSeconde`, `scriptMsParSeconde`, `tachesMsParSeconde` | Travail du fil principal pendant la fenêtre : mises en page forcées, recalcul des styles, script. C'est ici qu'apparaît une lecture de dimensions après une écriture de style (règle `mise-en-page-rendu`). |
 
 Règles pour une mesure honnête :
 1. Même machine, même navigateur, même url, même taille d'écran avant et après.
