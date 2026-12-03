@@ -997,6 +997,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/capsule-pretee-2036",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur une estrade de bois, une capsule de sauvetage étroite peinte en blanc et rouge, à la porte grillagée semée de petites étoiles rouges.",
     "objet3d": "Capsule de sauvetage cylindrique étroite, peinte en blanc et rouge, de la taille d’un homme, avec de petites étoiles peintes sur sa porte grillagée.",
     "racine": {
       "titre": "Les 33 de la mine San José",
@@ -1031,6 +1034,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ligne-electrique-iles-2038",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, la maquette en bois peint d’un petit avion à hélice à longues ailes, sur un carré d’herbe avec deux éoliennes miniatures.",
     "objet3d": "Maquette en bois peint d’un petit avion à hélices et à longues ailes, sur un socle, avec deux éoliennes miniatures à côté.",
     "racine": {
       "titre": "Le tour du monde de Solar Impulse 2",
@@ -1065,6 +1071,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/registre-mains-tendues-2033",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, un épais registre relié de toile bleue, gonflé de fiches cornées, avec une lampe de plongée jaune posée dessus.",
     "objet3d": "Épais registre relié de toile bleue, plein de fiches cornées, avec une lampe de plongée jaune posée dessus.",
     "racine": {
       "titre": "Les treize de la grotte de Tham Luang",
