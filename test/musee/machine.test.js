@@ -33,9 +33,10 @@ describe('la mécanique', () => {
   });
 
   it('range une année dans son époque', () => {
-    expect(epoque(2006)).toBe('2006 → 2010');
-    expect(epoque(2026)).toBe('2021 → 2026');
-    expect(epoque(2046)).toBe('2037 → 2046');
+    expect(epoque(2026)).toBe('2026 → 2030');
+    expect(epoque(2033)).toBe('2031 → 2035');
+    expect(epoque(2040)).toBe('2036 → 2040');
+    expect(epoque(2046)).toBe('2041 → 2046');
     expect(epoque(1999)).toBe('1999 → 1999');
   });
 
@@ -60,8 +61,8 @@ describe('la mécanique', () => {
   });
 
   it('donne les trois rouleaux d’une œuvre', () => {
-    const r = rouleaux(musee.oeuvre('trou-noir-2019'), musee.salles);
-    expect(r.map((x) => x.valeur)).toEqual(['2016 → 2020', 'Espace', 'Collaboration Event Horizon Telescope']);
+    const r = rouleaux(musee.oeuvre('tuile-mer-2034'), musee.salles);
+    expect(r.map((x) => x.valeur)).toEqual(['2031 → 2035', musee.salle('climat').nom, 'Un atelier de céramistes et d’hydrologues']);
     expect(rouleaux({ ...commune, salle: 'inconnue' }, musee.salles)[1].valeur).toBe('inconnue');
   });
 

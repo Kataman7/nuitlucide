@@ -11,7 +11,7 @@ export const GAINS = { commune: 0, rare: 1, 'légendaire': 3 };
 export const DOUBLON = 1;
 // Garantie : au plus tard au 12e tirage, la machine sort une légendaire.
 export const GARANTIE = 12;
-export const EPOQUES = [[2006, 2010], [2011, 2015], [2016, 2020], [2021, 2026], [2027, 2036], [2037, 2046]];
+export const EPOQUES = [[2026, 2030], [2031, 2035], [2036, 2040], [2041, 2046]];
 export const NOMS_RARETE = { commune: 'Commune', rare: 'Rare', 'légendaire': 'Légendaire' };
 
 // Hasard du navigateur, sans Math.random : un nombre dans [0, 1[.

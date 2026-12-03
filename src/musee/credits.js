@@ -19,16 +19,27 @@ export const natureVisuel = (o) => (/générée/i.test(o.credit ?? '') ? 'Objet 
 
 const lien = (url, texte) => (url ? `<a href="${esc(url)}">${typo(texte)}</a>` : typo(texte));
 
+// Une ligne par image : celle de l'œuvre (un objet du futur, généré), puis celle de sa
+// racine (la réussite réelle d'aujourd'hui, souvent une photographie libre).
+function lignesImagesDe(o) {
+  const ancre = `<a href="/visite#oeuvre-${esc(o.id)}">${typo(o.titre)}</a>`;
+  const lignes = [];
+  if (o.visuel) lignes.push(`<tr><th scope="row">${ancre}</th><td>${lien(o.creditUrl, o.credit)}</td><td>Souvenir du futur&nbsp;: l’objet n’existe pas encore</td></tr>`);
+  const r = o.racine;
+  if (r?.visuel) lignes.push(`<tr><th scope="row">${typo(r.titre)}, racine de ${ancre}</th><td>${lien(r.creditUrl, r.credit)}</td><td>${natureVisuel(r)}</td></tr>`);
+  return lignes;
+}
+
 export function renderCredits(musee) {
-  const images = musee.oeuvres.filter((o) => o.visuel);
+  const parOeuvre = musee.oeuvres.flatMap(lignesImagesDe);
   const lignesImages = [
-    ...images.map((o) => `<tr><th scope="row"><a href="/visite#oeuvre-${esc(o.id)}">${typo(o.titre)}</a></th><td>${lien(o.creditUrl, o.credit)}</td><td>${o.type === 'futur' ? 'Souvenir du futur&nbsp;: l’objet n’existe pas encore' : natureVisuel(o)}</td></tr>`),
+    ...parOeuvre,
     ...IMAGES_DU_SITE.map((i) => `<tr><th scope="row">${typo(i.titre)}</th><td>${typo(i.credit)}</td><td>${typo(i.remarque)}</td></tr>`),
   ].join('\n');
   const sources = musee.oeuvres
-    .filter((o) => o.type === 'reelle')
-    .sort((a, b) => a.annee - b.annee)
-    .map((o) => `<li><a href="/visite#oeuvre-${esc(o.id)}">${typo(o.titre)}</a> (${esc(o.annee)})&nbsp;: ${lien(o.source, o.sourceNom)}, consultée le ${dateLongue(o.sourceDate)}.</li>`)
+    .filter((o) => o.racine)
+    .sort((a, b) => a.racine.annee - b.racine.annee)
+    .map(({ id, titre, racine: r }) => `<li>${typo(r.titre)} (${esc(r.annee)}), racine de <a href="/visite#oeuvre-${esc(id)}">${typo(titre)}</a>&nbsp;: ${lien(r.source, r.sourceNom)}, consultée le ${dateLongue(r.sourceDate)}.</li>`)
     .join('\n');
   const polices = POLICES.map((p) => `<li><a href="${esc(p.url)}">${typo(p.nom)}</a>, de ${typo(p.auteur)}, sous licence SIL Open Font License 1.1.</li>`).join('\n');
 
@@ -49,7 +60,7 @@ export function renderCredits(musee) {
 <h1>Crédits</h1>
 <p class="chapeau">Chaque image, chaque police et chaque fait du musée a un auteur. Les voici.</p>
 <h2>Images</h2>
-<p>${images.length} visuels d’œuvres. Les photographies sont sous licence libre&nbsp;; les objets du futur sont des images générées, puisqu’ils n’existent pas encore.</p>
+<p>${parOeuvre.length} visuels d’œuvres et de leurs racines. Les photographies sont sous licence libre&nbsp;; les objets du futur sont des images générées, puisqu’ils n’existent pas encore.</p>
 <div class="tableau" role="region" aria-label="Crédits des images" tabindex="0">
 <table class="credits">
 <thead><tr><th scope="col">Œuvre</th><th scope="col">Auteur et licence</th><th scope="col">Nature</th></tr></thead>
@@ -59,7 +70,7 @@ ${lignesImages}
 </table>
 </div>
 <h2>Sources des faits</h2>
-<p>Chaque œuvre réelle renvoie à sa source, relue à la date indiquée.</p>
+<p>Chaque souvenir du futur né d’une réussite réelle renvoie à la source de sa racine, relue à la date indiquée.</p>
 <ul class="credits-sources">
 ${sources}
 </ul>

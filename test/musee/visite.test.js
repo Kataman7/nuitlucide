@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { chargerMusee, lireEditions } from '../../src/data/musee.js';
 import { createLogger } from '../../src/logs/logger.js';
-import { dateCartel, dateLongue, esc, renderEdition, renderOeuvre, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
+import { dateCartel, dateLongue, esc, renderEdition, renderOeuvre, renderRacine, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
 
 const musee = chargerMusee();
 const editions = lireEditions();
@@ -27,16 +27,26 @@ describe('rendu de la visite', () => {
     expect(dateCartel({ type: 'reelle', annee: 2018, date: null })).toBe('2018');
   });
 
-  it('rend une œuvre réelle avec sa source et une œuvre du futur avec son visuel', () => {
-    const reelle = renderOeuvre(musee.oeuvre('trou-noir-2019'));
-    expect(reelle).toContain('id="oeuvre-trou-noir-2019"');
-    expect(reelle).toContain('data-reveil="trou-noir-2019"');
-    expect(reelle).toContain('href="https://www.eso.org/public/news/eso1907/"');
-    expect(reelle).toContain('10 avril 2019');
+  it('rend un souvenir du futur avec sa racine réelle, sourcée et datée', () => {
+    const film = renderOeuvre(musee.oeuvre('film-trou-noir-2036'));
+    expect(film).toContain('id="oeuvre-film-trou-noir-2036"');
+    expect(film).toContain('data-reveil="film-trou-noir-2036"');
+    expect(film).toContain('cartel-futur');
+    expect(film).toContain('Souvenir du futur, vers 2036');
+    expect(film).toContain('<span class="racine-mot">Ses racines</span> La première image d’un trou noir, 10 avril 2019');
+    expect(film).toContain('href="https://www.eso.org/public/news/eso1907/"');
+    expect(film).toContain('<summary>L’histoire vraie</summary>');
+    expect(film).toContain('src="/assets/oeuvres/trou-noir-2019-800.webp"');
+    expect(film).toContain('Event Horizon Telescope Collaboration, CC BY 4.0');
+  });
+
+  it('rend un souvenir inventé de toutes pièces avec son visuel, sans racine', () => {
     const futur = renderOeuvre(musee.oeuvre('tuile-mer-2034'));
     expect(futur).toContain('cartel-futur');
     expect(futur).toContain('src="/assets/futur-tuile-dessalement-800.webp"');
     expect(futur).toContain('rien ne prouve encore');
+    expect(futur).not.toContain('cartel-racine');
+    expect(renderRacine({ titre: 'T', annee: 2010, qui: 'Q', resume: 'R', texte: 'X' })).toContain('T, 2010');
   });
 
   it('rend les éditions de la Nuit de l’Info, chiffres absents compris', () => {
@@ -79,6 +89,6 @@ describe('routes du musée', () => {
     const res = await request(app).get('/api/musee');
     expect(res.status).toBe(200);
     expect(res.body.salles).toHaveLength(musee.salles.length);
-    expect(res.body.oeuvres.map((o) => o.id)).toContain('trou-noir-2019');
+    expect(res.body.oeuvres.map((o) => o.id)).toContain('film-trou-noir-2036');
   });
 });
