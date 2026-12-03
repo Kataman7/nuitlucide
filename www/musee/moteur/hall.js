@@ -1,6 +1,7 @@
 // Le hall de l'oubli et la salle de l'Espace : plan, matières, socles et œuvres de démonstration.
 // Aucune lumière three : tout est éclairé par la lampe (torche.js), une ambiance bleutée faible et des émissifs.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boiteCentree, boiteDuMur } from './collisions.js';
 import { hachage, installerTorche } from './torche.js';
 
@@ -444,7 +445,18 @@ export function formeArcades(longueur, hauteur, centres, { largeur, hauteur: hAr
 }
 
 // un mur latéral à arcades, dans son repère local (x le long du mur, z vers la salle), puis tourné en place
-function creerMurArcades(m, s, { materiau, niche, galerie, cadre, tm, doc }) {
+// moulures de pierre d'un mur à arcades, fusionnées en un seul maillage : archivoltes, piédroits et corniche
+export function geometrieMoulures(longueur, hauteur, centres, epaisseur, { largeur, hauteur: hArche } = ARCHE) {
+  const r = largeur / 2;
+  const pieces = [new THREE.BoxGeometry(longueur, 0.22, 0.18).translate(0, hauteur - 0.4, epaisseur + 0.05)];
+  for (const c of centres) {
+    pieces.push(new THREE.TorusGeometry(r + 0.07, 0.07, 8, 28, Math.PI).translate(c, hArche - r, epaisseur));
+    for (const cote of [-1, 1]) pieces.push(new THREE.BoxGeometry(0.14, hArche - r, 0.1).translate(c + cote * (r + 0.07), (hArche - r) / 2, epaisseur));
+  }
+  return mergeGeometries(pieces);
+}
+
+function creerMurArcades(m, s, { materiau, niche, galerie, cadre, moulure, tm, doc }) {
   const e = PLAN.epaisseur;
   const ouest = m.x0 < 0;
   const sens = ouest ? -1 : 1;
@@ -458,6 +470,7 @@ function creerMurArcades(m, s, { materiau, niche, galerie, cadre, tm, doc }) {
   const centres = m.arches.map((a) => local(a.z));
   const mur = new THREE.Mesh(new THREE.ExtrudeGeometry(formeArcades(longueur, s.hauteur, centres), { depth: e, bevelEnabled: false, curveSegments: 20 }), materiau);
   g.add(mur);
+  if (moulure) g.add(new THREE.Mesh(geometrieMoulures(longueur, s.hauteur, centres, e), moulure));
   for (const a of m.arches) {
     const profondeur = a.galerie ? 3.2 : 1.3;
     const creux = new THREE.Mesh(new THREE.BoxGeometry(ARCHE.largeur, ARCHE.hauteur, profondeur), a.galerie ? galerie : niche);
@@ -549,6 +562,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   texArcades?.repeat.set(1, 1 / hHall);
   const arcades = {
     materiau: tm({ color: PLAN.salles[0].mur, map: texArcades ?? null }),
+    moulure: tm({ color: 0xa39a8b }, [16, 0.06]),
     niche: tm({ color: 0x5a554c, side: THREE.BackSide }),
     galerie: tm({ color: 0x1c2230, side: THREE.BackSide }),
     cadre: cadreMat,
