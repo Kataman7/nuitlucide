@@ -15,9 +15,9 @@
     "source": "https://www.nobelprize.org/prizes/chemistry/2020/press-release/",
     "sourceNom": "Comité Nobel, communiqué du prix de chimie 2020",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/crispr-2012",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, de minuscules ciseaux de laiton ouverts sur une lame de microscope portant une goutte."
   },
   {
     "id": "vaccin-ebola-2019",
@@ -35,9 +35,9 @@
     "source": "https://en.wikipedia.org/wiki/RVSV-ZEBOV_vaccine",
     "sourceNom": "Wikipédia (anglais), « rVSV-ZEBOV vaccine »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/vaccin-ebola-2019",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Une glacière de terrain cabossée, ouverte sur des flacons de vaccin posés dans le givre."
   },
   {
     "id": "arn-messager-2020",
@@ -55,9 +55,9 @@
     "source": "https://www.nobelprize.org/prizes/medicine/2023/press-release/",
     "sourceNom": "Comité Nobel, communiqué du prix de médecine 2023",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/arn-messager-2020",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Un petit flacon de vaccin à capsule bleue dans un support de laiton, à côté d’une seringue vide."
   },
   {
     "id": "alphafold-2020",
@@ -75,9 +75,9 @@
     "source": "https://www.nobelprize.org/prizes/chemistry/2024/press-release/",
     "sourceNom": "Comité Nobel, communiqué du prix de chimie 2024",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/alphafold-2020",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Une sculpture de bois clair en rubans et en spirales, une protéine repliée tenue par des tiges de laiton."
   },
   {
     "id": "vaccin-paludisme-2021",
@@ -95,9 +95,9 @@
     "source": "https://www.who.int/news/item/06-10-2021-who-recommends-groundbreaking-malaria-vaccine-for-children-at-risk",
     "sourceNom": "OMS, communiqué du 6 octobre 2021",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/vaccin-paludisme-2021",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, une moustiquaire blanche pliée à côté d’un flacon de vaccin et d’un petit carnet de vaccination."
   },
   {
     "id": "pansement-bleu-2031",
@@ -196,9 +196,9 @@
     "source": "https://www.nobelprize.org/prizes/chemistry/2019/press-release/",
     "sourceNom": "Comité Nobel, communiqué du prix de chimie 2019",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/batterie-lithium-2019",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Une pile cylindrique coupée en deux qui montre ses feuilles de cuivre enroulées, à côté d’un vieux téléphone portable."
   },
   {
     "id": "solaire-2020",
@@ -503,9 +503,9 @@
     "source": "https://www.w3.org/TR/WCAG20/",
     "sourceNom": "W3C, recommandation WCAG 2.0",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/wcag-2008",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sous verre, une feuille embossée de points braille, une loupe et un casque audio usé."
   },
   {
     "id": "wikidata-2012",
@@ -523,9 +523,9 @@
     "source": "https://en.wikipedia.org/wiki/Wikidata",
     "sourceNom": "Wikipédia (anglais), « Wikidata »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/wikidata-2012",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Un tiroir de fichier en chêne ouvert sur des fiches reliées entre elles par des fils rouges."
   },
   {
     "id": "raspberry-pi-2012",
@@ -564,9 +564,9 @@
     "source": "https://letsencrypt.org/2015/12/03/entering-public-beta.html",
     "sourceNom": "Let’s Encrypt, « Entering Public Beta »",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/lets-encrypt-2015",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Un vieux cadenas de laiton fermé et sa petite clé, posés sur un velours vert."
   },
   {
     "id": "software-heritage-2016",
@@ -584,9 +584,9 @@
     "source": "https://www.softwareheritage.org/faq/",
     "sourceNom": "Software Heritage, foire aux questions",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/software-heritage-2016",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, une pile de disquettes, un ruban de papier perforé et un disque dur ouvert."
   },
   {
     "id": "plage-braille-2028",
