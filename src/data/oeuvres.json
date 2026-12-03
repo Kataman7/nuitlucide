@@ -216,9 +216,10 @@
     "source": "https://www.iea.org/reports/world-energy-outlook-2020",
     "sourceNom": "Agence internationale de l’énergie, World Energy Outlook 2020",
     "sourceDate": "2026-12-03",
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/solaire-2020",
+    "credit": "AllTheUsernamesAreInUse, CC0",
+    "alt": "Vue aérienne d’une grande centrale photovoltaïque près de Mead (Nebraska) : rangées de panneaux au milieu des champs.",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mead,_Nebraska_solar_farm_aerial_2026_(cropped).jpg"
   },
   {
     "id": "fusion-nif-2022",

@@ -45,6 +45,14 @@ describe('les données du musée', () => {
     expect(oeuvres.filter((o) => o.type === 'futur')).toHaveLength(16);
   });
 
+  it('montrent chaque œuvre avec un visuel crédité et décrit', () => {
+    for (const o of oeuvres) {
+      expect(o.visuel, o.id).toMatch(/^\/assets\//);
+      expect(o.credit, o.id).toBeTruthy();
+      expect(o.alt, o.id).toBeTruthy();
+    }
+  });
+
   it('ont au moins une légendaire, pour le jackpot de la machine', () => {
     expect(oeuvres.some((o) => o.rarete === 'légendaire')).toBe(true);
   });
