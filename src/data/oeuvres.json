@@ -789,6 +789,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/langues-sans-ecriture-2035",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, un cahier d’écolier ouvert et, posé dessus, un petit enregistreur de poche en cuir et bois avec un micro de laiton.",
     "objet3d": "Petit enregistreur de poche ancien en bois et cuir, avec un micro de laiton, posé sur un cahier d’écolier ouvert.",
     "racine": {
       "titre": "Wikidata, la mémoire partagée des faits",
@@ -822,6 +825,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ordinateur-trente-ans-2029",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, un boîtier de bois clair ouvert sur une carte électronique verte vissée, à côté d’un tournevis à manche rouge.",
     "objet3d": "Petite carte électronique verte vissée dans un boîtier de bois clair ouvert, à côté d’un tournevis à manche rouge.",
     "racine": {
       "titre": "Le Raspberry Pi",
@@ -856,6 +862,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/grand-changement-serrures-2034",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un gros cadenas de laiton ouvert et un trousseau de clés neuves sur un coussin de velours bleu nuit.",
     "objet3d": "Gros cadenas de laiton ouvert, posé à côté d’un trousseau de clés neuves sur un coussin de velours bleu nuit.",
     "racine": {
       "titre": "Le cadenas pour tous",
@@ -889,6 +898,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/code-services-publics-2028",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, une boîte d’archives en carton gris ouverte, pleine de disquettes et de clés USB aux étiquettes vierges.",
     "objet3d": "Boîte d’archives en carton gris ouverte, pleine de disquettes et de clés USB aux étiquettes blanches vierges.",
     "racine": {
       "titre": "Software Heritage, l’archive universelle du code source",
