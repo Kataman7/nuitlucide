@@ -99,7 +99,7 @@ export function placerSalles(salles) {
     // la baie prolonge le musée au nord : son mur sud est le mur nord de la salle qu'elle prolonge, percé d'une porte
     const cx = (fond.x0 + fond.x1) / 2;
     const r = rect({ x0: cx - BAIE.largeur / 2, x1: cx + BAIE.largeur / 2, z0: fond.z0 - BAIE.profondeur, z1: fond.z0, hauteur: BAIE.hauteur });
-    const porte = { x: cx, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE };
+    const porte = { x: cx, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE, vers: baie.id };
     // sans salle des 20 ans, la baie ferme la galerie à sa place (côté nord, avec son propre mur d'entrée)
     places.push({ ...r, id: baie.id, nom: baie.nom, type: baie.type, cote: finale ? 'fond' : 'nord', via: fond.id, annexe: true, porte, vitre: 'nord', entree: { x0: fond.x0, x1: fond.x1 } });
     if (finale) {
