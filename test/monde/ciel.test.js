@@ -129,6 +129,26 @@ describe('creerCiel', () => {
     expect(ciel.atmosphere.material.uniforms.uLueur.value).toBeCloseTo(orbite.etat.lueur);
   });
 
+  it('trace tout pendant quelques images de chauffe, même la Terre cachée, sans rien montrer', () => {
+    const ciel = creerCiel({ etoiles: 10 });
+    ciel.etat.terreVisible = false;
+    ciel.etat.chauffe = 2;
+    const o = creerOrbite().etat;
+    for (let i = 0; i < 2; i++) {
+      ciel.maj(o, camera());
+      expect(ciel.terre.parent.parent.visible).toBe(true);
+      expect(ciel.aurore.visible).toBe(true);
+      expect(ciel.cargo.visible).toBe(true);
+      expect(ciel.cargo.material.uniforms.uForce.value).toBe(0);
+      expect(ciel.aurore.material.uniforms.uForce.value).toBe(0);
+    }
+    ciel.maj(o, camera());
+    expect(ciel.etat.chauffe).toBe(0);
+    expect(ciel.terre.parent.parent.visible).toBe(false);
+    expect(ciel.aurore.visible).toBe(false);
+    expect(ciel.cargo.visible).toBe(false);
+  });
+
   it('cache la Terre quand la baie n’est pas en vue', () => {
     const ciel = creerCiel({ etoiles: 10 });
     ciel.etat.terreVisible = false;

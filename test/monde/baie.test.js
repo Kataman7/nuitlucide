@@ -81,14 +81,15 @@ describe('amenagerBaie', () => {
 });
 
 describe('bancsDeGalerie, placeAssise, boiteBanc', () => {
-  it('pose deux bancs dans l’axe de la galerie ; assis, on regarde la voûte', () => {
+  it('pose deux bancs dans l’axe de la galerie ; assis, on regarde vers la baie, au bout', () => {
     const b = bancsDeGalerie();
     expect(b).toHaveLength(2);
     for (const x of b) {
       expect(x.x).toBe((GALERIE.x0 + GALERIE.x1) / 2);
       expect(x.z).toBeLessThan(GALERIE.z1);
       expect(x.z).toBeGreaterThan(GALERIE.z0);
-      expect(x.regard.pitch).toBeGreaterThan(0.8);
+      expect(x.regard.yaw).toBeCloseTo(0);
+      expect(Math.abs(x.orientation)).toBeCloseTo(Math.PI);
     }
   });
   it('assoit la caméra au milieu du banc, à hauteur des yeux assis', () => {

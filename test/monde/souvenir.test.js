@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Tests de www/musee/monde/souvenir.js : la borne « Ton souvenir du futur », sans texte libre.
 import { describe, expect, it, vi } from 'vitest';
-import { API, chargerChoix, chargerSouvenirs, creerParcours, deposerSouvenir, elementCartel, monterBorne } from '../../www/musee/monde/souvenir.js';
+import { API, chargerChoix, chargerSouvenirs, choixDeLEtape, creerParcours, deposerSouvenir, elementCartel, monterBorne } from '../../www/musee/monde/souvenir.js';
 
 const ETAPES = [
   { id: 'domaine', question: 'Dans quel domaine ?', choix: [{ id: 'ocean', libelle: 'Les océans' }, { id: 'forets', libelle: 'Les forêts' }] },
@@ -56,6 +56,33 @@ describe('creerParcours', () => {
     expect(p.etape).toBeNull();
     expect(p.phrase()).toBe('Les forêts, Une classe de CM2 de Brest, ont fait repousser une forêt, 2038');
     expect(p.choisir('ocean')).toBe(false);
+  });
+});
+
+describe('réussites selon le domaine (parDomaine)', () => {
+  const PAR_DOMAINE = [
+    ETAPES[0],
+    { id: 'reussite', question: 'Qu’ont-ils réussi ?', parDomaine: { ocean: [{ id: 'poissons', libelle: 'ont fait revenir les poissons' }], forets: [{ id: 'chenes', libelle: 'ont replanté des chênes' }] } },
+  ];
+  it('propose les réussites du domaine choisi, et refuse celles d’un autre', () => {
+    expect(choixDeLEtape(PAR_DOMAINE[1], {})).toEqual([]);
+    expect(choixDeLEtape(PAR_DOMAINE[1], { domaine: 'ocean' })[0].id).toBe('poissons');
+    const p = creerParcours(PAR_DOMAINE);
+    p.choisir('ocean');
+    expect(p.choisir('chenes')).toBe(false);
+    expect(p.choisir('poissons')).toBe(true);
+    expect(p.phrase()).toBe('Les océans, ont fait revenir les poissons');
+  });
+  it('chargerChoix garde une étape à parDomaine', async () => {
+    const d = await chargerChoix(async () => reponse({ etapes: PAR_DOMAINE }));
+    expect(d.etapes.map((e) => e.id)).toEqual(['domaine', 'reussite']);
+  });
+  it('la borne affiche les réussites du domaine choisi', () => {
+    const calque = document.createElement('div');
+    const b = monterBorne(calque, { etapes: PAR_DOMAINE, doc: document });
+    [...b.element.querySelectorAll('button')].find((x) => x.textContent === 'Les forêts').click();
+    expect([...b.element.querySelectorAll('.monde-borne-option')].map((x) => x.textContent)).toEqual(['ont replanté des chênes']);
+    b.fermer();
   });
 });
 
