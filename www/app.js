@@ -40,6 +40,14 @@ export const DICT = {
     bande: 'Voir la bande-annonce, 47 secondes',
     bandeTitre: 'La bande-annonce du musée',
     fermer: 'Fermer',
+    promptMarque: 'Pythie 0.3 · assistant expérimental · décembre 2026',
+    promptAccueil: 'Bonjour ! Je réponds à tout. Ou presque.',
+    promptLabel: 'Pose-moi une question, n’importe laquelle :',
+    promptEnvoyer: 'Envoyer',
+    promptNote: 'Rien de ce que tu tapes ne quitte ton navigateur.',
+    promptReflechit: 'Pythie réfléchit…',
+    promptReponse: 'Je n’ai pas la réponse en 2026. Je t’envoie la chercher en 2046.',
+    promptVide: 'Même une question vide mérite une réponse. Je t’envoie la chercher en 2046.',
   },
   en: {
     skip: 'Skip to the museum doors',
@@ -66,6 +74,14 @@ export const DICT = {
     bande: 'Watch the trailer, 47 seconds',
     bandeTitre: 'The museum trailer',
     fermer: 'Close',
+    promptMarque: 'Pythia 0.3 · experimental assistant · December 2026',
+    promptAccueil: 'Hello! I can answer anything. Almost.',
+    promptLabel: 'Ask me a question, any question:',
+    promptEnvoyer: 'Send',
+    promptNote: 'Nothing you type leaves your browser.',
+    promptReflechit: 'Pythia is thinking…',
+    promptReponse: 'I don’t have the answer in 2026. I’m sending you to find it in 2046.',
+    promptVide: 'Even an empty question deserves an answer. I’m sending you to find it in 2046.',
   },
 };
 
@@ -152,13 +168,24 @@ export function setLang(lang) {
   ecrireStockage('localStorage', 'lang', lang); // préférence technique : exemptée de consentement
 }
 
-// 3) L'intro « 2046 » : l'année est tapée, puis ses traits s'amincissent et disparaissent.
-export const TEMPS = { depart: 500, frappe: 280, tenue: 1000, effacement: 2300, final: 900 };
+// 3) L'intro, comme le récit du sujet : en tapant n'importe quoi dans le prompt d'une obscure
+// IA de 2026, on est projeté en 2046. L'année défile, puis ses traits s'amincissent et disparaissent.
+export const TEMPS = { reflexion: 900, lecture: 1800, roulement: 70, tenue: 1000, effacement: 2300, final: 900 };
 export const ANNEE = '2046';
+export const ANNEE_DEPART = 2026;
 
-export function creerIntro(hall, { attendre = (ms) => new Promise((r) => setTimeout(r, ms)), reduit = false } = {}) {
+// 2026, 2027… 2046 : les années que traverse le visiteur.
+export const anneesDuVoyage = (depart = ANNEE_DEPART, arrivee = Number(ANNEE)) =>
+  Array.from({ length: arrivee - depart + 1 }, (_, k) => String(depart + k));
+
+// La réponse de Pythie ne dépend pas de la question, seulement de son existence.
+export const reponsePythie = (question, dict = DICT.fr) => (String(question ?? '').trim() ? dict.promptReponse : dict.promptVide);
+
+export function creerIntro(hall, { attendre = (ms) => new Promise((r) => setTimeout(r, ms)), reduit = false, dict = () => DICT.fr } = {}) {
   const annee = hall.querySelector('#annee-intro');
+  const reponse = hall.querySelector('#prompt-reponse');
   let fini = false;
+  let envoye = false;
 
   function terminer() {
     if (fini) return;
@@ -167,14 +194,34 @@ export function creerIntro(hall, { attendre = (ms) => new Promise((r) => setTime
     ecrireStockage('sessionStorage', 'nl-intro', 'vue');
   }
 
+  // Le prompt attend une question, la première chose que voit le visiteur.
+  function ouvrir() {
+    if (fini) return;
+    hall.dataset.phase = 'prompt';
+    hall.querySelector('#prompt-question')?.focus();
+  }
+
+  // Une question, n'importe laquelle : Pythie avoue ne pas savoir et envoie le visiteur en 2046.
+  async function envoyer(question) {
+    if (fini || envoye) return;
+    envoye = true;
+    const d = dict();
+    if (reponse) reponse.textContent = d.promptReflechit;
+    if (!reduit) await attendre(TEMPS.reflexion);
+    if (fini) return;
+    if (reponse) reponse.textContent = reponsePythie(question, d);
+    if (reduit) return terminer();
+    await attendre(TEMPS.lecture);
+    await jouer();
+  }
+
   async function jouer() {
     if (reduit) return terminer();
     hall.dataset.phase = 'intro';
     const etapes = [
-      () => attendre(TEMPS.depart),
-      ...[...ANNEE].map((chiffre) => async () => {
-        annee.textContent += chiffre;
-        await attendre(TEMPS.frappe);
+      ...anneesDuVoyage().map((a) => async () => {
+        annee.textContent = a;
+        await attendre(TEMPS.roulement);
       }),
       () => attendre(TEMPS.tenue),
       () => {
@@ -194,7 +241,7 @@ export function creerIntro(hall, { attendre = (ms) => new Promise((r) => setTime
     terminer();
   }
 
-  return { jouer, terminer, get fini() { return fini; } };
+  return { ouvrir, envoyer, jouer, terminer, get fini() { return fini; } };
 }
 
 // 4) « Ouvert de 16 h 39 » : taper 1639 n'importe où allume tout le musée (www/code.js).
@@ -209,8 +256,13 @@ export function demarrer(doc = document) {
   const hall = doc.getElementById('hall');
   const reduit = mouvementReduit();
   const lampe = creerLampe(hall, { rayon: 260 });
-  const intro = creerIntro(hall, { reduit });
+  const intro = creerIntro(hall, { reduit, dict: () => DICT[doc.documentElement.lang] ?? DICT.fr });
   const annonce = doc.getElementById('annonce');
+  const prompt = doc.getElementById('prompt-ia');
+  prompt.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void intro.envoyer(prompt.elements.question.value);
+  });
 
   doc.getElementById('passer').addEventListener('click', () => {
     intro.terminer();
@@ -245,7 +297,7 @@ export function demarrer(doc = document) {
 
   messageConsole();
   if (lireStockage('sessionStorage', 'nl-intro') === 'vue') intro.terminer();
-  else void intro.jouer();
+  else intro.ouvrir();
   return { lampe, intro };
 }
 
