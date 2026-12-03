@@ -97,17 +97,26 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
   return {
     groupe,
     /** autres : [{ v: [x, y, z, lacet, tangage, lampe] }] déjà lissés. */
-    maj(autres) {
-      const n = Math.min(autres.length, max);
+    maj(autres, compte = autres.length) {
+      const n = Math.min(compte, max);
       for (let k = 0; k < n; k++) {
-        const [x, y, z, lacet, tangage, allumee] = autres[k].v;
+        const v = autres[k].v;
+        const x = v[0];
+        const y = v[1];
+        const z = v[2];
+        const lacet = v[3];
+        const tangage = v[4];
+        const allumee = v[5];
         const e = autres[k].eclat ?? 1;
         corps.setColorAt(k, eclat.setRGB(e, e, e));
         lacetSeul.setFromAxisAngle(axeY, lacet);
         matrice.compose(p.set(x, y - HAUTEUR_YEUX, z), lacetSeul, un);
         corps.setMatrixAt(k, matrice);
         // la lampe : main droite, un peu sous le regard
-        p.set(0.18, HAUTEUR_LAMPE, -0.1).applyQuaternion(lacetSeul).add({ x, y, z });
+        p.set(0.18, HAUTEUR_LAMPE, -0.1).applyQuaternion(lacetSeul);
+        p.x += x;
+        p.y += y;
+        p.z += z;
         euler.set(tangage, lacet, 0);
         rotation.setFromEuler(euler);
         matrice.compose(p, rotation, un);
