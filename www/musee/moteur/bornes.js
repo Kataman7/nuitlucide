@@ -78,7 +78,7 @@ export function creerBorne({ titre, action }, torche, { doc = globalThis.documen
   tete.updateMatrix();
   const centre = ecran.position.clone().applyMatrix4(tete.matrix);
   if (tex) {
-    apresPolices(doc, [`640 ${Math.round(th * 0.14)}px ${POLICE_TITRE}`, `600 ${Math.round(th * 0.08)}px ${POLICE_TEXTE}`], () => {
+    void apresPolices(doc, [`640 ${Math.round(th * 0.14)}px ${POLICE_TITRE}`, `600 ${Math.round(th * 0.08)}px ${POLICE_TEXTE}`], () => {
       dessiner(tex.image.getContext('2d'), tl, th);
       tex.needsUpdate = true;
     });

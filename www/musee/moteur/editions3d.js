@@ -170,7 +170,7 @@ export function creerCarteEdition(edition, torche, { doc = globalThis.document }
   cadre.name = 'cadre';
   groupe.add(dos, plaque, cadre);
   if (tex) {
-    apresPolices(doc, [`640 ${Math.round(th * 0.3)}px ${POLICE_TITRE}`, `400 ${Math.round(th * 0.07)}px ${POLICE_TEXTE}`], () => {
+    void apresPolices(doc, [`640 ${Math.round(th * 0.3)}px ${POLICE_TITRE}`, `400 ${Math.round(th * 0.07)}px ${POLICE_TEXTE}`], () => {
       dessiner(tex.image.getContext('2d'), tl, th);
       tex.needsUpdate = true;
     });

@@ -17,14 +17,14 @@ export function chargeurDiffere(renderer, file, { chargeur = new THREE.ImageLoad
     const t = new THREE.Texture();
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
-    chargeur.load(url, (img) =>
-      file.ajouter('texture', () => {
+    chargeur.load(url, (img) => {
+      void file.ajouter('texture', () => {
         t.image = img;
         t.needsUpdate = true;
         renderer.initTexture(t);
         return t;
-      }),
-    );
+      });
+    });
     return t;
   };
 }

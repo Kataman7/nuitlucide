@@ -125,7 +125,7 @@ export function lancerJeu({
       if (z.id === 'hall') continue;
       scene.add(z.groupe);
       const d = Math.hypot(z.rect.x0 / 2 + z.rect.x1 / 2 - pos.x, z.rect.z0 / 2 + z.rect.z1 / 2 - pos.z);
-      moteur.file.ajouter('structure', () => salles.construire(z), { prio: d });
+      void moteur.file.ajouter('structure', () => salles.construire(z), { prio: d });
     }
     const total = monde.oeuvres.length + salles.plan.exposition.reduce((s, e) => s + e.oeuvres.length, 0);
     if (libelle) libelle.textContent = `/ ${total} souvenirs réveillés`;
