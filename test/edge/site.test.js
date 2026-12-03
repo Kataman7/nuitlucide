@@ -32,7 +32,7 @@ function fauxCache() {
   };
 }
 
-function monter({ origine = async () => new Response('origine', { headers: { 'Content-Type': 'text/plain' } }), env = {}, code } = {}) {
+function monter({ origine = async () => new Response('origine', { headers: { 'Content-Type': 'text/plain' } }), env = {}, code, fichiers = {} } = {}) {
   const cache = fauxCache();
   const versOrigine = vi.fn(origine);
   const servir = creerSite({ versOrigine, cacheSecours: () => cache, code });
@@ -45,6 +45,7 @@ function monter({ origine = async () => new Response('origine', { headers: { 'Co
     '/styles.css': 'body{}',
     '/assets/hall.webp': 'IMG',
     '/manette.html': '<h1>Manette</h1>',
+    ...fichiers,
   });
   const environnement = { ASSETS: assets, ORIGINE: 'https://nuitlucide.fr', ...env };
   const demander = async (chemin, init = {}) => {
@@ -100,6 +101,15 @@ describe('site à l’edge : fichiers statiques', () => {
     expect(new URL(versOrigine.mock.calls[0][0].url).pathname).toBe('/visite');
   });
 
+  it('avec la liste des fichiers construite, n’essaie que les fichiers qui existent', async () => {
+    const { demander, assets, versOrigine } = monter({ fichiers: { '/_fichiers.json': JSON.stringify(['/index.html', '/credits.html']) } });
+    await demander('/visite');
+    expect(assets.vus).toEqual(['/_fichiers.json']);
+    expect(versOrigine).toHaveBeenCalled();
+    expect(await (await demander('/credits')).text()).toBe('<h1>Crédits</h1>');
+    expect(assets.vus).toEqual(['/_fichiers.json', '/credits.html']);
+  });
+
   it('renvoie un navigateur venu en http vers https', async () => {
     const { demander } = monter();
     const r = await demander('http://nuitlucide.fr/musee/');
@@ -124,6 +134,16 @@ describe('site à l’edge : origine', () => {
     const relayee = versOrigine.mock.calls[0][0];
     expect(relayee.url).toBe('https://nuitlucide.fr/api/x?y=1');
     expect(relayee.headers.get('origin')).toBe('https://nuitlucide.fr');
+  });
+
+  it('garde 60 s à l’edge les données du musée pour le navigateur, jamais pour curl', async () => {
+    const { demander, versOrigine } = monter();
+    await demander('/api/musee');
+    expect(versOrigine.mock.calls[0][1]).toEqual({ cf: { cacheEverything: true, cacheTtl: 60 } });
+    await demander('/api/musee', { headers: { 'user-agent': 'curl/8', accept: '*/*' } });
+    expect(versOrigine.mock.calls[1][1]).toBeUndefined();
+    await demander('/api/souvenirs');
+    expect(versOrigine.mock.calls[2][1]).toBeUndefined();
   });
 
   it('sans ORIGINE, l’origine est l’adresse demandée', async () => {
