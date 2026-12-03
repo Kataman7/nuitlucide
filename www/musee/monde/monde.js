@@ -179,6 +179,15 @@ export function creerModuleMonde({
     st.texturesPretes = null;
   }
 
+  // le lien direct : assis sur le banc du milieu, le Soleil se lève 8 s plus tard, la révélation est dite
+  function allerALaBaie(ctx) {
+    st.allerBaie = false;
+    st.dejaVenu = true;
+    st.orbite.recaler(8);
+    const bancs = st.amenagement.bancs;
+    asseoir(ctx, bancs[Math.floor(bancs.length / 2)]);
+  }
+
   // une fois, quand le mobilier compilé arrive : tracé hors champ, puis posé dans sa zone
   function poserApresChauffe(ctx) {
     const lot = st.aChauffer.splice(0);
@@ -376,6 +385,8 @@ export function creerModuleMonde({
       if (essai === 'aurore' || essai === 'vaisseau') evenements.declencher(essai);
       if (essai === 'lever') orbite.recaler(6);
       if (essai === 'guerie') st.cible = ciel.etat.guerison = 1;
+      // lien direct pour le jury (/musee/?monde=baie) : assis au milieu de la baie dès qu'elle est prête
+      st.allerBaie = essai === 'baie';
       if (fenetre) fenetre.__monde = { orbite, ciel, evenements, module: this };
       return st;
     },
@@ -385,6 +396,7 @@ export function creerModuleMonde({
       st.temps += dt;
       if (st.aChauffer.length) poserApresChauffe(ctx);
       if (st.texturesPretes) envoyerUneTexture(ctx);
+      if (st.allerBaie && estPret && (!ctx.zones?.racine || ctx.zones.racine('baie'))) allerALaBaie(ctx);
       if (!estPret) verifierPret();
       const o = st.orbite.maj(dt);
       const ev = st.evenements.maj(dt);

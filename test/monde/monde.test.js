@@ -396,6 +396,27 @@ describe('chargerTexturesMonde', () => {
   });
 });
 
+describe('lien direct vers la baie', () => {
+  it('?monde=baie : une fois prêt, le visiteur est assis au milieu de la baie et le Soleil se lève 8 s plus tard', async () => {
+    const fenetre = { location: { search: '?monde=baie' }, matchMedia: () => ({ matches: false }) };
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5 });
+    const ctx = fauxCtx();
+    m.monter(ctx);
+    m.surImage(0.016, ctx);
+    expect(ctx.assise.prendre).not.toHaveBeenCalled();
+    for (let i = 0; i < 5; i++) m.surImage(0.016, ctx);
+    expect(ctx.assise.prendre).toHaveBeenCalledTimes(1);
+    const o = ctx.assise.prendre.mock.calls[0][0];
+    expect(o.position.x).toBeCloseTo(0);
+    expect(o.position.z).toBeLessThan(-80);
+    expect(m.etat.orbite.avantLever()).toBeCloseTo(8, 0);
+    expect(m.etat.sousTitre.element.textContent).toContain('c’est bien elle');
+    for (let i = 0; i < 3; i++) m.surImage(0.016, ctx);
+    expect(ctx.assise.prendre).toHaveBeenCalledTimes(1);
+    m.demonter();
+  });
+});
+
 describe('entrée en scène sans image figée', () => {
   it('envoie les textures, puis pose les objets une fois la compilation finie', async () => {
     const ctx = fauxCtx();
