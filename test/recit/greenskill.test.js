@@ -16,6 +16,9 @@ import {
 } from '../../greenskill/skills/greenskill-analyser/scripts/detecter.mjs';
 import {
   analyserSource,
+  appelsDans,
+  extraireScripts,
+  propagerRendu,
   blocsIndentation,
   contextes,
   langageDe,
@@ -88,6 +91,33 @@ describe('source : lecture du code', () => {
   it('découpe les blocs Python par indentation', () => {
     const blocs = blocsIndentation('def f(l):\n    for x in l:\n        y = x\n\n    return y\nz = 1');
     expect(blocs.map((b) => b.nom ?? [...b.types][0])).toEqual(['f', 'boucle']);
+  });
+
+  it('extrait les scripts intégrés d’une page HTML', () => {
+    const html = '<p>for (;;) {}</p>\n<script>\nlet a = 1;\n</script>\n<script src="x.js">fetch()</script><script type="importmap">{}</script>\n<script>b()';
+    const js = extraireScripts(html);
+    expect(js.split('\n')).toHaveLength(html.split('\n').length);
+    expect(js).toContain('let a = 1;');
+    expect(js).toContain('b()');
+    expect(js).not.toContain('for');
+    expect(js).not.toContain('fetch');
+    expect(extraireScripts('<script')).toBe('       ');
+  });
+
+  it('liste les appels d’un bloc sans les noms trop courants', () => {
+    const code = 'function boucle() { ennemi.update(dt); liste.forEach(f); if (x) { tirer(); } }';
+    const analyse = analyserSource(code, 'js');
+    const bloc = analyse.blocs.find((b) => b.nom === 'boucle');
+    expect([...appelsDans(analyse.masque, bloc)].sort()).toEqual(['tirer', 'update']);
+  });
+
+  it('propage le contexte « à chaque image » aux fonctions appelées, d’un fichier à l’autre', () => {
+    const principal = analyserSource('function animer() {\n  requestAnimationFrame(animer);\n  monde.update();\n}', 'js');
+    const monde = analyserSource('class Monde {\n  update() {\n    this.deplacer();\n  }\n  deplacer() {\n    x();\n  }\n  init() {\n    y();\n  }\n}', 'js');
+    propagerRendu([principal, monde]);
+    const rendus = monde.blocs.filter((b) => b.types.has('rendu')).map((b) => b.nom).sort();
+    expect(rendus).toEqual(['deplacer', 'update']);
+    expect(contextes(monde, monde.texte.indexOf('y()')).has('rendu')).toBe(false);
   });
 
   it('donne le contexte d’une position', () => {
@@ -208,6 +238,12 @@ describe('règles HTML et médias', () => {
     const trouves = analyserHtml(html, 'index.html').map((p) => `${p.regle}:${p.ligne}`);
     expect(trouves.sort()).toEqual(['image-sans-dimensions:1', 'image-sans-lazy:1', 'ressource-tierce:7', 'script-bloquant:3', 'video-autoplay:6']);
     expect(regles('<img src="a.png">', 'page.htm')).toContain('image-sans-lazy');
+  });
+
+  it('analyse aussi le JavaScript écrit dans la page', () => {
+    const html = '<canvas></canvas>\n<script type="module">\nfunction animer() {\n  requestAnimationFrame(animer);\n  const v = new Vector3();\n  renderer.render(s, c);\n}\n</script>';
+    const trouves = analyserTexte(html, 'jeu.html').map((p) => `${p.regle}:${p.ligne}`);
+    expect(trouves).toEqual(['alloc-rendu:5', 'rendu-hors-ecran:4']);
   });
 
   it('contrôle le poids des médias', () => {

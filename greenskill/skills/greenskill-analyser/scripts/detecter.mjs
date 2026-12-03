@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyserSource, contextes, langageDe } from './source.mjs';
+import { analyserSource, contextes, extraireScripts, langageDe, propagerRendu } from './source.mjs';
 import { REGLE_MEDIA, REGLES_FICHIER, REGLES_HTML, REGLES_LIGNE, SEUILS_MEDIAS } from './regles.mjs';
 
 export const GRAVITES = ['haute', 'moyenne', 'basse'];
@@ -88,13 +88,30 @@ export function analyserHtml(texte, fichier) {
   return trouves;
 }
 
-/** Analyse le texte d'un fichier selon son langage. */
-export function analyserTexte(texte, fichier) {
+/**
+ * Prépare un fichier : son analyse de code (pour une page HTML, celle de ses
+ * scripts intégrés) et son texte brut. null si le fichier n'est pas du code.
+ */
+export function preparer(texte, fichier) {
   const langage = langageDe(fichier);
-  if (!langage) return [];
-  if (langage === 'html') return analyserHtml(texte, fichier);
-  const analyse = analyserSource(texte, langage);
-  return [...reglesLigne(analyse, langage, fichier), ...reglesFichier(analyse, langage, fichier)];
+  if (!langage) return null;
+  if (langage === 'html') return { fichier, texte, html: true, langage: 'js', analyse: analyserSource(extraireScripts(texte), 'js') };
+  return { fichier, texte, html: false, langage, analyse: analyserSource(texte, langage) };
+}
+
+/** Applique toutes les règles à un fichier préparé. */
+export function appliquerRegles(prep) {
+  const { analyse, langage, fichier } = prep;
+  const html = prep.html ? analyserHtml(prep.texte, fichier) : [];
+  return [...html, ...reglesLigne(analyse, langage, fichier), ...reglesFichier(analyse, langage, fichier)];
+}
+
+/** Analyse le texte d'un fichier isolé selon son langage. */
+export function analyserTexte(texte, fichier) {
+  const prep = preparer(texte, fichier);
+  if (!prep) return [];
+  propagerRendu([prep.analyse]);
+  return appliquerRegles(prep);
 }
 
 /** Contrôle le poids d'un fichier média. */
@@ -125,15 +142,14 @@ export function parcourir(chemin) {
   return fichiers;
 }
 
-/** Examine un fichier sur disque : média, ou code analysé. */
+/** Examine un fichier sur disque : problème de média, ou fichier de code préparé. */
 function examiner(complet, relatif) {
   const taille = statSync(complet).size;
   const media = analyserMedia(relatif, taille);
-  if (media) return { analyse: false, problemes: [media] };
-  if (!langageDe(complet) || taille > TAILLE_MAX_SOURCE) return { analyse: false, problemes: [] };
+  if (media) return { media };
+  if (!langageDe(complet) || taille > TAILLE_MAX_SOURCE) return {};
   const texte = readFileSync(complet, 'utf8');
-  if (estMinifie(texte)) return { analyse: false, problemes: [] };
-  return { analyse: true, problemes: analyserTexte(texte, relatif) };
+  return estMinifie(texte) ? {} : { prep: preparer(texte, relatif) };
 }
 
 /** Compte les problèmes par clé. */
@@ -146,16 +162,20 @@ function compter(problemes, cle) {
 /** Analyse un ou plusieurs chemins et rend le rapport complet. */
 export function detecter(chemins, { minGravite = 'basse', base = process.cwd() } = {}) {
   const rang = GRAVITES.indexOf(minGravite);
-  let analyses = 0;
-  const problemes = [];
+  const preps = [];
+  const trouves = [];
   for (const chemin of chemins) {
     for (const complet of parcourir(chemin)) {
-      const relatif = path.relative(base, complet).split(path.sep).join('/');
-      const resultat = examiner(complet, relatif);
-      if (resultat.analyse) analyses += 1;
-      problemes.push(...resultat.problemes.filter((p) => GRAVITES.indexOf(p.gravite) <= rang));
+      const { media, prep } = examiner(complet, path.relative(base, complet).split(path.sep).join('/'));
+      if (media) trouves.push(media);
+      if (prep) preps.push(prep);
     }
   }
+  // Le contexte « à chaque image » se propage d'un fichier à l'autre avant d'appliquer les règles.
+  propagerRendu(preps.map((p) => p.analyse));
+  for (const prep of preps) trouves.push(...appliquerRegles(prep));
+  const analyses = preps.length;
+  const problemes = trouves.filter((p) => GRAVITES.indexOf(p.gravite) <= rang);
   problemes.sort((a, b) => GRAVITES.indexOf(a.gravite) - GRAVITES.indexOf(b.gravite) || a.fichier.localeCompare(b.fichier) || a.ligne - b.ligne);
   return {
     outil: 'greenskill-analyser',

@@ -196,6 +196,72 @@ export function analyserSource(texte, langage) {
   return { texte, masque, blocs, debutsLignes, lignes: texte.split('\n'), lignesMasquees: masque.split('\n') };
 }
 
+/**
+ * Garde seulement le JavaScript écrit dans les balises <script> d'une page
+ * (sans attribut src) ; tout le reste devient blanc, lignes conservées.
+ */
+export function extraireScripts(html) {
+  const sortie = html.replace(/[^\n]/g, ' ').split('');
+  const bas = html.toLowerCase();
+  let i = bas.indexOf('<script');
+  while (i !== -1) {
+    const finBalise = bas.indexOf('>', i);
+    if (finBalise === -1) break;
+    const fermeture = bas.indexOf('</script', finBalise);
+    const fin = fermeture === -1 ? html.length : fermeture;
+    const balise = bas.slice(i, finBalise);
+    if (!/\bsrc\s*=/.test(balise) && !/type\s*=\s*["']?(?:application\/json|importmap)/.test(balise)) {
+      for (let k = finBalise + 1; k < fin; k += 1) sortie[k] = html[k];
+    }
+    i = bas.indexOf('<script', fin);
+  }
+  return sortie.join('');
+}
+
+// Noms trop courants pour suivre un appel : mots-clés et méthodes natives.
+const NON_SUIVIS = new Set([
+  'if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'super', 'require', 'import',
+  'forEach', 'map', 'filter', 'reduce', 'some', 'every', 'find', 'push', 'pop', 'shift', 'splice', 'slice',
+  'concat', 'join', 'set', 'get', 'add', 'has', 'delete', 'then', 'log', 'min', 'max', 'abs', 'floor',
+  'ceil', 'round', 'sqrt', 'sin', 'cos', 'random', 'now', 'requestAnimationFrame', 'setAnimationLoop',
+  'setTimeout', 'clearTimeout', 'Number', 'String', 'Boolean', 'parseInt', 'parseFloat', 'toFixed',
+]);
+
+/** Noms des fonctions et méthodes appelées dans un bloc. */
+export function appelsDans(masque, bloc) {
+  const noms = new Set();
+  for (const m of masque.slice(bloc.debut, bloc.fin).matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
+    if (!NON_SUIVIS.has(m[1])) noms.add(m[1]);
+  }
+  return noms;
+}
+
+/**
+ * Propage le contexte « à chaque image » d'un fichier à l'autre : une fonction
+ * ou méthode appelée depuis la boucle de rendu (update, tick…) s'exécute elle
+ * aussi à chaque image. Suivi sur quelques niveaux, par nom.
+ */
+export function propagerRendu(analyses, niveaux = 4) {
+  const appeles = new Set();
+  const marquer = (analyse, bloc) => {
+    bloc.types.add('rendu');
+    for (const nom of appelsDans(analyse.masque, bloc)) appeles.add(nom);
+  };
+  for (const a of analyses) for (const b of a.blocs) if (b.types.has('rendu')) marquer(a, b);
+  for (let n = 0; n < niveaux; n += 1) {
+    let change = false;
+    for (const a of analyses) {
+      for (const b of a.blocs) {
+        if (b.nom && !b.types.has('rendu') && appeles.has(b.nom)) {
+          marquer(a, b);
+          change = true;
+        }
+      }
+    }
+    if (!change) break;
+  }
+}
+
 /** Contextes (boucle, rendu, route, intervalle) qui englobent la position donnée. */
 export function contextes(analyse, position) {
   const ctx = new Set();
