@@ -101,3 +101,21 @@
     transition: none;
   }
 }
+
+/* Téléphone : le moteur occupe le bas à droite (Courir) et le haut à droite (gyroscope). */
+.tactile .multi-presence {
+  top: calc(max(var(--e-3), env(safe-area-inset-top)) + 3.25rem);
+}
+
+.tactile .multi-emotes {
+  left: var(--e-3);
+  right: auto;
+  bottom: auto;
+  top: calc(max(var(--e-3), env(safe-area-inset-top)) + 3.25rem);
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tactile .multi-emote {
+  min-height: 44px;
+}
