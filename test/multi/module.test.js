@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import creerModuleMulti, { signeDe } from '../../www/musee/multi/module.js';
+import creerModuleMulti, { DUREE_OEUVRES, signeDe } from '../../www/musee/multi/module.js';
 import { brancherMulti } from '../../www/musee/multi/multi.js';
 
 afterEach(() => {
@@ -59,6 +59,22 @@ describe('le musée partagé comme module du moteur', () => {
     document.body.classList.remove('tactile');
   });
 
+  it('ne reconstruit la liste d’œuvres du moteur qu’une fois toutes les 2 s', () => {
+    let recu = null;
+    let maintenant = 0;
+    let lectures = 0;
+    const m = creerModuleMulti({ brancher: (jeu) => ((recu = jeu), { arreter: () => {} }), doc: document, fenetre: window, horloge: () => maintenant });
+    m.monter({ scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), joueur: { cap: 0, regard: 0 }, oeuvres: () => [{ n: ++lectures }] });
+    const premiere = recu.oeuvres();
+    maintenant = DUREE_OEUVRES - 1;
+    expect(recu.oeuvres()).toBe(premiere);
+    expect(lectures).toBe(1);
+    maintenant = DUREE_OEUVRES;
+    expect(recu.oeuvres()).toEqual([{ n: 2 }]);
+    expect(lectures).toBe(2);
+    m.demonter();
+  });
+
   it('sans œuvres, réveil ni entrées dans le contexte, il tourne quand même', () => {
     let recu = null;
     const m = creerModuleMulti({ brancher: (jeu) => ((recu = jeu), { arreter: () => {} }), doc: document, fenetre: window });
@@ -69,7 +85,8 @@ describe('le musée partagé comme module du moteur', () => {
     m.demonter();
   });
 
-  it('avec le vrai client : la liste d’œuvres est relue à chaque fois, et l’image dit s’il faut redessiner', () => {
+  it('avec le vrai client : la liste d’œuvres est relue après 2 s, et l’image dit s’il faut redessiner', () => {
+    let maintenant = 0;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera();
     let oeuvres = [];
@@ -82,6 +99,7 @@ describe('le musée partagé comme module du moteur', () => {
           ajouterJeton: () => {},
         }),
       doc: document,
+      horloge: () => maintenant,
       fenetre: { location: { search: '?multi=1' }, innerWidth: 800, innerHeight: 600, addEventListener: () => {}, removeEventListener: () => {} },
     });
     m.monter({ scene, camera, joueur: { cap: 0, regard: 0 }, torche: { allumee: false }, oeuvres: () => oeuvres });
@@ -90,6 +108,7 @@ describe('le musée partagé comme module du moteur', () => {
     expect(m.surImage()).toBe(true);
     // une salle chargée après le montage : son œuvre est connue pour le réveil commun
     oeuvres = [{ oeuvre: { id: 'trou-noir', titre: 'Trou noir' }, centre: new THREE.Vector3(0, 1.8, -5), rayon: 0.5 }];
+    maintenant += DUREE_OEUVRES;
     lien.surMessage({ t: 'commun', o: 'trou-noir', i: [1, 2] });
     expect(document.querySelector('.multi-annonce').textContent).toContain('Trou noir');
     m.demonter();
