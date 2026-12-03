@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { chargerTexturesMonde, chaufferHorsChamp, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -299,6 +299,34 @@ describe('creerModuleMonde', () => {
   });
 });
 
+describe('chargerImagesTerre', () => {
+  it('sert la Terre réelle de la NASA depuis le module, en WebP', () => {
+    expect(TEXTURES_TERRE.jour).toMatch(/\/musee\/monde\/textures\/terre-jour\.webp$/);
+    expect(TEXTURES_TERRE.masques).toMatch(/terre-masques\.webp$/);
+  });
+  it('décode hors du fil principal, retourné comme three l’attend, sans prémultiplier l’alpha', async () => {
+    const options = [];
+    class Chargeur {
+      setOptions(o) {
+        options.push(o);
+        return this;
+      }
+      async loadAsync(url) {
+        return { width: 2048, height: 1024, url };
+      }
+    }
+    const t = await chargerImagesTerre({ jour: 'j.webp', masques: 'm.webp' }, Chargeur);
+    expect(options[0]).toEqual({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+    expect(t.jour.image.url).toBe('j.webp');
+    expect(t.jour.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect(t.masques.colorSpace).toBe(THREE.NoColorSpace);
+    expect(t.jour.flipY).toBe(false);
+    expect(t.retourne).toBe(false);
+    // chargerTexturesMonde choisit ce chemin pour une image ordinaire
+    expect(await chargerTexturesMonde(null, TEXTURES_TERRE)).toBeNull();
+  });
+});
+
 describe('chargerTexturesMonde', () => {
   it('ne charge rien sans rendu ou sans entrée complète', async () => {
     expect(await chargerTexturesMonde(null, { jour: 'a', masques: 'b' })).toBeNull();
@@ -327,13 +355,13 @@ describe('chargerTexturesMonde', () => {
     expect(t.ciel.colorSpace).toBe(THREE.SRGBColorSpace);
     expect(t.retourne).toBe(true);
     expect(t.cicatrices).toBe(true);
-    const sansCiel = await chargerTexturesMonde({}, { jour: 'j', masques: 'm' }, async () => ({ KTX2Loader }));
+    const sansCiel = await chargerTexturesMonde({}, { jour: 'j.ktx2', masques: 'm.ktx2' }, async () => ({ KTX2Loader }));
     expect(sansCiel.ciel).toBeNull();
   });
   it('le module les passe au ciel quand le manifeste a une clé monde', async () => {
     const ctx = fauxCtx();
     ctx.renderer = { getPixelRatio: () => 2 };
-    ctx.manifeste = Promise.resolve({ monde: { jour: 'j', masques: 'm' } });
+    ctx.manifeste = Promise.resolve({ monde: { jour: 'j.ktx2', masques: 'm.ktx2' } });
     class KTX2Loader {
       setTranscoderPath() {
         return this;
@@ -351,10 +379,18 @@ describe('chargerTexturesMonde', () => {
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5, importer: async () => ({ KTX2Loader }) });
     m.monter(ctx);
     expect(m.etat.ciel.etoiles.material.uniforms.uPixel.value).toBe(2);
+    ctx.renderer.initTexture = vi.fn();
     ctx.camera.position.set(0, 1.62, -60);
     m.surImage(0.016, ctx);
     await attendre();
     await attendre();
+    // une texture au GPU par image, puis la Terre les prend
+    expect(m.etat.ciel.terre.material.uniforms.uAvecTextures.value).toBe(0);
+    m.surImage(0.016, ctx);
+    m.surImage(0.016, ctx);
+    expect(ctx.renderer.initTexture).toHaveBeenCalledTimes(2);
+    expect(m.etat.ciel.terre.material.uniforms.uAvecTextures.value).toBe(0);
+    m.surImage(0.016, ctx);
     expect(m.etat.ciel.terre.material.uniforms.uAvecTextures.value).toBe(1);
     m.demonter();
   });
