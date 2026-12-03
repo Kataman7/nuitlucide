@@ -42,60 +42,60 @@ export const OEUVRES = [
     z: 2.2,
   },
   {
-    id: 'arn-messager-2020',
-    inventaire: 'NL-2020-001',
+    id: 'atelier-vaccins-2031',
+    inventaire: 'NL-2031-001',
     salle: 'hall',
-    type: 'reelle',
-    annee: 2020,
-    titre: 'Les vaccins à ARN messager',
-    qui: 'Katalin Karikó et Drew Weissman, puis les équipes qui ont conçu les vaccins',
-    lieu: 'Université de Pennsylvanie, Philadelphie',
-    resume: 'Pendant quinze ans, presque personne n’y a cru. Ensuite, il a fallu moins d’un an.',
+    type: 'futur',
+    annee: 2031,
+    titre: 'L’atelier à vaccins de quartier',
+    qui: 'Un réseau de onze laboratoires publics, du Cap à Dakar',
+    lieu: 'Le Cap, Afrique du Sud',
+    resume: 'Une séquence reçue le lundi, des doses prêtes le vendredi, à deux rues de l’hôpital.',
     forme: 'helice',
     couleur: 0xc77ddc,
     x: -3.4,
     z: -3,
   },
   {
-    id: 'accord-paris-2015',
-    inventaire: 'NL-2015-003',
+    id: 'courbe-redescend-2033',
+    inventaire: 'NL-2033-003',
     salle: 'hall',
-    type: 'reelle',
-    annee: 2015,
-    titre: 'L’Accord de Paris',
-    qui: '196 Parties à la Convention-cadre des Nations unies sur les changements climatiques',
-    lieu: 'Le Bourget, conférence COP21',
-    resume: 'Pour la première fois, presque tous les pays du monde ont signé le même engagement pour le climat.',
+    type: 'futur',
+    annee: 2033,
+    titre: 'La courbe qui redescend',
+    qui: 'Les statisticiens du bilan mondial du climat, dans presque tous les pays',
+    lieu: 'Bonn, Allemagne',
+    resume: 'Pendant deux siècles, elle n’avait fait que monter. Ce matin-là, le graphique du bilan mondial pointait vers le bas.',
     forme: 'accord',
     couleur: 0xe6dcc4,
     x: 3.4,
     z: -3,
   },
   {
-    id: 'trou-noir-2019',
-    inventaire: 'NL-2019-005',
+    id: 'film-trou-noir-2036',
+    inventaire: 'NL-2036-005',
     salle: 'espace',
-    type: 'reelle',
-    annee: 2019,
-    titre: 'La première image d’un trou noir',
-    qui: 'Collaboration Event Horizon Telescope, plus de 200 chercheurs',
-    lieu: 'Huit radiotélescopes, d’Hawaï au pôle Sud',
-    resume: 'Huit radiotélescopes ont fait semblant d’être un seul œil grand comme la Terre.',
+    type: 'futur',
+    annee: 2036,
+    titre: 'Le premier film d’un trou noir',
+    qui: 'Une collaboration de radiotélescopes sur Terre et en orbite',
+    lieu: 'De la Terre à l’orbite basse',
+    resume: 'La première image était fixe. Celle-ci bouge : on y voit la matière tourner autour du trou noir de notre galaxie.',
     forme: 'anneau',
     couleur: 0xff8a3d,
     x: 0,
     z: -19.5,
   },
   {
-    id: 'james-webb-2022',
-    inventaire: 'NL-2022-023',
+    id: 'ciel-autre-terre-2045',
+    inventaire: 'NL-2045-023',
     salle: 'espace',
-    type: 'reelle',
-    annee: 2022,
-    titre: 'Les premières images du télescope James-Webb',
-    qui: 'La NASA, l’Agence spatiale européenne et l’Agence spatiale canadienne',
+    type: 'futur',
+    annee: 2045,
+    titre: 'Le premier ciel d’une autre Terre',
+    qui: 'Les astronomes d’un grand télescope spatial international',
     lieu: 'Point de Lagrange L2, à 1,5 million de kilomètres de la Terre',
-    resume: 'Lancé un jour de Noël, déplié comme un origami à 1,5 million de kilomètres, il regarde la lumière des premières galaxies.',
+    resume: 'Une planète de la taille de la Terre, à la bonne distance de son étoile, et dans sa lumière, de la vapeur d’eau.',
     forme: 'hexagones',
     couleur: 0xe9c25a,
     x: -3.4,
@@ -119,6 +119,9 @@ export const OEUVRES = [
 ];
 
 export const HAUTEUR_SOCLE = 1.05;
+// une œuvre suspendue (support « suspendu ») flotte au-dessus des têtes, tenue par un câble au plafond
+export const HAUTEUR_SUSPENDU = 2.35;
+const LONGUEUR_CABLE = 3;
 // hauteur du centre d'un tableau accroché
 export const HAUTEUR_TABLEAU = 2.05;
 // petites œuvres exposées sous vitrine
@@ -356,6 +359,8 @@ const MATIERES = {
   bois: [0x6e4a2c, [22, 0.14]],
   regolithe: [0x77736c, [8, 0.03]],
   image: [0xffffff, [30, 0.1]],
+  // une œuvre sans visuel : une plaque sombre dans son cadre, pas un blanc vide
+  voile: [0x2b2620, [30, 0.1]],
 };
 
 // le visuel d'une œuvre, en texture (mipmaps : le flou de l'oubli vient d'un niveau de mip plus élevé)
@@ -380,7 +385,8 @@ export function urlVisuel(v) {
 // oeuvre.orientation : direction vers laquelle elle regarde (radians, 0 = +z)
 export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}) {
   const auMur = oeuvre.forme === 'tableau';
-  let base = auMur ? 0 : HAUTEUR_SOCLE;
+  const suspendue = !auMur && oeuvre.support === 'suspendu';
+  let base = auMur ? 0 : suspendue ? HAUTEUR_SUSPENDU : HAUTEUR_SOCLE;
   const groupe = new THREE.Group();
   groupe.name = `oeuvre:${oeuvre.id}`;
   groupe.position.set(oeuvre.x, 0, oeuvre.z);
@@ -397,7 +403,8 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
     const m = g.userData.matiere;
     if (m && !autres[m]) {
       const map = m === 'image' && oeuvre.visuel && charger ? charger(urlVisuel(oeuvre.visuel)) : null;
-      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: MATIERES[m][0], map }), torche, { eveil: uEveil, brillance: MATIERES[m][1], flou: 3 });
+      const [couleur, brillance] = MATIERES[m === 'image' && !map ? 'voile' : m];
+      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: couleur, map }), torche, { eveil: uEveil, brillance, flou: 3 });
     }
     forme.add(new THREE.Mesh(g, m ? autres[m] : mat));
   }
@@ -406,12 +413,12 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
   if (halo) {
     sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xffd49a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     sprite.scale.set(auMur ? 2.8 : 2.2, auMur ? 2.8 : 2.2, 1);
-    sprite.position.set(0, auMur ? HAUTEUR_TABLEAU : HAUTEUR_SOCLE + 0.8, auMur ? -0.05 : 0);
+    sprite.position.set(0, auMur ? HAUTEUR_TABLEAU : base + 0.8, auMur ? -0.05 : 0);
     sprite.renderOrder = 5;
     sprite.visible = false;
     groupe.add(sprite);
   }
-  const centre = new THREE.Vector3(oeuvre.x, auMur ? HAUTEUR_TABLEAU : HAUTEUR_SOCLE + 0.75, oeuvre.z);
+  const centre = new THREE.Vector3(oeuvre.x, auMur ? HAUTEUR_TABLEAU : base + 0.75, oeuvre.z);
   return {
     oeuvre,
     groupe,
@@ -688,6 +695,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   const socleGeo = new THREE.BoxGeometry(0.8, HAUTEUR_SOCLE, 0.8).translate(0, HAUTEUR_SOCLE / 2, 0);
   const socleMat = tm({ color: 0x6e4a2c }, [22, 0.14]);
   const plaqueGeo = new THREE.BoxGeometry(0.34, 0.12, 0.02);
+  const cableGeo = new THREE.CylinderGeometry(0.006, 0.006, LONGUEUR_CABLE, 5).translate(0, LONGUEUR_CABLE / 2, 0);
   // veilleuse : le dessus du socle luit à peine, pour trouver les œuvres dans le noir
   const veilleuseGeo = new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2);
   const veilleuseMat = tm({ color: 0x000000, emissive: 0xffe6b8, emissiveIntensity: 0.16 });
@@ -696,7 +704,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   const vitrineGeo = new THREE.BoxGeometry(0.76, 1.2, 0.76).translate(0, 0.6, 0);
   const verre = tm({ color: 0x0c1016, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }, [140, 1.6]);
   // le nécessaire partagé avec les autres salles (mêmes matières : mêmes programmes)
-  const kit = { tm, laiton, cadreMat, texMur, texDalles, texEtoiles, socleGeo, socleMat, plaqueGeo, veilleuseGeo, veilleuseMat, halo, vitrineGeo, verre, torche, charger, doc };
+  const kit = { tm, laiton, cadreMat, texMur, texDalles, texEtoiles, socleGeo, socleMat, plaqueGeo, cableGeo, veilleuseGeo, veilleuseMat, halo, vitrineGeo, verre, torche, charger, doc };
   const oeuvres = [];
   for (const o of OEUVRES.filter((x) => x.salle === 'hall')) {
     // une copie par visite : les fiches de /api/musee la mettent à jour sans toucher à la liste de départ
@@ -712,7 +720,12 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
 export function poserOeuvre(kit, o) {
   const objets = [];
   const boites = [];
-  if (o.forme !== 'tableau') {
+  if (o.forme !== 'tableau' && o.support === 'suspendu') {
+    // ni socle ni obstacle : un câble de laiton monte de l'œuvre au plafond
+    const cable = new THREE.Mesh(kit.cableGeo, kit.laiton);
+    cable.position.set(o.x, HAUTEUR_SUSPENDU + 0.6, o.z);
+    objets.push(cable);
+  } else if (o.forme !== 'tableau') {
     const pied = new THREE.Group();
     pied.position.set(o.x, 0, o.z);
     pied.rotation.y = o.orientation ?? 0;

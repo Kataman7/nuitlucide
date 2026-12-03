@@ -7,7 +7,7 @@ const copies = () => OEUVRES.map((o) => ({ ...o }));
 
 describe('les liens de la 3D avec le reste du musée', () => {
   it('lit les fiches de /api/musee, et rend une liste vide si le serveur ne répond pas', async () => {
-    const fiches = [{ id: 'trou-noir-2019', titre: 'T' }];
+    const fiches = [{ id: 'film-trou-noir-2036', titre: 'T' }];
     const envoyer = vi.fn(async () => ({ ok: true, json: async () => ({ salles: [], oeuvres: fiches }) }));
     await expect(chargerFiches(envoyer)).resolves.toEqual(fiches);
     expect(envoyer).toHaveBeenCalledWith('/api/musee');
@@ -19,17 +19,17 @@ describe('les liens de la 3D avec le reste du musée', () => {
 
   it('met à jour les textes des œuvres exposées, sans toucher à leur forme ni à leur place', () => {
     const oeuvres = copies();
-    const tn = oeuvres.find((o) => o.id === 'trou-noir-2019');
+    const tn = oeuvres.find((o) => o.id === 'film-trou-noir-2036');
     const n = fusionnerFiches(oeuvres, [
-      { id: 'trou-noir-2019', titre: 'Nouveau titre', resume: 'Nouvelle phrase', qui: null, forme: 'cube', x: 99 },
+      { id: 'film-trou-noir-2036', titre: 'Nouveau titre', resume: 'Nouvelle phrase', qui: null, forme: 'cube', x: 99 },
       { id: 'absente-2040', titre: 'Pas dans la 3D' },
     ]);
     expect(n).toBe(1);
     expect(tn).toMatchObject({ titre: 'Nouveau titre', resume: 'Nouvelle phrase', forme: 'anneau', x: 0 });
     // un champ vide de la fiche ne remplace pas le texte exposé
-    expect(tn.qui).toBe(OEUVRES.find((o) => o.id === 'trou-noir-2019').qui);
+    expect(tn.qui).toBe(OEUVRES.find((o) => o.id === 'film-trou-noir-2036').qui);
     // la liste de départ n’est pas modifiée
-    expect(OEUVRES.find((o) => o.id === 'trou-noir-2019').titre).not.toBe('Nouveau titre');
+    expect(OEUVRES.find((o) => o.id === 'film-trou-noir-2036').titre).not.toBe('Nouveau titre');
   });
 
   it('donne aux places du hall les phares des données, sans garder l’ancienne fiche', () => {
@@ -48,8 +48,8 @@ describe('les liens de la 3D avec le reste du musée', () => {
 
   it('reconnaît l’ancre #oeuvre-<id> d’une œuvre exposée', () => {
     const oeuvres = copies();
-    expect(oeuvreDeAncre('#oeuvre-trou-noir-2019', oeuvres).id).toBe('trou-noir-2019');
-    expect(oeuvreDeAncre('#oeuvre-james%2Dwebb%2D2022', oeuvres).id).toBe('james-webb-2022');
+    expect(oeuvreDeAncre('#oeuvre-film-trou-noir-2036', oeuvres).id).toBe('film-trou-noir-2036');
+    expect(oeuvreDeAncre('#oeuvre-ciel%2Dautre%2Dterre%2D2045', oeuvres).id).toBe('ciel-autre-terre-2045');
     expect(oeuvreDeAncre('#oeuvre-absente-2040', oeuvres)).toBeNull();
     expect(oeuvreDeAncre('#salle-espace', oeuvres)).toBeNull();
     expect(oeuvreDeAncre('', oeuvres)).toBeNull();

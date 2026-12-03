@@ -22,7 +22,7 @@ const SALLES = [
   { id: 'nuit-info', ordre: 4, nom: '20 ans' },
 ];
 const FICHES = [
-  { id: 'trou-noir-2019', salle: 'espace', titre: 'Trou noir', visuel: '/assets/oeuvres/trou-noir-2019' },
+  { id: 'film-trou-noir-2036', salle: 'espace', titre: 'Trou noir', visuel: '/assets/oeuvres/film-trou-noir-2036' },
   { id: 'a', salle: 'espace', titre: 'A', visuel: '/assets/a' },
   { id: 'b', salle: 'climat', titre: 'B', visuel: '/assets/b.webp' },
 ];
@@ -51,7 +51,7 @@ describe('les salles autour du hall', () => {
     const n = salles.boites.length;
     for (const z of salles.zones.values()) salles.construire(z);
     salles.construire(salles.zones.get('espace'));
-    expect(salles.oeuvres.map((o) => o.oeuvre.id).sort()).toEqual(['a', 'b', 'trou-noir-2019']);
+    expect(salles.oeuvres.map((o) => o.oeuvre.id).sort()).toEqual(['a', 'b', 'film-trou-noir-2036']);
     // l'objet en volume est sur un socle (obstacle), les tableaux non
     expect(salles.boites.length).toBeGreaterThan(n);
     expect(borne).toHaveBeenCalledWith(expect.objectContaining({ salle: 'guide', titre: 'Parler au guide' }));
