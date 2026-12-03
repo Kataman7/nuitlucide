@@ -99,19 +99,22 @@ describe('creerModuleMonde', () => {
     m.monter(ctx);
     expect(ctx.environnement.ciel).toHaveBeenCalledTimes(1);
     expect(ctx.scene.getObjectByName('monde:ciel')).toBeDefined();
+    // le mobilier arrive un objet par image : rien encore au montage
+    expect(ctx.racines.baie.children).toHaveLength(0);
+    let tenu = false;
+    void m.pret.then(() => (tenu = true));
+    for (let i = 0; i < 5; i++) m.surImage(0.016, ctx);
+    await attendre();
+    expect(tenu).toBe(false);
+    expect(ctx.racines.baie.getObjectByName('monde:flaque-soleil')).toBeUndefined();
+    // sixième image : tout est posé, le ciel a fini sa chauffe, le moteur peut lever le rideau
+    m.surImage(0.016, ctx);
+    await attendre();
+    expect(tenu).toBe(true);
     expect(ctx.racines.baie.getObjectByName('monde:bancs')).toBeDefined();
     expect(ctx.racines.baie.getObjectByName('monde:borne')).toBeDefined();
     expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeDefined();
     expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeDefined();
-    // prêt quand le ciel a fini sa chauffe (4 images) : le moteur peut lever le rideau
-    let tenu = false;
-    void m.pret.then(() => (tenu = true));
-    for (let i = 0; i < 4; i++) m.surImage(0.016, ctx);
-    await attendre();
-    expect(tenu).toBe(false);
-    m.surImage(0.016, ctx);
-    await attendre();
-    expect(tenu).toBe(true);
     m.surImage(0.016, ctx);
     expect([...ctx.interactions.liste.keys()]).toEqual(['monde:banc:baie-1', 'monde:banc:baie-2', 'monde:banc:baie-3', 'monde:banc:galerie-1', 'monde:banc:galerie-2', 'monde:borne']);
     expect(ctx.collisions.ajouter).toHaveBeenCalledTimes(5);
@@ -132,6 +135,7 @@ describe('creerModuleMonde', () => {
     delete ctx.zones;
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
+    for (let i = 0; i < 6; i++) m.surImage(0.016, ctx);
     expect(ctx.scene.getObjectByName('monde:ciel')).toBeDefined();
     expect(ctx.scene.getObjectByName('monde:borne')).toBeDefined();
     // loin de la baie : la Terre n'est pas dessinée
@@ -156,7 +160,7 @@ describe('creerModuleMonde', () => {
     m.demonter();
   });
 
-  it('la première entrée dans la baie annonce un lever de soleil, et charge les textures à l’approche', () => {
+  it('la première entrée dans la baie annonce un lever de soleil ; les cartes de la Terre sont demandées dès le montage', () => {
     const ctx = fauxCtx();
     ctx.manifeste = Promise.resolve(null);
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
@@ -236,6 +240,7 @@ describe('creerModuleMonde', () => {
     const envoyer = fauxFetch();
     const m = creerModuleMonde({ feuille: null, envoyer, fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
+    for (let i = 0; i < 6; i++) m.surImage(0.016, ctx);
     const p = await m.ouvrirBorne();
     expect(p.element.isConnected).toBe(true);
     expect(ctx.ui.contains(p.element)).toBe(true);
@@ -274,7 +279,12 @@ describe('creerModuleMonde', () => {
     const souvenirs = [{ id: 'a', titre: 'A' }];
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch({ souvenirs }), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
+    // les souvenirs arrivés avant le mur l'attendent
     expect(await m.rafraichirMur()).toEqual(souvenirs);
+    expect(m.etat.mur).toBeNull();
+    for (let i = 0; i < 6; i++) m.surImage(0.016, ctx);
+    expect(m.etat.mur.souvenirs).toEqual(souvenirs);
+    await m.rafraichirMur();
     expect(m.etat.mur.souvenirs).toEqual(souvenirs);
     m.demonter();
   });
@@ -404,7 +414,7 @@ describe('lien direct vers la baie', () => {
     m.monter(ctx);
     m.surImage(0.016, ctx);
     expect(ctx.assise.prendre).not.toHaveBeenCalled();
-    for (let i = 0; i < 5; i++) m.surImage(0.016, ctx);
+    for (let i = 0; i < 7; i++) m.surImage(0.016, ctx);
     expect(ctx.assise.prendre).toHaveBeenCalledTimes(1);
     const o = ctx.assise.prendre.mock.calls[0][0];
     expect(o.position.x).toBeCloseTo(0);
@@ -433,21 +443,22 @@ describe('entrée en scène sans image figée', () => {
     await attendre();
     await attendre();
     expect(ctx.scene.getObjectByName('monde:ciel')).toBeDefined();
-    // le mobilier attend l'image suivante : tracé hors champ, puis posé
-    expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeUndefined();
+    // le mobilier : fabriqué un objet par image, compilé, puis tracé hors champ à l'image suivante et posé
     ctx.renderer = { render: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(), getScissorTest: () => false, getScissor: (v) => v.set(0, 0, 800, 600) };
+    for (let i = 0; i < 6; i++) m.surImage(0.016, ctx);
+    expect(ctx.compiler).toHaveBeenCalledTimes(7);
+    expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeUndefined();
+    for (const ok of enCours) ok();
+    await attendre();
+    await attendre();
     m.surImage(0.016, ctx);
     expect(ctx.renderer.render).toHaveBeenCalledTimes(1);
     expect(ctx.renderer.setScissor).toHaveBeenLastCalledWith(expect.objectContaining({ z: 800, w: 600 }));
     expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeDefined();
     expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeDefined();
-    // prêt quand le ciel a fini sa chauffe (4 images, dont celle de la pose) : le moteur peut lever le rideau
+    // le ciel a fini sa chauffe pendant la fabrication : prêt dès que le dernier objet est posé
     let tenu = false;
     void m.pret.then(() => (tenu = true));
-    for (let i = 0; i < 3; i++) m.surImage(0.016, ctx);
-    await attendre();
-    expect(tenu).toBe(false);
-    m.surImage(0.016, ctx);
     await attendre();
     expect(tenu).toBe(true);
     m.surImage(0.016, ctx);

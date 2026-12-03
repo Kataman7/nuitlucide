@@ -139,7 +139,7 @@ export function creerModuleMonde({
   });
   let estPret = false;
   function verifierPret() {
-    if (estPret || st.ciel.etat.chauffe > 0 || !st.ciel.groupe.parent || st.aChauffer.length) return;
+    if (estPret || st.ciel.etat.chauffe > 0 || !st.ciel.groupe.parent || st.aChauffer.length || st.aConstruire.length) return;
     for (let i = 0; i < st.objets.length; i++) if (!st.objets[i][1].parent) return;
     estPret = true;
     tenir(true);
@@ -177,6 +177,19 @@ export function creerModuleMonde({
     }
     st.ciel.textures(st.texturesPretes);
     st.texturesPretes = null;
+  }
+
+  // un objet du mobilier par image : fabriqué, ses textures envoyées, compilé, puis posé
+  function construireSuivant() {
+    const [zone, fabriquer, cle] = st.aConstruire.shift();
+    const r = fabriquer();
+    const objet = r.isObject3D ? r : (r.objet ?? r.groupe);
+    st[cle] = r;
+    if (cle === 'mur' && st.souvenirsMur) r.afficher(st.souvenirsMur);
+    if (cle === 'cartelTerre') r.maj(st.trouvees);
+    const parent = st.racine(zone);
+    st.objets.push([parent, objet]);
+    st.entrer(parent, objet);
   }
 
   // le lien direct : assis sur le banc du milieu, le Soleil se lève 8 s plus tard, la révélation est dite
@@ -227,7 +240,9 @@ export function creerModuleMonde({
       envoyer,
       doc,
       surDepot: (s) => {
-        st.mur.afficher([s, ...st.mur.souvenirs.filter((x) => x.id !== s.id)]);
+        const avant = st.mur?.souvenirs ?? st.souvenirsMur ?? [];
+        st.souvenirsMur = [s, ...avant.filter((x) => x.id !== s.id)];
+        st.mur?.afficher(st.souvenirsMur);
         dire(st.suite.suivante('souvenir-futur-merci'));
       },
       surFermer: () => {
@@ -243,13 +258,17 @@ export function creerModuleMonde({
 
   function rafraichirMur() {
     return chargerSouvenirs(envoyer).then((liste) => {
-      if (st && liste.length) st.mur.afficher(liste);
+      if (st && liste.length) {
+        st.souvenirsMur = liste;
+        st.mur?.afficher(liste);
+      }
       return liste;
     });
   }
 
   // la clé `monde` du manifeste de l'atelier, s'il la publie
   async function textures(ctx) {
+    st.texturesDemandees = true;
     try {
       const mf = await ctx.manifeste;
       const t = await chargerTexturesMonde(ctx.renderer, mf?.monde ?? TEXTURES_TERRE, importer);
@@ -258,9 +277,11 @@ export function creerModuleMonde({
         st.aEnvoyer.push(...[t.jour, t.masques, t.ciel].filter(Boolean));
         st.texturesPretes = t;
       }
+      if (!t) st?.ciel.procedural();
       return t;
     } catch {
-      // pas de textures : la Terre procédurale reste
+      // pas de cartes : la Terre procédurale prend le relais
+      st?.ciel.procedural();
       return null;
     }
   }
@@ -274,6 +295,7 @@ export function creerModuleMonde({
     pret,
 
     monter(ctx) {
+      const debut = globalThis.performance?.now?.() ?? 0;
       const params = new URLSearchParams(fenetre?.location?.search ?? '');
       const calme = ctx.calme ?? Boolean(fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       const orbite = creerOrbite({ calme });
@@ -292,20 +314,22 @@ export function creerModuleMonde({
 
       const racine = (zone) => ctx.zones?.racine?.(zone) ?? ctx.scene;
       const bancsGalerie = bancsDeGalerie();
-      const objets = [
-        [racine('baie'), creerBancs(amenagement.bancs, ctx.torche)],
-        [racine('galerie'), creerBancs(bancsGalerie, ctx.torche)],
+      // le mobilier est fabriqué un objet par image (surImage) : le montage ne bloque pas le fil principal
+      // [zone, fabrique, clé dans l'état]
+      const aConstruire = [
+        ['baie', () => creerBancs(amenagement.bancs, ctx.torche), 'bancsBaie'],
+        ['galerie', () => creerBancs(bancsGalerie, ctx.torche), 'bancsGalerie'],
+        ['baie', () => creerBorneSouvenir(amenagement.borne, ctx.torche, { doc }), 'borne'],
+        ['baie', () => creerMurSouvenirs(amenagement.mur, ctx.torche, { doc }), 'mur'],
+        ['baie', () => creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS }), 'cartelTerre'],
+        ['baie', () => creerFlaqueDeSoleil(baie), 'flaque'],
       ];
-      const borne = creerBorneSouvenir(amenagement.borne, ctx.torche, { doc });
-      const mur = creerMurSouvenirs(amenagement.mur, ctx.torche, { doc });
-      const cartelTerre = creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS });
-      const flaque = creerFlaqueDeSoleil(baie);
-      objets.push([racine('baie'), borne.groupe], [racine('baie'), mur.objet], [racine('baie'), cartelTerre.objet], [racine('baie'), flaque.objet]);
-      // textures au GPU par la file du moteur et programmes compilés hors rendu, puis seulement l'entrée en scène :
-      // aucune image figée au premier regard vers la Terre
+      const objets = [];
       const vus = new Set();
       const aChauffer = [];
-      for (const [parent, o] of [[null, ciel.groupe], ...objets]) {
+      // textures au GPU par la file du moteur et programmes compilés hors rendu, puis seulement l'entrée en scène :
+      // aucune image figée au premier regard vers la Terre
+      const entrer = (parent, o) => {
         envoyerTextures(ctx, o, vus);
         // le mobilier attend l'image suivante : tracé hors champ, puis posé (le ciel, lui, chauffe en place)
         void poser(ctx, o, () => {
@@ -313,11 +337,11 @@ export function creerModuleMonde({
             ajouterCiel(o);
             // une fois en scène : quelques images où tout le ciel est tracé, Terre comprise
             ciel.etat.chauffe = 4;
-          }
-          else if (ctx.compiler) aChauffer.push([parent, o]);
+          } else if (ctx.compiler) aChauffer.push([parent, o]);
           else parent.add(o);
         });
-      }
+      };
+      entrer(null, ciel.groupe);
 
       const calque = ctx.ui ?? doc.body;
       const css = doc.createElement('link');
@@ -335,11 +359,16 @@ export function creerModuleMonde({
         evenements,
         baie,
         amenagement,
-        mur,
-        borne,
-        cartelTerre,
-        flaque,
+        mur: null,
+        borne: null,
+        cartelTerre: null,
+        flaque: null,
         objets,
+        aConstruire,
+        entrer,
+        racine,
+        trouvees: 0,
+        souvenirsMur: null,
         calque,
         css,
         sousTitre: creerSousTitre(calque, { doc }),
@@ -371,14 +400,17 @@ export function creerModuleMonde({
       st.surReveil = (e) => {
         if (!st) return;
         const n = Number(e?.detail?.trouvees) || 0;
+        st.trouvees = n;
         st.cible = guerison(n, TOTAL_SOUVENIRS);
-        st.cartelTerre.maj(n);
+        st.cartelTerre?.maj(n);
       };
       doc.addEventListener('souvenir-reveille', st.surReveil);
       void chargerRepliques(envoyer).then((index) => {
         if (st) st.suite = creerSuite(index);
       });
       void rafraichirMur();
+      // les cartes de la Terre (585 Ko) dès le montage : décodées hors du fil principal, envoyées une par image
+      void textures(ctx);
 
       // essais et captures
       const essai = params.get('monde');
@@ -388,12 +420,15 @@ export function creerModuleMonde({
       // lien direct pour le jury (/musee/?monde=baie) : assis au milieu de la baie dès qu'elle est prête
       st.allerBaie = essai === 'baie';
       if (fenetre) fenetre.__monde = { orbite, ciel, evenements, module: this };
+      // pour ?perf=1 : ce que coûte le montage sur le fil principal
+      st.dureeMontage = Math.round((globalThis.performance?.now?.() ?? 0) - debut);
       return st;
     },
 
     surImage(dt, ctx) {
       if (!st) return;
       st.temps += dt;
+      if (st.aConstruire.length) construireSuivant();
       if (st.aChauffer.length) poserApresChauffe(ctx);
       if (st.texturesPretes) envoyerUneTexture(ctx);
       if (st.allerBaie && estPret && (!ctx.zones?.racine || ctx.zones.racine('baie'))) allerALaBaie(ctx);
@@ -405,18 +440,13 @@ export function creerModuleMonde({
       st.ciel.etat.terreVisible = visibleBaie ?? procheDeLaBaie(pos, st.baie, 40);
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       st.ciel.maj(o, ctx.camera, ev, st.temps);
-      st.flaque.maj(o);
+      st.flaque?.maj(o);
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
       if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
         st.dejaVenu = true;
         st.orbite.recaler(8);
         // la révélation, sous-titrée (la voix seulement si le visiteur a mis le son) ; elle ne se répète pas
         dire(st.suite.suivante('baie'));
-      }
-      // les textures lourdes de la Terre, à l'approche seulement
-      if (!st.texturesDemandees && procheDeLaBaie(pos, st.baie, 45)) {
-        st.texturesDemandees = true;
-        void textures(ctx);
       }
       // assis dans la baie quand un événement commence : le conservateur le commente, une fois
       if (ev && ev !== st.dernierEvenement && st.assis?.zone === 'baie') dire(st.suite.suivante(ev.nom));
