@@ -138,6 +138,25 @@ describe('le module dans le moteur', () => {
   });
 });
 
+describe('le geste qui fait asseoir', () => {
+  it('la touche E qui assoit ne tire pas aussi le levier ; la suivante, si', async () => {
+    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx = fauxCtx(THREE, document);
+    const c = await module.monter(ctx);
+    const touche = new KeyboardEvent('keydown', { key: 'e' });
+    // comme le moteur : son écouteur fait asseoir, puis l'événement arrive au casino
+    c.asseoirMachine(0);
+    window.dispatchEvent(touche);
+    expect(c.machines.etat(0).phase).toBe('repos');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', repeat: true }));
+    expect(c.machines.etat(0).phase).toBe('repos');
+    await new Promise((r) => setTimeout(r, 5));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+    expect(c.machines.etat(0).phase).toBe('levier');
+    module.demonter();
+  });
+});
+
 describe('sons et voix branchés tard', () => {
   it('les sons se branchent au premier geste', () => {
     const s = creerSons(null);

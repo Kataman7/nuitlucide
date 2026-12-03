@@ -124,8 +124,15 @@ export function creerModuleCasino({
 
     const poker = creerJeuPoker({ salle, table: disp.poker, places: salle.placesPoker, caisse, voix, sons, ui, creerPartie: (n) => creerPokerSolo({ tapis: n }) });
 
+    // l'heure où le visiteur s'est assis : la touche (ou le bouton A) qui l'a fait asseoir arrive aussi
+    // aux écouteurs du casino, juste après ceux du moteur ; elle ne doit pas tirer le levier.
+    let assisA = -Infinity;
+    const horloge = () => fenetre?.performance?.now?.() ?? Date.now();
+    const gesteDAssise = (e) => e.repeat || (Number.isFinite(e.timeStamp) && e.timeStamp <= assisA);
+
     function prendre(pose, quoi) {
       assis = quoi;
+      assisA = horloge();
       reveillerSon();
       ctx.assise?.prendre({
         position: monde(pose.yeux),
@@ -180,7 +187,7 @@ export function creerModuleCasino({
 
     // Repli clavier tant que le moteur ne route pas les entrées vers le module assis.
     const surTouche = (e) => {
-      if (!assis || ctx.assise?.routeEntrees || !(e.key in TOUCHES)) return;
+      if (!assis || ctx.assise?.routeEntrees || !(e.key in TOUCHES) || gesteDAssise(e)) return;
       if (e.target?.closest?.('button, a, input, textarea')) return;
       e.preventDefault();
       const sens = TOUCHES[e.key];
@@ -192,7 +199,7 @@ export function creerModuleCasino({
     let stick = 0;
     const surManette = (e) => {
       const d = e.detail;
-      if (!assis || !d) return;
+      if (!assis || !d || gesteDAssise(e)) return;
       if (d.type === 'bouton' && d.appui && d.id === 'a') ui.valider();
       else if (d.type === 'bouton' && d.appui && (d.id === 'menu' || d.id === 'b')) liberer();
       else if (d.type === 'joystick') {
