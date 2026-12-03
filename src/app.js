@@ -11,6 +11,7 @@ import { explainResult } from './quality/audit.js';
 import { codeValide, qrSvg, qrTexte, urlTelephone } from './manette/manette.js';
 import { creerAssistant, MODELE } from './mcp/assistant.js';
 import { mountMcp } from './mcp/mcp.js';
+import { routeurLabo } from './labo/routes.js';
 import { isTerminalClient, sendText } from './render/negotiate.js';
 import { renderPage } from './render/terminal.js';
 import { securite } from './securite.js';
@@ -164,6 +165,7 @@ export function createApp({ store, logger = createLogger(), audience = createAud
   });
 
   mountMcp(app, { store, logger });
+  app.use(routeurLabo({ logger, site: publicUrl }));
 
   // Bibliothèques du navigateur servies depuis node_modules : rien de copié dans le
   // dépôt (la couverture Sonar ne compte pas leur code), rien chargé chez un tiers (RGPD).
