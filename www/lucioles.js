@@ -25,6 +25,8 @@ function ecrire(stockage, trouvees) {
 
 export function creerLucioles(doc = document, { stockage = globalThis.localStorage, portee = PORTEE, surFinal = () => {} } = {}) {
   const lucioles = [...doc.querySelectorAll('[data-luciole]')];
+  // La lampe révèle aussi les curiosités (cuvette, mule, serpent, troll) cachées dans les salles.
+  const revelables = [...doc.querySelectorAll('[data-luciole], [data-curiosite]')];
   const trouvees = lire(stockage);
   const nombre = doc.getElementById('nuits-nombre');
   const annonce = doc.getElementById('annonce');
@@ -39,15 +41,17 @@ export function creerLucioles(doc = document, { stockage = globalThis.localStora
     if (nombre) nombre.textContent = String(trouvees.size);
   }
 
-  function terminer(focaliser = true) {
+  // `enDirect` : la vingtième luciole vient d'être attrapée. Au rechargement d'une visite
+  // déjà finie, la plaque reste visible mais le musée ne se rallume pas tout seul.
+  function terminer(enDirect = true) {
     if (finale) return;
     finale = true;
     const final = doc.getElementById('final');
     if (final) {
       final.hidden = false;
-      if (focaliser) final.querySelector('h2')?.focus();
+      if (enDirect) final.querySelector('h2')?.focus();
     }
-    surFinal();
+    if (enDirect) surFinal();
   }
 
   function trouver(annee) {
@@ -64,7 +68,7 @@ export function creerLucioles(doc = document, { stockage = globalThis.localStora
 
   // Appelée par la lampe : une luciole proche du faisceau devient visible.
   function eclairer(x, y, allumee = true) {
-    for (const l of lucioles) {
+    for (const l of revelables) {
       const r = l.getBoundingClientRect();
       const proche = allumee && Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y) <= portee;
       l.toggleAttribute('data-visible', proche);

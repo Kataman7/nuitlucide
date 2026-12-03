@@ -125,6 +125,56 @@ export function placerLucioles(editions, salles) {
   return Object.fromEntries(Object.entries(parSalle).map(([id, l]) => [id, l.join('')]));
 }
 
+// Les curiosités : des clins d'œil aux sujets passés, cachés dans les salles. Chacune est
+// un <details> natif, utilisable au clavier et au lecteur d'écran sans script.
+export const CURIOSITES = [
+  {
+    id: 'cuvette-2020',
+    salle: 'climat',
+    x: 82,
+    y: 14,
+    titre: 'Une cuvette de toilette, rapportée par la mer',
+    texte: 'En 2020, le sujet de la Nuit de l’Info, porté par Surfrider, parlait des déchets qui envahissent les océans. Son auteur y précisait avoir « littéralement failli se faire assommer par une cuvette de toilette » en surfant. Le musée l’expose, à bonne distance.',
+    source: 'Sujet de la Nuit de l’Info 2020',
+  },
+  {
+    id: 'qrx16-2018',
+    salle: 'entraide',
+    x: 88,
+    y: 30,
+    titre: 'QrX16, la mule robot',
+    texte: 'En 2018, le sujet suivait un explorateur seul dans le désert du Namib, avec un sac de presque 70 kilos. Pour le porter, il appelait QrX16, « un robot 4x4 tropicalisé », qui le suivait pas à pas. Elle attend ici sa prochaine traversée.',
+    source: 'Sujet de la Nuit de l’Info 2018',
+  },
+  {
+    id: 'ch2019-2018',
+    salle: 'savoir',
+    x: 90,
+    y: 62,
+    titre: 'CH2019 et le serpent',
+    texte: 'Dans le même sujet de 2018, CH2019, un petit robot à capteurs qui tournait autour du camp, signalait un serpent. Le robot veille toujours. Le serpent aussi, quelque part sous cette vitrine : il dort.',
+    source: 'Sujet de la Nuit de l’Info 2018',
+  },
+  {
+    id: 'troll-discord',
+    salle: 'nuit-info',
+    x: 3,
+    y: 4,
+    titre: 'Le troll de Discord, espèce menacée',
+    texte: 'La vidéo de lancement de 2026 compte parmi les missions du bureau national la gestion « des trolls et des informaticiens qui ne connaissent plus leur adresse mail sur Discord ». Ce spécimen, l’un des derniers, a été recueilli par le musée. Prière de ne pas le nourrir.',
+    source: 'Vidéo de lancement de la Nuit de l’Info 2026',
+  },
+];
+
+export function renderCuriosite(c) {
+  // Près du bord droit, le cartel s'ouvre vers la gauche pour rester dans l'écran.
+  const cote = c.x > 60 ? ' curiosite-droite' : '';
+  return `<details class="curiosite${cote}" data-curiosite="${esc(c.id)}" style="--px:${c.x}%;--py:${c.y}%">
+<summary aria-label="Une curiosité : ${esc(c.titre)}"></summary>
+<div class="curiosite-cartel"><h3 class="curiosite-titre">${typo(c.titre)}</h3><p>${typo(c.texte)}</p><p class="cartel-mentions">Source&nbsp;: ${typo(c.source)}.</p></div>
+</details>`;
+}
+
 export const FINAL = `<section id="final" class="final" aria-labelledby="titre-final" hidden>
 <p class="final-heure" aria-hidden="true">16:39</p>
 <h2 id="titre-final" tabindex="-1">Les vingt Nuits sont retrouvées</h2>
@@ -137,7 +187,8 @@ export function renderVisite(musee, editions = []) {
   const plan = salles.map((s) => `<li><a href="#salle-${esc(s.id)}">${typo(s.nom)}</a></li>`).join('');
   const total = musee.oeuvres.length;
   const lucioles = placerLucioles(editions, salles);
-  const corps = salles.map((s) => renderSalle(s, musee.oeuvresDe(s.id), editions, lucioles[s.id])).join('\n');
+  const caches = (id) => (lucioles[id] ?? '') + CURIOSITES.filter((c) => c.salle === id).map(renderCuriosite).join('');
+  const corps = salles.map((s) => renderSalle(s, musee.oeuvresDe(s.id), editions, caches(s.id))).join('\n');
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -160,7 +211,7 @@ export function renderVisite(musee, editions = []) {
 <div class="visite-intro">
 <h1>Visite sans 3D</h1>
 <p class="chapeau">Le même musée, en texte. Ta lampe suit le pointeur, le doigt ou la touche Tab&nbsp;: une œuvre qui reste une seconde et demie dans la lumière se réveille.</p>
-<p class="visite-indice">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année.</p>
+<p class="visite-indice">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année. Quatre curiosités dorment aussi dans les salles&nbsp;: une cuvette, une mule, un serpent et un troll.</p>
 <nav class="visite-plan" aria-label="Plan du musée"><ol>${plan}</ol></nav>
 </div>
 ${FINAL}

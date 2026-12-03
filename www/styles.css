@@ -607,6 +607,39 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .luciole[data-trouvee]::before { box-shadow: 0 0 var(--e-4) var(--e-2) var(--luciole-halo); }
 @keyframes luciole { from { transform: scale(0.8); } to { transform: scale(1.15); } }
 .visite-nuits .compteur-nombre { font-size: var(--t-titre-3); }
+
+/* Les curiosités : une petite plaque de laiton presque invisible, qui s'ouvre en cartel. */
+.curiosite { position: absolute; left: var(--px); top: var(--py); z-index: 3; }
+.curiosite > summary {
+  display: grid;
+  place-items: center;
+  width: var(--cible);
+  height: var(--cible);
+  list-style: none;
+  cursor: pointer;
+  opacity: var(--luciole-cachee);
+  transition: opacity var(--duree-reveil) var(--courbe-reveil);
+}
+.curiosite > summary::-webkit-details-marker { display: none; }
+.curiosite > summary::before {
+  content: '';
+  width: var(--e-3);
+  height: var(--e-2);
+  background: var(--filament);
+  box-shadow: 0 0 var(--e-3) var(--lampe-halo);
+}
+.curiosite[data-visible] > summary, .curiosite > summary:focus-visible, .curiosite > summary:hover, .curiosite[open] > summary { opacity: 1; }
+.curiosite-cartel {
+  position: absolute;
+  top: var(--cible);
+  left: 0;
+  width: min(22rem, 80vw);
+  padding: var(--e-4);
+  background: var(--nuit-700);
+  box-shadow: inset 0 var(--trait-focus) 0 var(--filament);
+}
+.curiosite-droite .curiosite-cartel { left: auto; right: 0; }
+.curiosite-titre { font-size: var(--t-chapeau); margin-bottom: var(--e-2); }
 .visite-indice { color: var(--luciole); max-width: var(--mesure); }
 .edition[data-trouvee] { box-shadow: inset 0 var(--trait-focus) 0 var(--luciole); }
 .final { margin: var(--e-7) var(--marge) 0; padding: var(--e-6) var(--e-5); background: var(--nuit-700); box-shadow: inset 0 0 0 var(--trait) var(--lampe); }

@@ -93,7 +93,7 @@ describe('attraper les lucioles', () => {
     expect(document.getElementById('nuits-nombre').textContent).toBe('20');
     expect(document.getElementById('final').hidden).toBe(false);
     expect(document.activeElement.id).not.toBe('titre-final');
-    expect(surFinal).toHaveBeenCalled();
+    expect(surFinal).not.toHaveBeenCalled();
   });
 
   it('résiste à un stockage illisible ou bloqué', () => {
