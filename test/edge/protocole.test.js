@@ -28,6 +28,14 @@ const ECHANTILLONS = [
   { t: 'constructor', a: 1 },
   { t: '__proto__' },
   { t: 'v', ms: 50 },
+  { t: 'aller', oeuvre: 'trou-noir' },
+  { t: 'aller', oeuvre: 'x'.repeat(80) },
+  { t: 'aller', oeuvre: 'x'.repeat(81) },
+  { t: 'aller', oeuvre: 'Trou-Noir' },
+  { t: 'aller', oeuvre: '../admin' },
+  { t: 'aller', oeuvre: '' },
+  { t: 'aller', oeuvre: 7 },
+  { t: 'aller' },
   { t: 'x' },
   {},
   [],
@@ -46,6 +54,13 @@ const BRUTS = [
 describe('protocole de la manette (contrat avec le serveur)', () => {
   it('nettoie chaque message du téléphone exactement comme src/manette/manette.js', () => {
     for (const brut of BRUTS) expect(lireTelephone(brut), String(brut)).toEqual(nettoyer(brut));
+  });
+
+  it('relaie « aller » vers une œuvre, avec un identifiant borné', () => {
+    expect(lireTelephone('{"t":"aller","oeuvre":"trou-noir-2019"}')).toEqual({ t: 'aller', oeuvre: 'trou-noir-2019' });
+    expect(lireTelephone(JSON.stringify({ t: 'aller', oeuvre: 'a'.repeat(80) }))).toEqual({ t: 'aller', oeuvre: 'a'.repeat(80) });
+    for (const oeuvre of ['a'.repeat(81), '', 'Trou-Noir', '../admin', '<b>', 42, null]) expect(lireTelephone(JSON.stringify({ t: 'aller', oeuvre }))).toBeNull();
+    expect(lireTelephone('{"t":"aller"}')).toBeNull();
   });
 
   it('lit aussi les messages binaires', () => {
