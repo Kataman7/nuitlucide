@@ -1108,6 +1108,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ecole-charpentiers-2032",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un vieil établi de chêne, un assemblage de deux poutres de chêne à tenon et mortaise, chevillé, posé à plat à côté d’une hache de charpentier et de quelques copeaux.",
     "objet3d": "Assemblage de charpente en chêne à tenon et mortaise, avec une hache de charpentier et des copeaux, sur un établi.",
     "racine": {
       "titre": "La réouverture de Notre-Dame de Paris",
