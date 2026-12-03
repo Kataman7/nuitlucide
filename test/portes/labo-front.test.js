@@ -58,6 +58,19 @@ describe('page du labo', () => {
     expect(doc.querySelector('#rejeu-en-cours-2026').hidden).toBe(true);
   });
 
+  it('ouvre le cas visé par un lien direct ou par un lien du tableau', async () => {
+    window.location.hash = '#cas-detail-2023';
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(doc.querySelector('#rejeu-detail-2023').hidden).toBe(false);
+    expect(doc.querySelector('#rejeu-manque-2009').hidden).toBe(true);
+    window.location.hash = '#cas-manque-2009';
+    window.dispatchEvent(new Event('hashchange'));
+    expect(doc.querySelector('#rejeu-manque-2009').hidden).toBe(false);
+    window.location.hash = '';
+    window.dispatchEvent(new Event('hashchange'));
+    expect(doc.querySelector('#rejeu-chute-2020').hidden).toBe(true);
+  });
+
   it('enregistre la décision et le motif, sans jamais l’interpréter comme du HTML', async () => {
     const fetchImpl = vi.fn((url, options) => {
       if (url === '/api/labo') return reponse(200, bilan());

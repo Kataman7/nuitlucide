@@ -80,9 +80,21 @@ function decisionLisible(d) {
   return `n° ${d.numero}, ${quand(d.quand)} : ${d.libelle.toLowerCase()}. Motif : « ${d.motif} ». Retenu : ${d.retenu}.`;
 }
 
+// Le cas visé par l'adresse : « #cas-chute-2020 », lien direct comme lien du tableau.
+const casVise = (doc) => /^#cas-([\w-]+)$/.exec(doc.defaultView?.location.hash ?? '')?.[1] ?? null;
+
 export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis), ouvrir = new URLSearchParams(doc.defaultView?.location.search ?? '').get('cas') } = {}) {
   const place = (nom) => doc.querySelector(`[data-labo="${nom}"]`);
   const dernieres = new Map();
+  const bascules = new Map();
+
+  // Les cartes arrivent après la page : le navigateur ne peut pas s'y rendre seul.
+  function viser(id) {
+    const basculer = bascules.get(id);
+    if (!basculer) return;
+    basculer(true);
+    doc.getElementById(`cas-${id}`).scrollIntoView?.();
+  }
 
   async function lire(url, options) {
     const r = await fetchImpl(url, options);
@@ -163,7 +175,7 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       bouton.textContent = ouvert ? 'Refermer le cas' : 'Rejouer le cas';
     };
     bouton.addEventListener('click', () => basculer(rejeu.hidden));
-    if (c.id === ouvrir) basculer(true);
+    bascules.set(c.id, basculer);
     return creer(
       doc,
       'article',
@@ -192,12 +204,14 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       lignes(doc, place('lignes'), bilan.editions);
       place('cas').replaceChildren(...bilan.cas.map(carte));
       montrerRegistre(bilan.decisions);
+      viser(casVise(doc) ?? ouvrir);
     } catch (erreur) {
       place('phrase').textContent = erreur.message;
       place('facteur').textContent = '—';
     }
   }
 
+  doc.defaultView?.addEventListener('hashchange', () => viser(casVise(doc)));
   return { pret: charger() };
 }
 
