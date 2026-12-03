@@ -42,8 +42,7 @@
     "preprod": {
       "name": "nuitlucide-preprod",
       "routes": [{ "pattern": "edge.nuitlucide.fr/*", "zone_id": "6bec1d2b656ff54fd10ee9946f19f5b8" }],
-      // MULTI_ESSAI : le client du musée partagé est branché sur /musee/?multi=… (essai avant le moteur)
-      "vars": { "ORIGINE": "https://nuitlucide.fr", "MANETTE": "edge", "MULTI_ESSAI": "1" },
+      "vars": { "ORIGINE": "https://nuitlucide.fr", "MANETTE": "edge" },
       "durable_objects": {
         "bindings": [
           { "name": "SALONS", "class_name": "SalonManette" },
