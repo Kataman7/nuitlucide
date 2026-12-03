@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Assistant côté page : www/assistant.js avec un faux fetch.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { monterAssistant, resumeEntree } from '../www/assistant.js';
+import { avecLiens, monterAssistant, resumeEntree, SUGGESTIONS } from '../www/assistant.js';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const reponse = (status, corps) => Promise.resolve({ ok: status < 400, status, json: () => (corps === undefined ? Promise.reject(new Error('vide')) : Promise.resolve(corps)) });
@@ -10,7 +10,7 @@ function monter(fetchImpl, options = {}) {
   const element = document.createElement('div');
   document.body.append(element);
   const fenetre = { matchMedia: () => ({ matches: options.reduit ?? true }) };
-  const assistant = monterAssistant(element, { fetchImpl, fenetre, pause: () => Promise.resolve(), ...options });
+  const assistant = monterAssistant(element, { fetchImpl, fenetre, pause: () => Promise.resolve(), compteur: false, suggestions: [], ...options });
   const lignes = () => [...element.querySelectorAll('.assistant-fil li')].map((li) => `${li.className}|${li.textContent}`);
   return { element, assistant, lignes };
 }
@@ -85,10 +85,58 @@ describe('assistant côté page', () => {
 
     const illisible = monter(() => reponse(200, undefined));
     await illisible.assistant.demander('Q');
-    expect(illisible.lignes().at(-1)).toBe('assistant-reponse|Réponse illisible : réessayez.');
+    expect(illisible.lignes().at(-1)).toBe('assistant-reponse|Réponse illisible : réessaie.');
 
     const coupe = monter(() => Promise.reject(new Error('réseau')));
     await coupe.assistant.demander('Q');
-    expect(coupe.lignes().at(-1)).toBe('assistant-erreur|Connexion perdue. Réessayez.');
+    expect(coupe.lignes().at(-1)).toBe('assistant-erreur|Connexion perdue. Réessaie.');
+  });
+
+  it('propose quatre questions, une par outil, et rend les sources cliquables', () => {
+    const element = document.createElement('div');
+    monterAssistant(element, { fetchImpl: () => reponse(200, {}), fenetre: window, compteur: false });
+    expect([...element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent)).toEqual(SUGGESTIONS);
+    expect(SUGGESTIONS).toHaveLength(4);
+
+    const li = avecLiens(document, document.createElement('li'), 'Source : https://www.esa.int/Rosetta. <b>non</b> javascript:alert(1)');
+    expect([...li.querySelectorAll('a')].map((a) => [a.href, a.rel])).toEqual([['https://www.esa.int/Rosetta', 'noopener noreferrer']]);
+    expect(li.querySelector('b')).toBeNull();
+    expect(li.textContent).toBe('Source : https://www.esa.int/Rosetta. <b>non</b> javascript:alert(1)');
+  });
+
+  it('affiche le compteur collectif et le rafraîchit quand un souvenir est réveillé', async () => {
+    let total = 4;
+    const fetchImpl = vi.fn((url) => {
+      if (url === '/api/souvenirs') return reponse(200, { total });
+      total += 1;
+      return reponse(200, { reponse: 'Réveillé.', etapes: [{ type: 'outil', nom: 'reveiller_souvenir', entree: { id: 'a' } }] });
+    });
+    const vus = [];
+    document.body.addEventListener('souvenirs', (e) => vus.push(e.detail.total));
+    const { element, assistant } = monter(fetchImpl, { compteur: true, fenetre: Object.assign(window, { matchMedia: () => ({ matches: true }) }) });
+    await flush();
+    const affichage = element.querySelector('.assistant-compteur');
+    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 4');
+    await assistant.demander('Réveille un souvenir');
+    expect(affichage.textContent).toBe('Souvenirs réveillés par les visiteurs : 5');
+    expect(vus).toEqual([4, 5]);
+  });
+
+  it('se passe du compteur s’il ne répond pas, et n’envoie qu’une question à la fois', async () => {
+    const panne = monter(() => Promise.reject(new Error('réseau')), { compteur: true });
+    await flush();
+    expect(panne.element.querySelector('.assistant-compteur').hidden).toBe(true);
+    const refus = monter(() => reponse(500, {}), { compteur: true });
+    await flush();
+    expect(refus.element.querySelector('.assistant-compteur').hidden).toBe(true);
+
+    const fetchImpl = vi.fn(() => new Promise(() => {}));
+    const { element, assistant } = monter(fetchImpl);
+    assistant.demander('Un');
+    assistant.demander('Deux');
+    element.querySelector('input').value = 'Trois';
+    element.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('input').value).toBe('Trois');
   });
 });

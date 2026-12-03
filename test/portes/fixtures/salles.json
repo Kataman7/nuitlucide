@@ -1,0 +1,7 @@
+[
+  { "id": "sante", "nom": "Santé", "description": "Les soins qui ont changé des vies." },
+  { "id": "climat", "nom": "Climat et énergie", "description": "Tenir la planète habitable." },
+  { "id": "espace", "nom": "Espace", "description": "Lever les yeux." },
+  { "id": "savoir", "nom": "Savoir et numérique", "description": "Partager ce qu’on sait." },
+  { "id": "entraide", "nom": "Entraide et actions humaines", "description": "Le meilleur de nos actions." }
+]

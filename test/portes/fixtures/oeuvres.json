@@ -1,0 +1,90 @@
+[
+  {
+    "id": "philae",
+    "titre": "Philae se pose sur une comète",
+    "annee": 2014,
+    "salle": "espace",
+    "type": "reelle",
+    "resume": "Un petit atterrisseur touche une comète pour la première fois.",
+    "texte": "Après dix ans de voyage, la sonde Rosetta largue Philae sur la comète 67P.",
+    "qui": ["Agence spatiale européenne"],
+    "source": "https://www.esa.int/Science_Exploration/Space_Science/Rosetta",
+    "sourceDate": "2014-11-12",
+    "rarete": "rare"
+  },
+  {
+    "id": "image-trou-noir",
+    "titre": "La première image d’un trou noir",
+    "annee": 2019,
+    "salle": "espace",
+    "type": "reelle",
+    "resume": "Une couronne de lumière autour d’une ombre : on voit enfin un trou noir.",
+    "texte": "Des radiotélescopes répartis sur la Terre observent ensemble la galaxie M87.",
+    "qui": "Collaboration Event Horizon Telescope",
+    "source": "https://eventhorizontelescope.org/",
+    "sourceDate": "2019-04-10",
+    "visuel": "/assets/trou-noir.webp",
+    "credit": "EHT Collaboration",
+    "rarete": "legendaire"
+  },
+  {
+    "id": "james-webb",
+    "titre": "Le télescope James Webb",
+    "annee": 2021,
+    "salle": "espace",
+    "type": "reelle",
+    "resume": "Un miroir d’or déplié dans l’espace regarde les premières galaxies.",
+    "texte": "Lancé en décembre 2021, il observe l’Univers dans l’infrarouge.",
+    "qui": "NASA, ESA, Agence spatiale canadienne",
+    "source": "https://science.nasa.gov/mission/webb/",
+    "sourceDate": "2021-12-25",
+    "visuel": "https://exemple.org/webb.webp",
+    "rarete": "commune"
+  },
+  {
+    "id": "vaccins-arn",
+    "titre": "Les vaccins à ARN messager",
+    "annee": 2020,
+    "salle": "sante",
+    "type": "reelle",
+    "resume": "Un message envoyé aux cellules leur apprend à se défendre.",
+    "texte": "Les travaux de Katalin Karikó et Drew Weissman rendent ces vaccins possibles.",
+    "qui": ["Katalin Karikó", "Drew Weissman"],
+    "source": "https://www.nobelprize.org/prizes/medicine/2023/summary/",
+    "sourceDate": "2023-10-02",
+    "rarete": "rare"
+  },
+  {
+    "id": "cartographes-haiti",
+    "titre": "Les cartographes volontaires d’Haïti",
+    "annee": 2010,
+    "salle": "entraide",
+    "type": "reelle",
+    "resume": "Des milliers d’inconnus dessinent la carte qui manquait aux secours.",
+    "texte": "Après le séisme, des bénévoles du monde entier cartographient Port-au-Prince.",
+    "qui": "Communauté OpenStreetMap",
+    "source": "https://wiki.openstreetmap.org/wiki/WikiProject_Haiti",
+    "sourceDate": "2010-01-14",
+    "rarete": "commune"
+  },
+  {
+    "id": "forets-sous-marines",
+    "titre": "Les forêts sous-marines",
+    "annee": 2038,
+    "salle": "climat",
+    "type": "futur",
+    "resume": "Des forêts d’algues replantées rendent la côte aux poissons.",
+    "texte": "Souvenir du futur imaginé pour le musée : les plongeurs jardinent la mer.",
+    "rarete": "rare"
+  },
+  {
+    "id": "jardin-orbital",
+    "titre": "Le jardin orbital",
+    "annee": 2041,
+    "salle": "espace",
+    "type": "futur",
+    "resume": "La première tomate cueillie en orbite lointaine.",
+    "texte": "Souvenir du futur imaginé pour le musée : un potager tourne autour de la Lune.",
+    "rarete": "légendaire"
+  }
+]
