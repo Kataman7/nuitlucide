@@ -58,7 +58,9 @@ export function brancherMulti(
   lien.href = '/musee/multi/multi.css';
   doc.head?.append(lien);
 
-  const titres = new Map(oeuvres.map((o) => [o.oeuvre.id, o.oeuvre.titre]));
+  // les œuvres : un tableau, ou une fonction qui rend la liste vivante (salles chargées au fil de la visite)
+  const listeOeuvres = typeof oeuvres === 'function' ? () => oeuvres() ?? [] : () => oeuvres;
+  const titreDe = (id) => listeOeuvres().find((o) => o.oeuvre.id === id)?.oeuvre.titre;
   const autres = new Map(); // i → { nom, tampon, signe: { e, jusqua } }
   const moi = { i: 0, nom: '', n: 1, hz: tactile ? 5 : 10, envoi: -Infinity, precedent: null, vise: null, visee: -Infinity, communs: new Set() };
   const silhouettes = creerSilhouettes(THREE, {
@@ -73,7 +75,7 @@ export function brancherMulti(
   const etincelles = creerEtincelles(THREE, { couleur: new THREE.Color(couleurCss(doc, '--luciole', '#d3f06a')).getHex(), calme });
   scene.add(etincelles.objet);
   const gerbeSur = (oeuvre) => {
-    const centre = oeuvres.find((o) => o.oeuvre.id === oeuvre)?.centre;
+    const centre = listeOeuvres().find((o) => o.oeuvre.id === oeuvre)?.centre;
     if (centre) etincelles.eclater({ x: centre.x, y: centre.y + 0.6, z: centre.z }, horloge() / 1000);
   };
   const rayon = new THREE.Raycaster();
@@ -99,7 +101,7 @@ export function brancherMulti(
 
   function reveilCommun(m) {
     const avec = m.i.filter((i) => i !== moi.i).map(nomDe);
-    const titre = titres.get(m.o);
+    const titre = titreDe(m.o);
     if (!titre) return;
     gerbeSur(m.o);
     if (!m.i.includes(moi.i)) {
@@ -166,8 +168,8 @@ export function brancherMulti(
       ? simulerAutres(simulation, t / 1000)
       : [...autres].map(([i, a]) => ({ i, nom: a.nom, v: a.tampon.echantillon(t), signe: a.signe && a.signe.jusqua > t ? a.signe.e : null, eclat: eclatSigne(a.signe, t) })).filter((a) => a.v);
     silhouettes.maj(liste);
-    repere.maj(t, camera);
-    etincelles.maj(t / 1000);
+    // vrai s'il y a quelque chose à animer : le moteur, qui rend à la demande, redessine alors l'image
+    const anime = [liste.length > 0, repere.maj(t, camera), etincelles.maj(t / 1000)].some(Boolean);
     const largeur = fenetre?.innerWidth ?? 0;
     const hauteur = fenetre?.innerHeight ?? 0;
     calque.placer(
@@ -184,7 +186,7 @@ export function brancherMulti(
       }),
     );
     torchesAutres?.definir(torchesProches(camera.position, liste));
-    if (!liaison) return;
+    if (!liaison) return anime;
     // ma position, au rythme demandé, seulement si je ne suis pas seul
     const v = lirePosition([camera.position.x, camera.position.y, camera.position.z, etat?.yaw ?? 0, etat?.pitch ?? 0, torche?.allumee ? 1 : 0]);
     if (aEnvoyer({ v, precedent: moi.precedent, depuis: t - moi.envoi, hz: moi.hz, seuls: moi.n < 2 }) && liaison.envoyer({ t: 'p', v })) {
@@ -194,9 +196,10 @@ export function brancherMulti(
     // l'œuvre que vise ma lampe, pour le réveil commun
     if (t - moi.visee >= VISEE_MS) {
       moi.visee = t;
-      const o = moi.n < 2 ? null : oeuvreVisee(torche, oeuvres);
+      const o = moi.n < 2 ? null : oeuvreVisee(torche, listeOeuvres());
       if (o !== moi.vise && liaison.envoyer({ t: 'vise', o })) moi.vise = o;
     }
+    return anime;
   }
 
   // Onglet caché plus d'une minute : la place dans l'instance est rendue ; on revient au retour.
@@ -229,6 +232,8 @@ export function brancherMulti(
   return {
     image,
     surMessage,
+    /** Un signe fait depuis ailleurs que les boutons (manette, touches du moteur). */
+    signe: faireSigne,
     get visiteurs() {
       return autres.size;
     },
