@@ -23,7 +23,7 @@ function ecrire(stockage, trouvees) {
   }
 }
 
-export function creerLucioles(doc = document, { stockage = globalThis.localStorage, portee = PORTEE, surFinal = () => {} } = {}) {
+export function creerLucioles(doc = document, { stockage = globalThis.localStorage, portee = PORTEE, surFinal = () => {}, surTrouvee = () => {} } = {}) {
   const lucioles = [...doc.querySelectorAll('[data-luciole]')];
   // La lampe révèle aussi les curiosités (cuvette, mule, serpent, troll) cachées dans les salles.
   const revelables = [...doc.querySelectorAll('[data-luciole], [data-curiosite]')];
@@ -62,6 +62,7 @@ export function creerLucioles(doc = document, { stockage = globalThis.localStora
     marquer(cle);
     afficher();
     if (annonce) annonce.textContent = `Nuit ${cle} retrouvée : ${trouvees.size} sur ${TOTAL}.`;
+    surTrouvee(cle);
     if (trouvees.size >= TOTAL) terminer();
     return true;
   }

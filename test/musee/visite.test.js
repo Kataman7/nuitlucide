@@ -38,6 +38,9 @@ describe('rendu de la visite', () => {
     expect(film).toContain('<summary>L’histoire vraie</summary>');
     expect(film).toContain('src="/assets/oeuvres/trou-noir-2019-800.webp"');
     expect(film).toContain('Event Horizon Telescope Collaboration, CC BY 4.0');
+    // Pas de repère (aside) dans un cartel : axe le refuse, et 24 repères du même nom égareraient le lecteur d'écran.
+    expect(film).toContain('<div class="cartel-racine">');
+    expect(film).not.toContain('<aside');
   });
 
   it('rend un souvenir inventé de toutes pièces avec son visuel, sans racine', () => {
