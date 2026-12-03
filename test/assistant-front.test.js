@@ -230,6 +230,17 @@ describe('le guide par-dessus la scène 3D', () => {
     window.removeEventListener('visite-guidee', noter);
   });
 
+  it('garde les lettres dans le champ, même monté dans la fenêtre d’une autre page', () => {
+    const { element } = monter(() => reponse(200, {}));
+    const touches = [];
+    const ecoute = (e) => touches.push(e.key);
+    window.addEventListener('keydown', ecoute);
+    const champ = element.querySelector('input');
+    for (const key of ['z', 'q', 'f', 'ArrowLeft', 'Escape']) champ.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(touches).toEqual(['Escape']);
+    window.removeEventListener('keydown', ecoute);
+  });
+
   it('ne garde de l’œuvre qu’un identifiant et un titre bornés', () => {
     expect(lireOeuvre(null)).toBeNull();
     expect(lireOeuvre({ id: 'a', titre: '  ' })).toBeNull();

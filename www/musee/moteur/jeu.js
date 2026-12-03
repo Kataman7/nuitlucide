@@ -103,6 +103,8 @@ export function lancerJeu({
   allerA(fenetre.location?.hash);
   fenetre.addEventListener('hashchange', () => allerA(fenetre.location?.hash));
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
+  // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
+  if (moteur.renderer.initTexture) monde.kit.envoyer = (tex) => void moteur.file.ajouter('texture', () => moteur.renderer.initTexture(tex));
   const fiches = chargerMusee(fenetre.fetch?.bind(fenetre)).then((m) => {
     const n = fusionnerFiches(exposees, m.oeuvres);
     salles = construireSalles({
@@ -204,6 +206,7 @@ export function lancerJeu({
     if (d.type === 'inclinaison') Object.assign(manette, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
     else if (d.type === 'bouton' && d.id === 'b' && d.appui) torche.basculer();
+    else if (d.type === 'bouton' && d.id === 'a' && d.appui) ouvrirVisee();
   });
 
   // ---- boucle

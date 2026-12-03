@@ -9,6 +9,7 @@ import {
   construireSalles,
   OUVERTURE_MIN,
   ouvertureApparente,
+  texturesDessinees,
   zonesVisibles,
 } from '../../www/musee/moteur/salles3d.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
@@ -99,6 +100,20 @@ describe('les salles autour du hall', () => {
     expect(deBiais).toBeLessThan(OUVERTURE_MIN);
     const porteNord = boitePorte({ x: 0, z: -57, axe: 'x', largeur: 2.6 });
     expect(ouvertureApparente(porteNord, { x: 0, z: -50 })).toBeGreaterThan(ouvertureApparente(porteNord, { x: 0, z: -20 }));
+  });
+
+  it('envoie au GPU, par la file, les textures dessinées d’une salle à sa construction', () => {
+    const { salles, monde } = monter();
+    const envoyees = [];
+    monde.kit.envoyer = (t) => envoyees.push(t);
+    // sans canvas en Node : on pose une texture dessinée sur une matière de la salle
+    const z = salles.zones.get('espace');
+    const tex = new THREE.Texture({ width: 8, height: 8 });
+    z.groupe.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ map: tex })));
+    z.groupe.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ map: tex, emissiveMap: null })));
+    salles.construire(z);
+    expect(envoyees).toEqual([tex]);
+    expect(texturesDessinees(new THREE.Group())).toEqual([]);
   });
 
   it('charge une image hors de la boucle puis l’envoie au GPU par la file', () => {

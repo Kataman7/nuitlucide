@@ -33,6 +33,19 @@ const ERREURS = {
   'code-invalide': 'Le code fait 4 caractères, lettres et chiffres.',
 };
 
+// position du doigt par rapport au centre du joystick → x et y dans le disque unité, arrondis au centième
+export function vecteurJoystickTel(dx, dy, rayon) {
+  let x = dx / (rayon || 1);
+  let y = dy / (rayon || 1);
+  const l = Math.hypot(x, y);
+  if (l > 1) {
+    x /= l;
+    y /= l;
+  }
+  const c = (n) => Math.round(n * 100) / 100 + 0;
+  return { x: c(x), y: c(y) };
+}
+
 export function demarrerTelephone(doc = globalThis.document, { fenetre = globalThis.window, WebSocketImpl = globalThis.WebSocket, url = urlSocket(fenetre.location) } = {}) {
   const formulaire = doc.querySelector('#rejoindre');
   const champ = doc.querySelector('#code');
@@ -67,6 +80,38 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       const y = ((e.clientY - r.top) / (r.height || 1)) * 2 - 1;
       envoyer({ t: 'p', x, y });
     });
+  }
+
+  // joystick : pousser pour marcher, jusqu'au bord pour courir ; retour au centre au relâchement
+  const joystick = doc.querySelector('#joystick-tel');
+  if (joystick) {
+    const autorise = limiter(30);
+    const vers = (e) => {
+      const r = joystick.getBoundingClientRect();
+      const rayon = (r.width || 1) / 2;
+      return vecteurJoystickTel(e.clientX - (r.left + rayon), e.clientY - (r.top + rayon), rayon);
+    };
+    const bouger = (e) => {
+      if (!autorise()) return;
+      const v = vers(e);
+      joystick.style.setProperty('--jx', String(v.x));
+      joystick.style.setProperty('--jy', String(v.y));
+      envoyer({ t: 'j', x: v.x, y: v.y });
+    };
+    const relacher = () => {
+      joystick.style.setProperty('--jx', '0');
+      joystick.style.setProperty('--jy', '0');
+      envoyer({ t: 'j', x: 0, y: 0 });
+    };
+    joystick.addEventListener('pointerdown', (e) => {
+      joystick.setPointerCapture?.(e.pointerId);
+      bouger(e);
+    });
+    joystick.addEventListener('pointermove', (e) => {
+      if (e.buttons || e.pointerType === 'touch') bouger(e);
+    });
+    joystick.addEventListener('pointerup', relacher);
+    joystick.addEventListener('pointercancel', relacher);
   }
 
   for (const bouton of doc.querySelectorAll('[data-bouton]')) {

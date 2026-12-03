@@ -213,6 +213,11 @@ export function monterAssistant(
   }
 
   champ.addEventListener('focus', () => void garde?.preparer());
+  // Les lettres tapées restent dans le champ, quelle que soit la page qui porte le guide :
+  // dans le musée 3D, elles ne font ni marcher le visiteur ni basculer sa lampe.
+  champ.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') e.stopPropagation();
+  });
 
   async function actualiserCompteur() {
     try {
