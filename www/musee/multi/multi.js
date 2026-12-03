@@ -1,20 +1,26 @@
 // Le musée partagé : les autres visiteurs, leurs lampes, leurs signes et le réveil commun.
 // Branché par le moteur (www/musee/moteur/jeu.js) avec ?multi=1 ; ?multi=12 simule 11 visiteurs
 // sans réseau, pour mesurer la fluidité. Seul, ou si le serveur ne répond pas, rien ne change.
-import { aEnvoyer, oeuvreVisee, torchesProches } from './calcul.js';
+import { HAUTEUR_LAMPE, aEnvoyer, direction, oeuvreVisee, pointAuBord, torchesProches } from './calcul.js';
 import { monterCalque } from './calque.js';
 import { creerTampon } from './lissage.js';
 import { lirePosition } from './protocole.js';
+import { creerRepere, pointVise } from './repere.js';
 import { ouvrirReseau } from './reseau.js';
 import { creerSilhouettes } from './silhouettes.js';
 
 const VISEE_MS = 200;
 const DUREE_SIGNE = 2500;
+const DUREE_SUIVRE = 10000; // « Suis-moi » reste affiché le temps de se retrouver
+const PORTEE_REPERES = 30; // au-delà, pas de repère au bord de l'écran
 
 const couleurCss = (doc, nom, defaut) => {
   const v = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue(nom).trim();
   return v || defaut;
 };
+
+// Le nom d'une luciole s'estompe avec la distance : net jusqu'à 4 m, effacé à 16 m.
+export const netteteNom = (distance, pres = 4, loin = 16) => Math.max(0, Math.min(1, (loin - distance) / (loin - pres)));
 
 // Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée.
 const CENTRE_SIMULATION = { x: 0, z: 2 };
@@ -29,7 +35,7 @@ export function simulerAutres(n, t, centre = CENTRE_SIMULATION) {
 }
 
 export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => globalThis.performance.now(), ajouterJeton = ajouterJetonCaisse } = {}) {
-  const { THREE, scene, camera, doc = globalThis.document, fenetre = globalThis.window, etat, torche, oeuvres = [], reveil, surImage, torchesAutres, tactile = false } = jeu;
+  const { THREE, scene, camera, doc = globalThis.document, fenetre = globalThis.window, etat, torche, oeuvres = [], reveil, surImage, torchesAutres, tactile = false, calme = false } = jeu;
   // ?multi=12 : 11 visiteurs simulés, sans réseau
   const demandes = Number(new URLSearchParams(fenetre?.location?.search ?? '').get('multi')) || 1;
   const simulation = Math.min(demandes, 12) - 1;
@@ -46,7 +52,21 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     lampe: new THREE.Color(couleurCss(doc, '--lampe', '#ffd49a')).getHex(),
   });
   scene.add(silhouettes.groupe);
-  const calque = monterCalque(doc, { fenetre, surEmote: (e) => liaison?.envoyer({ t: 'e', e }) });
+  // « Regarde ici » : l'anneau se pose là où vise la lampe de celui qui fait le signe
+  const repere = creerRepere(THREE, { couleur: new THREE.Color(couleurCss(doc, '--luciole', '#d3f06a')).getHex(), calme });
+  scene.add(repere.objet);
+  const rayon = new THREE.Raycaster();
+  const montrerRegard = (v, t) => {
+    const d = direction(v[3], v[4]);
+    const origine = new THREE.Vector3(v[0], v[1] + HAUTEUR_LAMPE, v[2]);
+    const cibles = scene.children.filter((o) => o !== silhouettes.groupe && o !== repere.objet);
+    repere.montrer(pointVise(THREE, rayon, origine, new THREE.Vector3(d.x, d.y, d.z), cibles), t);
+  };
+  const faireSigne = (e) => {
+    if (!liaison?.envoyer({ t: 'e', e }) || e !== 'regarde') return;
+    montrerRegard([camera.position.x, camera.position.y, camera.position.z, etat?.yaw ?? 0, etat?.pitch ?? 0], horloge());
+  };
+  const calque = monterCalque(doc, { fenetre, surEmote: faireSigne });
 
   const nomDe = (i) => (i === moi.i ? moi.nom : (autres.get(i)?.nom ?? 'une luciole'));
   const ajouter = (i, nom, v, t) => {
@@ -86,7 +106,11 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     } else if (m.t === 'p') {
       const v = lirePosition(m.v);
       if (v) ajouter(m.i, undefined, v, t);
-    } else if (m.t === 'e' && autres.has(m.i)) autres.get(m.i).signe = { e: m.e, jusqua: t + DUREE_SIGNE };
+    } else if (m.t === 'e' && autres.has(m.i)) {
+      const a = autres.get(m.i);
+      a.signe = { e: m.e, jusqua: t + (m.e === 'suivre' ? DUREE_SUIVRE : DUREE_SIGNE) };
+      if (m.e === 'regarde' && a.tampon.dernier) montrerRegard(a.tampon.dernier, t);
+    }
     else if (m.t === 'hz') moi.hz = Math.min(m.hz, moi.hz);
     else if (m.t === 'commun' && Array.isArray(m.i)) reveilCommun(m);
   }
@@ -112,15 +136,20 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
       ? simulerAutres(simulation, t / 1000)
       : [...autres].map(([i, a]) => ({ i, nom: a.nom, v: a.tampon.echantillon(t), signe: a.signe && a.signe.jusqua > t ? a.signe.e : null })).filter((a) => a.v);
     silhouettes.maj(liste);
+    repere.maj(t, camera);
     const largeur = fenetre?.innerWidth ?? 0;
     const hauteur = fenetre?.innerHeight ?? 0;
     calque.placer(
       liste.map((a) => {
         ecran.set(a.v[0], a.v[1] + 0.35, a.v[2]);
-        const loin = ecran.distanceTo(camera.position) > 16;
+        const distance = ecran.distanceTo(camera.position);
+        const nettete = netteteNom(distance);
         ecran.project(camera);
-        const visible = !loin && ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
-        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible } };
+        const dansChamp = ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
+        const visible = nettete > 0 && dansChamp;
+        // hors champ mais pas trop loin : un repère au bord de l'écran, dans sa direction
+        const bord = !dansChamp && distance <= PORTEE_REPERES ? pointAuBord(ecran.x, ecran.y, ecran.z > 1, largeur, hauteur) : null;
+        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible, nettete, bord } };
       }),
     );
     torchesAutres?.definir(torchesProches(camera.position, liste));
@@ -160,6 +189,7 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
       if (rafId !== null) fenetre.cancelAnimationFrame?.(rafId);
       liaison?.fermer();
       silhouettes.liberer();
+      repere.liberer();
       calque.retirer();
       lien.remove();
       torchesAutres?.definir([]);

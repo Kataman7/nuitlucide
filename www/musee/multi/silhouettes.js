@@ -18,10 +18,12 @@ export function geometrieLuciole(THREE, segments = 18) {
   return new THREE.LatheGeometry(PROFIL.map(([r, y]) => new THREE.Vector2(r, y)), segments);
 }
 
-// Lueur de contour (Fresnel) : le cœur reste sombre, les bords s'allument, en additif.
-export function materiauLueur(THREE, couleur, force = 0.9) {
+// Lueur en additif, selon l'angle de vue (Fresnel) :
+//  - « bord » : le cœur reste sombre, les bords s'allument (la silhouette) ;
+//  - « coeur » : le centre brille et s'efface vers les bords (le halo d'une lampe).
+export function materiauLueur(THREE, couleur, force = 0.9, mode = 'bord') {
   return new THREE.ShaderMaterial({
-    uniforms: { uCouleur: { value: new THREE.Color(couleur) }, uForce: { value: force } },
+    uniforms: { uCouleur: { value: new THREE.Color(couleur) }, uForce: { value: force }, uCoeur: { value: mode === 'coeur' ? 1 : 0 } },
     vertexShader: `
       varying vec3 vNormale;
       varying vec3 vVue;
@@ -40,11 +42,14 @@ export function materiauLueur(THREE, couleur, force = 0.9) {
     fragmentShader: `
       uniform vec3 uCouleur;
       uniform float uForce;
+      uniform float uCoeur;
       varying vec3 vNormale;
       varying vec3 vVue;
       void main() {
-        float bord = pow(1.0 - abs(dot(normalize(vNormale), normalize(vVue))), 2.4);
-        gl_FragColor = vec4(uCouleur * (0.06 + 0.94 * bord) * uForce, 1.0);
+        float face = abs(dot(normalize(vNormale), normalize(vVue)));
+        float bord = pow(1.0 - face, 2.4);
+        float lueur = mix(0.06 + 0.94 * bord, pow(face, 3.0), uCoeur);
+        gl_FragColor = vec4(uCouleur * lueur * uForce, 1.0);
       }`,
     transparent: true,
     depthWrite: false,
@@ -55,7 +60,8 @@ export function materiauLueur(THREE, couleur, force = 0.9) {
 export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, lampe = 0xffd49a } = {}) {
   const additif = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const corps = new THREE.InstancedMesh(geometrieLuciole(THREE), materiauLueur(THREE, luciole), max);
-  const lampes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: lampe }), max);
+  // la lampe tenue : un halo doux, plus grand que l'ampoule, qu'on repère de loin dans le noir
+  const lampes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), materiauLueur(THREE, lampe, 1.4, 'coeur'), max);
   // cône ouvert, sommet à l'origine, ouverture vers -Z (l'avant d'une caméra three)
   const cone = new THREE.ConeGeometry(Math.tan(CONE) * LONGUEUR_FAISCEAU, LONGUEUR_FAISCEAU, 20, 1, true);
   cone.rotateX(Math.PI / 2);

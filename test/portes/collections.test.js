@@ -1,6 +1,6 @@
 // Les vraies collections : chaque suggestion du guide doit trouver de quoi répondre, quelles que
 // soient les œuvres rangées dans src/data/.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chargerMusee } from '../../src/mcp/musee.js';
 import { SUGGESTIONS } from '../../www/assistant.js';
@@ -27,6 +27,16 @@ describe('le guide devant les vraies collections', () => {
     expect(sources[0].source).toMatch(/^https:/);
     expect(sources[0].sourceNom).toBeTruthy();
     expect(accrochees.every((o) => /^NL-/.test(o.inventaire))).toBe(true);
+  });
+
+  it('donne des adresses de photos qui existent sur le site, œuvres et racines', async () => {
+    const a = app();
+    const illustrees = fiches.filter((o) => o.visuel || o.racine?.visuel);
+    const cartels = await Promise.all(illustrees.map((o) => outil(a, 'raconter_oeuvre', { id: o.id })));
+    const adresses = cartels.flatMap((c) => [c.donnees.visuel, c.donnees.racine?.visuel]).filter((v) => v?.startsWith('https://musee.test/'));
+    expect(adresses.length).toBeGreaterThan(0);
+    const absentes = adresses.filter((v) => !existsSync(new URL(`../../www${new URL(v).pathname}`, import.meta.url)));
+    expect(absentes).toEqual([]);
   });
 
   it('compose la visite de la troisième suggestion sur son thème', async () => {

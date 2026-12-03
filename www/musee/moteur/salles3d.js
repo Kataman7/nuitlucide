@@ -93,13 +93,15 @@ function coque(kit, r, murs, amb, { etoiles = false } = {}) {
   }
   const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), plafondMat);
   plafond.position.set(r.cx, r.hauteur, r.cz);
+  sol.userData.coque = true;
+  plafond.userData.coque = true;
   g.add(sol, plafond);
   if (murs.length) {
     const geos = murs.map((m) => {
       const b = boiteDuMur(m, EPAISSEUR);
       return new THREE.BoxGeometry(b.maxX - b.minX, m.hauteur, b.maxZ - b.minZ).translate((b.minX + b.maxX) / 2, m.hauteur / 2, (b.minZ + b.maxZ) / 2);
     });
-    g.add(new THREE.Mesh(fusion(geos), kit.tm({ color: amb.mur, map: kit.texMur })));
+    g.add(Object.assign(new THREE.Mesh(fusion(geos), kit.tm({ color: amb.mur, map: kit.texMur })), { userData: { coque: true } }));
   }
   return g;
 }
@@ -111,14 +113,14 @@ function porte(kit, s, hauteurMur, matMur) {
   const h = hauteurMur - HAUTEUR_PORTE;
   const surZ = p.axe === 'z';
   const linteau = new THREE.BoxGeometry(surZ ? EPAISSEUR : p.largeur, h, surZ ? p.largeur : EPAISSEUR).translate(p.x, HAUTEUR_PORTE + h / 2, p.z);
-  g.add(new THREE.Mesh(linteau, matMur));
+  g.add(Object.assign(new THREE.Mesh(linteau, matMur), { userData: { coque: true } }));
   const cadre = [];
   for (const cote of [-1, 1]) {
     const m = new THREE.BoxGeometry(surZ ? 0.42 : 0.12, HAUTEUR_PORTE, surZ ? 0.12 : 0.42);
     cadre.push(surZ ? m.translate(p.x, HAUTEUR_PORTE / 2, p.z + (cote * p.largeur) / 2) : m.translate(p.x + (cote * p.largeur) / 2, HAUTEUR_PORTE / 2, p.z));
   }
   cadre.push(new THREE.BoxGeometry(surZ ? 0.42 : p.largeur + 0.12, 0.12, surZ ? p.largeur + 0.12 : 0.42).translate(p.x, HAUTEUR_PORTE, p.z));
-  g.add(new THREE.Mesh(fusion(cadre), kit.laiton));
+  g.add(Object.assign(new THREE.Mesh(fusion(cadre), kit.laiton), { userData: { coque: true } }));
   // enseigne : le nom de la salle, lisible depuis la galerie
   const tex = toile(1024, 128, (c, l, hh) => dessinerEnseigne(c, l, hh, s.nom), kit.doc);
   const enseigne = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.32), kit.tm({ color: 0xffffff, map: tex, emissive: 0xe8c77d, emissiveMap: tex, emissiveIntensity: 0.35 }));
@@ -147,7 +149,7 @@ function galerie(kit, murs) {
     bancs.push(new THREE.BoxGeometry(0.7, 0.45, 2.4).translate(0, 0.225, z - 6));
     boites.push(boiteCentree(0, z - 6, 0.7, 2.4));
   }
-  g.add(new THREE.Mesh(fusion(verrieres), verriereMat), new THREE.Mesh(fusion(bancs), kit.tm({ color: 0x6e4a2c }, [22, 0.14])));
+  g.add(Object.assign(new THREE.Mesh(fusion(verrieres), verriereMat), { userData: { coque: true } }), new THREE.Mesh(fusion(bancs), kit.tm({ color: 0x6e4a2c }, [22, 0.14])));
   return { groupe: g, boites };
 }
 

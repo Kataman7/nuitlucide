@@ -28,6 +28,24 @@
   will-change: transform;
 }
 
+/* Visiteur hors champ : un point lumineux au bord de l'écran, et son signe s'il en fait un. */
+.multi-nom.hors-champ::before {
+  content: '';
+  width: var(--e-3);
+  height: var(--e-3);
+  border-radius: 50%;
+  background: var(--luciole);
+  box-shadow: 0 0 var(--e-3) var(--luciole-halo);
+}
+
+.multi-nom.hors-champ .multi-nom-texte {
+  display: none;
+}
+
+.multi-nom.hors-champ.signe .multi-nom-texte {
+  display: inline;
+}
+
 .multi-nom-signe {
   color: var(--lampe-coeur);
   font-weight: var(--graisse-forte);

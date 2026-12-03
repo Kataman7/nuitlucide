@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
-import { ajouterJetonCaisse, brancherMulti, simulerAutres } from '../../www/musee/multi/multi.js';
+import { ajouterJetonCaisse, brancherMulti, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
 import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
@@ -28,6 +28,15 @@ describe('avatar de luciole', () => {
     expect(m.depthWrite).toBe(false);
     expect(m.vertexShader).toContain('instanceMatrix');
     expect(m.fragmentShader).toContain('bord');
+    expect(m.uniforms.uCoeur.value).toBe(0);
+  });
+
+  it('la lampe tenue est un halo qui brille au centre', () => {
+    expect(materiauLueur(THREE, 0xffd49a, 1.4, 'coeur').uniforms.uCoeur.value).toBe(1);
+    const [, lampes] = creerSilhouettes(THREE).groupe.children;
+    expect(lampes.material.uniforms.uCoeur.value).toBe(1);
+    lampes.geometry.computeBoundingSphere();
+    expect(lampes.geometry.boundingSphere.radius).toBeCloseTo(0.13);
   });
 });
 
@@ -65,8 +74,19 @@ describe('calque des lucioles', () => {
     expect(noms[0].textContent).toContain('Salut !');
     expect(noms[0].style.transform).toContain('translate(100.0px, 50.0px)');
     expect(noms[1].hidden).toBe(true);
-    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 1, y: 1, visible: true } }]);
+    expect(noms[0].style.opacity).toBe('1');
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 1, y: 1, visible: true, nettete: 0.25 } }]);
     expect(document.querySelectorAll('.multi-nom')).toHaveLength(1);
+    expect(document.querySelector('.multi-nom').style.opacity).toBe('0.25');
+    // hors champ : repère au bord, centré, opaque
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 0, y: 0, visible: false, bord: { x: 772, y: 300, angle: 0 } }, signe: 'suivre' }]);
+    const repere = document.querySelector('.multi-nom');
+    expect(repere.hidden).toBe(false);
+    expect(repere.classList.contains('hors-champ')).toBe(true);
+    expect(repere.style.transform).toBe('translate(772.0px, 300.0px) translate(-50%, -50%)');
+    expect(repere.textContent).toContain('Suis-moi');
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 0, y: 0, visible: false, bord: null } }]);
+    expect(document.querySelector('.multi-nom').hidden).toBe(true);
     c.retirer();
     expect(document.querySelector('.multi')).toBeNull();
   });
@@ -210,6 +230,29 @@ describe('brancherMulti', () => {
     multi.arreter();
     expect(fenetre.cancelAnimationFrame).toHaveBeenCalled();
     expect(simulerAutres(3, 0)).toHaveLength(3);
+    expect([2, 4, 10, 16, 30].map((d) => netteteNom(d))).toEqual([1, 1, 0.5, 0, 0]);
+  });
+
+  it('un visiteur dans le dos devient un repère au bord ; « Suis-moi » y reste 10 s', () => {
+    let t = 1000;
+    const r = reseauFactice();
+    const { jeu, rappels } = jeuFactice();
+    brancherMulti(jeu, { reseau: r.creer, horloge: () => t });
+    r.surMessage({ t: 'bienvenue', i: 1, nom: 'Luciole de miel', autres: [{ i: 2, nom: 'Luciole d’ambre', v: [0, 1.62, 9, 0, 0, 1] }] });
+    r.surMessage({ t: 'e', i: 2, e: 'suivre' });
+    t += 5000;
+    rappels[0]();
+    const repere = document.querySelector('.multi-nom');
+    expect(repere.classList.contains('hors-champ')).toBe(true);
+    expect(repere.textContent).toContain('Suis-moi');
+    t += 6000;
+    rappels[0]();
+    expect(document.querySelector('.multi-nom').textContent).not.toContain('Suis-moi');
+    // trop loin : plus de repère
+    r.surMessage({ t: 'p', i: 2, v: [0, 1.62, 60, 0, 0, 1] });
+    t += 300;
+    rappels[0]();
+    expect(document.querySelector('.multi-nom').hidden).toBe(true);
   });
 
   it('seul dans l’instance : rien n’est envoyé', () => {
