@@ -61,7 +61,7 @@ export function lancerJeu({
   // les fiches du musée (textes à jour) et les jetons de la machine à souvenirs
   const exposees = monde.oeuvres.map((o) => o.oeuvre);
   const fiches = chargerFiches(fenetre.fetch?.bind(fenetre)).then((f) => fusionnerFiches(exposees, f));
-  brancherJetons(doc, importerJetons);
+  void brancherJetons(doc, importerJetons);
   // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre
   const allerA = (ancre) => {
     const o = oeuvreDeAncre(ancre, exposees);
