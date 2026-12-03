@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chargerMusee } from '../../src/data/musee.js';
 import { creerCaisse } from '../../www/jetons.js';
 import {
-  alea, bande, commentaireDeRepli, creerSon, demarrer, epoque, gain, GARANTIE, porteur, probabilites, questionGuide, rouleaux, tirer,
+  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, porteur, probabilites, questionGuide, rouleaux, tirer,
 } from '../../www/machine.js';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
@@ -83,6 +83,9 @@ describe('la mécanique', () => {
     expect(q).toContain(legendaire.titre);
     expect(q).toContain('déjà réveillé');
     expect(questionGuide(commune)).not.toContain('déjà réveillé');
+    expect(questionGuide(commune)).toContain('premier tirage');
+    expect(questionGuide(commune)).not.toContain('ce que j’ai déjà vu');
+    expect(questionGuide(commune)).toContain('Sans adresse web');
   });
 
   it('écrit un commentaire de repli sans répéter la phrase de réveil', () => {
@@ -228,5 +231,16 @@ describe('la page de la machine', () => {
     await m2.pret;
     expect(document.getElementById('annonce-machine').textContent).toContain('ne trouve pas');
     expect(await m2.lancer()).toBeNull();
+  });
+});
+
+describe('commentaire du guide', () => {
+  it.each([
+    ['Un sauvetage hors norme. Source : https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident', 'Un sauvetage hors norme.'],
+    ['Va voir le télescope (https://example.org/webb) ensuite.', 'Va voir le télescope ensuite.'],
+    ['Rien à retirer ici.', 'Rien à retirer ici.'],
+    [undefined, ''],
+  ])('retire les adresses web brutes : %s', (texte, attendu) => {
+    expect(sansAdresses(texte)).toBe(attendu);
   });
 });

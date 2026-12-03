@@ -69,10 +69,23 @@ export function gain(oeuvre, nouveau) {
 
 export function questionGuide(oeuvre, reveillees = []) {
   const deja = reveillees.slice(-4).map((o) => `« ${o.titre} »`).join(', ');
-  const q = `Machine à souvenirs : je viens de tirer « ${oeuvre.titre} » (${oeuvre.annee}, rareté ${oeuvre.rarete}). `
-    + (deja ? `J'ai déjà réveillé ${deja}. ` : '')
-    + 'En deux ou trois phrases : pourquoi ce souvenir compte, quel lien avec ce que j’ai déjà vu, et quelle œuvre du musée aller voir ensuite ?';
+  // Au premier tirage, rien n'est encore réveillé : on ne demande pas de lien avec ce qui a été vu.
+  const demande = deja
+    ? `J'ai déjà réveillé ${deja}. En deux ou trois phrases : pourquoi ce souvenir compte, quel lien avec ce que j’ai déjà vu, et quelle œuvre du musée aller voir ensuite ?`
+    : 'C’est mon premier tirage. En deux ou trois phrases : pourquoi ce souvenir compte, et quelle œuvre du musée aller voir ensuite ?';
+  const q = `Machine à souvenirs : je viens de tirer « ${oeuvre.titre} » (${oeuvre.annee}, rareté ${oeuvre.rarete}). ${demande} `
+    + 'Sans adresse web : la source est déjà sur l’œuvre.';
   return q.slice(0, 500);
+}
+
+// Le commentaire se lit comme une phrase : une adresse web brute (« Source : https://… »)
+// n'y a pas sa place, la source est déjà sur l'œuvre.
+export function sansAdresses(texte) {
+  return String(texte ?? '')
+    .replace(/\(?\s*(?:sources?\s*:\s*)?https?:\/\/\S+\s*\)?/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
 }
 
 // Le commentaire écrit à l'avance, si le guide ne répond pas.
@@ -224,7 +237,7 @@ export function demarrer(doc = document, options = {}) {
     try {
       const r = await demanderGuide(questionGuide(oeuvre, reveillees));
       if (!r?.reponse) throw new Error('vide');
-      zone.textContent = r.reponse;
+      zone.textContent = sansAdresses(r.reponse);
       source.textContent = 'Commentaire du guide, une IA qui consulte le musée à chaque tirage.';
     } catch {
       zone.textContent = commentaireDeRepli(oeuvre, musee.oeuvres);
