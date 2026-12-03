@@ -219,6 +219,7 @@ describe('site à l’edge : origine', () => {
     const servir = creerSite({ versOrigine: origine, cacheSecours: () => fauxCache() });
     const bilan = await servir.rafraichirSecours(env);
     expect(bilan).toContain('/api/musee ok');
+    expect(bilan).toContain('/api/voix ok');
     expect(bilan).toContain('/api/labo statut 500');
     expect(bilan).toContain('/api/assistant injoignable');
     expect(kv.donnees.get('texte:/').metadata.type).toBe('text/plain');
