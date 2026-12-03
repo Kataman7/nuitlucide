@@ -16,6 +16,9 @@ const lire = (nom) => JSON.parse(readFileSync(path.join(ICI, nom), 'utf8'));
 // Les 20 éditions de la Nuit de l'Info (fichier du pôle portes), triées par année.
 export const lireEditions = () => [...lire('editions.json')].sort((a, b) => a.annee - b.annee);
 
+// L'éditeur, le contact et les hébergeurs du site : écrits une seule fois, ici.
+export const lireSite = () => lire('site.json');
+
 export const compterMots = (texte) => String(texte ?? '').split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
 
 const urlValide = (u) => typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u);

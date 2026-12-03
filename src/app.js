@@ -15,10 +15,11 @@ import { isTerminalClient, sendText } from './render/negotiate.js';
 import { renderPage } from './render/terminal.js';
 import { pageAccueil } from './render/accueil.js';
 import { securite } from './securite.js';
-import { chargerMusee, lireEditions } from './data/musee.js';
+import { chargerMusee, lireEditions, lireSite } from './data/musee.js';
 import { renderVisite } from './musee/visite.js';
 import { renderCredits } from './musee/credits.js';
 import { render404 } from './musee/erreur.js';
+import { renderConfidentialite, renderMentions } from './musee/legal.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(here, '..', 'www');
@@ -130,6 +131,11 @@ export function createApp({ logger = createLogger(), audience = createAudience()
   // ---------- Le musée : visite sans 3D rendue côté serveur, données pour la 3D et la machine ----------
   const pageVisite = renderVisite(musee, editions);
   app.get('/visite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageVisite));
+  const site = lireSite();
+  const pageMentions = renderMentions(site);
+  const pageConfidentialite = renderConfidentialite(site);
+  app.get('/mentions-legales', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageMentions));
+  app.get('/confidentialite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageConfidentialite));
   const pageCredits = renderCredits(musee);
   const page404 = render404();
   app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
