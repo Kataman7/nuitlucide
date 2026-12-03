@@ -722,7 +722,8 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 }
 .guide-visite-titre { margin: 0; font-size: var(--t-mention); color: var(--brume); font-variant-numeric: tabular-nums; }
 .guide-visite-transition { margin: var(--e-1) 0 var(--e-3); color: var(--lune); max-width: var(--mesure); }
-.guide-visite-commandes { display: flex; flex-wrap: wrap; gap: var(--e-3); }
+.guide-visite-commandes { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.guide-visite-commandes button { min-height: var(--cible); padding: 0 var(--e-4); }
 .page-visite[data-visite-guidee] main { padding-bottom: var(--e-9); }
 .visite-indice::before {
   content: '';

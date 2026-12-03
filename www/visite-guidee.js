@@ -45,9 +45,9 @@ export function creerVisiteGuidee(doc = document, { lampe = null, reduit = false
     titre.textContent = `${courant.titre} · ${i + 1} sur ${etapes.length}`;
     transition.textContent = e.transition;
     precedente.disabled = i === 0;
-    suivante.textContent = i === etapes.length - 1 ? 'Terminer la visite' : 'Œuvre suivante';
+    suivante.textContent = i === etapes.length - 1 ? 'Terminer' : 'Suivante';
     const cartel = doc.getElementById(`oeuvre-${e.oeuvre}`);
-    cartel?.scrollIntoView?.({ block: 'center', behavior: reduit ? 'auto' : 'smooth' });
+    cartel?.scrollIntoView?.({ block: 'start', behavior: reduit ? 'auto' : 'smooth' });
     eclairer(cartel);
   }
 

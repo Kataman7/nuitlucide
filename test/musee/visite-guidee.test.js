@@ -80,7 +80,7 @@ describe('suivre une visite guidée', () => {
     guide.avancer(-1);
     expect(guide.etape).toBe(0);
     for (let k = 0; k < soigner.etapes.length - 1; k += 1) guide.avancer(1);
-    expect($('guide-suivante').textContent).toBe('Terminer la visite');
+    expect($('guide-suivante').textContent).toBe('Terminer');
     $('guide-suivante').click();
     expect($('guide-visite').hidden).toBe(true);
     expect(finie.mock.calls[0][0].detail).toEqual({ id: 'soigner-le-monde' });

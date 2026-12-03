@@ -248,9 +248,9 @@ export const BANDEAU_VISITE = `<div id="guide-visite" class="guide-visite" role=
 <p id="guide-visite-titre" class="guide-visite-titre"></p>
 <p id="guide-visite-transition" class="guide-visite-transition" aria-live="polite"></p>
 <div class="guide-visite-commandes">
-<button id="guide-precedente" class="bouton-second" type="button">Œuvre précédente</button>
-<button id="guide-suivante" class="bouton" type="button">Œuvre suivante</button>
-<button id="guide-quitter" class="bouton-second" type="button">Quitter la visite</button>
+<button id="guide-precedente" class="bouton-second" type="button">Précédente</button>
+<button id="guide-suivante" class="bouton" type="button">Suivante</button>
+<button id="guide-quitter" class="bouton-second" type="button">Quitter</button>
 </div>
 </div>`;
 
