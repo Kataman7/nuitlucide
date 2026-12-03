@@ -9,6 +9,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
+import { routesCartels } from '../render/cartels.js';
 import { chargerMusee } from './musee.js';
 import { creerSouvenirs, REFUS, routesSouvenirs } from './souvenirs.js';
 import { creerLimite, visiteurDe } from './stockage.js';
@@ -253,6 +254,7 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
   const debit = creerLimite({ max: parMinute, fenetreMs: 60_000 });
   routesSouvenirs(app, { musee, souvenirs, visiteurDe, logger });
   routesVisites(app, { musee, visites, site: adresse });
+  routesCartels(app, { musee, site: adresse });
 
   const erreur = (res, statut, message) => res.status(statut).json({ jsonrpc: '2.0', error: { code: -32000, message }, id: null });
   app.post('/mcp', async (req, res, next) => {

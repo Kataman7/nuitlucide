@@ -32,6 +32,13 @@ describe('accueil du terminal', () => {
     expect(page).not.toMatch(/<html|<body|<div/i);
   });
 
+  it('propose deux commandes qui répondent vraiment : une salle, puis un cartel', async () => {
+    const commandes = [...page.matchAll(/curl -sL https:\/\/nuitlucide\.fr(\/(?:salle|oeuvre)\/\S+)/g)].map((m) => m[1]);
+    expect(commandes.map((c) => c.split('/')[1])).toEqual(['salle', 'oeuvre']);
+    const app = createApp({ logger: createLogger() });
+    for (const chemin of commandes) expect((await request(app).get(chemin).set(CURL)).status).toBe(200);
+  });
+
   it('porte le titre, l’univers et les heures d’ouverture', () => {
     expect(page).toContain('NUIT LUCIDE');
     expect(page).toContain('Ouvert de 16h39 à 8h01.');
