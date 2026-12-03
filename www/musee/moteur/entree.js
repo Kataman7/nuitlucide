@@ -17,13 +17,33 @@ export function sansWebGL(doc = globalThis.document) {
   return !(c.getContext?.('webgl2'));
 }
 
-export function monterEntree({ doc = globalThis.document, fenetre = globalThis.window, charger = () => import('./jeu.js') } = {}) {
+// panneau de la manette (QR et liaison), servi à la racine du site
+export const URL_MANETTE = '/manette.js';
+
+export function monterEntree({
+  doc = globalThis.document,
+  fenetre = globalThis.window,
+  charger = () => import('./jeu.js'),
+  chargerManette = () => import(/* @vite-ignore */ URL_MANETTE),
+} = {}) {
   const bouton = doc.querySelector('#entrer');
   const canvas = doc.querySelector('#scene');
   const message = doc.querySelector('#message');
   if (!bouton || !canvas) return null;
   const tactile = Boolean(fenetre.matchMedia?.('(pointer: coarse)').matches) && !fenetre.matchMedia?.('(pointer: fine)').matches;
   doc.body.classList.toggle('tactile', tactile);
+  // sur ordinateur : le téléphone peut devenir la manette avant d'entrer (QR), le jeu écoute ses événements
+  const panneau = doc.querySelector('#manette');
+  if (panneau && !tactile) {
+    void Promise.resolve()
+      .then(chargerManette)
+      .then((m) => m.monterPanneau(panneau))
+      .catch(() => {
+        panneau.hidden = true;
+      });
+  } else if (panneau) {
+    panneau.hidden = true;
+  }
   let lance = null;
   const entrer = () => {
     if (lance) return lance;

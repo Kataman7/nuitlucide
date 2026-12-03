@@ -24,6 +24,8 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 .touches { margin: 0; color: var(--brume); font-size: var(--t-mention); }
 .touches.mobile, .tactile .touches.pc { display: none; }
 .tactile .touches.mobile { display: block; }
+.entree-manette { margin-top: var(--e-3); }
+.entree-manette .manette-qr { background: var(--lune); padding: var(--e-2); }
 .message:empty { display: none; }
 .message { margin: 0; color: var(--lampe); }
 
