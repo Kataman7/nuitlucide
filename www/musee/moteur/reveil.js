@@ -62,6 +62,7 @@ export function signalerReveil(id, envoyer = globalThis.fetch) {
 export function emettreReveil(cible, oeuvre, total) {
   const { id, titre, annee, type, resume, qui, lieu, inventaire } = oeuvre;
   const detail = { id, titre, annee, type, resume, qui, lieu, inventaire, trouvees: total };
-  cible.dispatchEvent(new CustomEvent('souvenir-reveille', { detail }));
+  // émis sur document et propagé jusqu'à window : la visite sans 3D, la machine et le compteur l'écoutent
+  cible.dispatchEvent(new CustomEvent('souvenir-reveille', { detail, bubbles: true }));
   return detail;
 }
