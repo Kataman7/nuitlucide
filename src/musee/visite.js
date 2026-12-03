@@ -84,7 +84,7 @@ export const ACTIONS_SPECIALES = {
   labo: '<p><a class="bouton-second" href="/labo/">Entrer dans le labo</a></p>',
 };
 
-export function renderSalle(salle, oeuvres, editions = []) {
+export function renderSalle(salle, oeuvres, editions = [], lucioles = '') {
   let contenu = ACTIONS_SPECIALES[salle.id] ?? '';
   if (oeuvres.length) contenu = `<ol class="visite-oeuvres">${oeuvres.map(renderOeuvre).join('\n')}</ol>`;
   if (salle.id === 'nuit-info' && editions.length) {
@@ -94,15 +94,36 @@ export function renderSalle(salle, oeuvres, editions = []) {
   return `<section id="salle-${esc(salle.id)}" class="visite-salle visite-salle-${esc(salle.type)}" aria-labelledby="titre-salle-${esc(salle.id)}">
 <header class="visite-salle-entete"><h2 id="titre-salle-${esc(salle.id)}">${typo(salle.nom)}</h2>
 <p class="chapeau">${typo(salle.description)}</p>${oeuvres.length ? `<p class="visite-salle-compte">${oeuvres.length} œuvre${oeuvres.length > 1 ? 's' : ''}</p>` : ''}</header>
-${contenu}
+${contenu}${lucioles}
 </section>`;
 }
+
+// Les 20 lucioles, une par édition, réparties dans les salles à des places fixes
+// (calculées depuis l'année : chaque visiteur cherche au même endroit).
+export function placerLucioles(editions, salles) {
+  const parSalle = Object.fromEntries(salles.map((s) => [s.id, []]));
+  editions.forEach((e, i) => {
+    const salle = salles[(i * 4) % salles.length];
+    const x = 6 + ((e.annee * 37) % 86);
+    const y = 8 + ((e.annee * 53) % 80);
+    parSalle[salle.id].push(`<button type="button" class="luciole" data-luciole="${esc(e.annee)}" style="--px:${x}%;--py:${y}%" aria-label="Une luciole : la Nuit de l’Info ${esc(e.annee)}"></button>`);
+  });
+  return Object.fromEntries(Object.entries(parSalle).map(([id, l]) => [id, l.join('')]));
+}
+
+export const FINAL = `<section id="final" class="final" aria-labelledby="titre-final" hidden>
+<p class="final-heure" aria-hidden="true">16:39</p>
+<h2 id="titre-final" tabindex="-1">Les vingt Nuits sont retrouvées</h2>
+<p class="chapeau">Il est 16&nbsp;h&nbsp;39, tout le musée s’allume. Merci à Pierre-Alain Muller, Sébastien Mosser et Mireille Blay-Fornarino, qui ont lancé la Nuit de l’Info, et à toutes celles et ceux qui l’ont tenue éveillée depuis 2007.</p>
+<p>Vingt ans de Nuitudiants qui ont codé jusqu’au lever du soleil. Celle-ci est la vingtième.</p>
+</section>`;
 
 export function renderVisite(musee, editions = []) {
   const salles = musee.salles.filter((s) => s.id !== 'hall');
   const plan = salles.map((s) => `<li><a href="#salle-${esc(s.id)}">${typo(s.nom)}</a></li>`).join('');
   const total = musee.oeuvres.length;
-  const corps = salles.map((s) => renderSalle(s, musee.oeuvresDe(s.id), editions)).join('\n');
+  const lucioles = placerLucioles(editions, salles);
+  const corps = salles.map((s) => renderSalle(s, musee.oeuvresDe(s.id), editions, lucioles[s.id])).join('\n');
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -118,14 +139,17 @@ export function renderVisite(musee, editions = []) {
 <header class="visite-entete">
 <a class="marque" href="/">Nuit Lucide</a>
 <p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle">/ ${total} souvenirs réveillés</span></p>
+<p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle">/ 20 Nuits retrouvées</span></p>
 <button id="tout-eclairer" class="bouton-second" type="button">Tout éclairer</button>
 </header>
 <main id="visite" class="zone-lampe visite" tabindex="-1">
 <div class="visite-intro">
 <h1>Visite sans 3D</h1>
 <p class="chapeau">Le même musée, en texte. Ta lampe suit le pointeur, le doigt ou la touche Tab&nbsp;: une œuvre qui reste une seconde et demie dans la lumière se réveille.</p>
+<p class="visite-indice">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année.</p>
 <nav class="visite-plan" aria-label="Plan du musée"><ol>${plan}</ol></nav>
 </div>
+${FINAL}
 ${corps}
 </main>
 <footer class="visite-pied">
