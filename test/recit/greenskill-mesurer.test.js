@@ -92,6 +92,9 @@ describe('mesurer : calculs', () => {
     });
     expect(lireArguments(['u', '--sans-limite']).sansLimite).toBe(true);
     expect(lireArguments(['u']).sansLimite).toBe(false);
+    // Attente après le chargement et après chaque action : 2 s par défaut, plus pour une 3D qui charge au clic.
+    expect(lireArguments(['u']).attenteMs).toBe(2000);
+    expect(lireArguments(['u', '--attenteMs', '12000']).attenteMs).toBe(12000);
     expect(() => lireArguments([])).toThrow(/Usage/);
     expect(() => lireArguments(['u', '--vitesse', '2'])).toThrow(/Option inconnue/);
   });

@@ -287,6 +287,17 @@ describe('le branchement des assets de l’atelier', () => {
     expect(a.etat.salles).toEqual(['hall', 'espace']);
     expect(espace.groupe.getObjectByName('salle-cuite')).toBeDefined();
     expect(a.etat.echecs).toBe(1);
+    // une porte ajoutée au plan après la cuisson (vers la baie) : la salle reste procédurale tant qu'elle n'est pas recuite
+    const percee = { id: 'espace', groupe: new THREE.Group(), rect: { portesFond: [{ vers: 'baie' }] } };
+    const b = await brancherAssets({ moteur, torche: creerTorche(), monde, envoyer, importer: fauxImporteur(salleFactice, objet), salles: () => ({ oeuvres: [] }) });
+    await b.approcher(percee);
+    expect(b.etat.ajournees).toEqual(['espace']);
+    expect(percee.groupe.getObjectByName('salle-cuite')).toBeUndefined();
+    const recuit = { ...manifeste, salles: { ...manifeste.salles, espace: { ...manifeste.salles.espace, portes: ['baie'] } } };
+    const c = await brancherAssets({ moteur, torche: creerTorche(), monde, importer: fauxImporteur(salleFactice, objet), manifeste: recuit, salles: () => ({ oeuvres: [] }) });
+    const percee2 = { id: 'espace', groupe: new THREE.Group(), rect: { portesFond: [{ vers: 'baie' }] } };
+    await c.approcher(percee2);
+    expect(percee2.groupe.getObjectByName('salle-cuite')).toBeDefined();
     // sans manifeste : rien
     await expect(brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: async () => ({ ok: false }) })).resolves.toBeNull();
   });

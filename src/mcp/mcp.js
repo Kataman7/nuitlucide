@@ -12,6 +12,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
+import { creerExposition, routesExposition } from './exposition.js';
 import { chargerMusee, normaliser } from './musee.js';
 import { creerSouvenirs, REFUS, routesSouvenirs } from './souvenirs.js';
 import { creerLimite, visiteurDe } from './stockage.js';
@@ -281,10 +282,11 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   return server;
 }
 
-export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souvenirs = creerSouvenirs({ logger }), visites = creerVisites({ logger }), site = process.env.PUBLIC_URL ?? SITE, parMinute = 600 } = {}) {
+export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souvenirs = creerSouvenirs({ logger }), visites = creerVisites({ logger }), exposition = creerExposition({ logger }), site = process.env.PUBLIC_URL ?? SITE, parMinute = 600 } = {}) {
   const adresse = sansBarreFinale(site);
   const debit = creerLimite({ max: parMinute, fenetreMs: 60_000 });
   routesSouvenirs(app, { musee, souvenirs, visiteurDe, logger });
+  routesExposition(app, { exposition, visiteurDe, logger });
   routesVisites(app, { musee, visites, site: adresse });
   routesCartels(app, { musee, site: adresse });
 
