@@ -24,6 +24,7 @@ import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFich
 import { creerLucioles3D } from './lucioles3d.js';
 import { chargerVisite, codeVisite, creerGuidage, monterBandeau } from './guidage.js';
 import { creerModules } from './modules.js';
+import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
 import { chargeurDiffere, construireSalles, ouvertureApparente, zonesVisibles } from './salles3d.js';
@@ -48,6 +49,7 @@ export function lancerJeu({
   importerJetons = undefined,
   importerGuide = undefined,
   importerModule = (url) => import(/* @vite-ignore */ url),
+  audio = null,
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
@@ -74,6 +76,17 @@ export function lancerJeu({
   // ---- réveil des œuvres (celles des salles s'ajoutent à mesure qu'elles sont construites)
   const parId = new Map(monde.oeuvres.map((o) => [o.oeuvre.id, o.oeuvre]));
   let salles = null;
+  let totalOeuvres = 40;
+  // les œuvres encore endormies à moins de 8 m : elles chuchotent (une fois par seconde, pas à chaque image)
+  const endormiesProches = () => {
+    const proches = [];
+    for (const oe of [...monde.oeuvres, ...(salles?.oeuvres ?? [])]) {
+      if (reveil.etat(oe.oeuvre.id).eveillee) continue;
+      const distance = Math.hypot(oe.centre.x - pos.x, oe.centre.z - pos.z);
+      if (distance <= 8) proches.push({ id: oe.oeuvre.id, centre: oe.centre, distance });
+    }
+    return proches;
+  };
   let lucioles = null;
   let assets = null;
   // la borne visée (guide, machine, labo) : E ou clic pour l'ouvrir, bouton sur téléphone
@@ -86,6 +99,8 @@ export function lancerJeu({
   const reveil = creerReveil({
     surReveil: (id) => {
       emettreReveil(doc, parId.get(id), reveil.trouvees);
+      const oe = [...monde.oeuvres, ...(salles?.oeuvres ?? [])].find((o) => o.oeuvre.id === id);
+      declencheurs?.reveil(id, oe?.centre ?? null, reveil.trouvees, totalOeuvres);
       void signalerReveil(id, fenetre.fetch?.bind(fenetre));
       if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
@@ -155,6 +170,7 @@ export function lancerJeu({
       void moteur.file.ajouter('structure', () => salles.construire(z), { prio: d });
     }
     const total = monde.oeuvres.length + salles.plan.exposition.reduce((s, e) => s + e.oeuvres.length, 0);
+    totalOeuvres = total;
     if (libelle) libelle.textContent = `/ ${total} souvenirs réveillés`;
     allerA(fenetre.location?.hash);
     // /musee/?visite=CODE : la visite composée commence par sa première étape (proposée, pas imposée)
@@ -202,9 +218,51 @@ export function lancerJeu({
     else if (e.code === 'Escape') guidage.refuser() || modules.assise.rendre();
   });
 
+  // ---- le son : rien avant le choix « Entrer avec le son » ; le bouton reste visible pour couper ou activer
+  const boutonSon = doc.querySelector('#son');
+  const sousTitre = doc.querySelector('#sous-titre');
+  let son = null;
+  let declencheurs = null;
+  let zoneSon = null;
+  const majBoutonSon = () => {
+    if (!boutonSon) return;
+    const actif = Boolean(son && !son.coupe);
+    boutonSon.textContent = actif ? 'Couper le son' : 'Activer le son';
+    boutonSon.setAttribute('aria-pressed', String(actif));
+  };
+  const demarrerSon = (contexte) =>
+    chargerVoix(fenetre.fetch?.bind(fenetre)).then((mf) => {
+      if (!mf || son) return;
+      son = creerSon({ contexte, manifeste: mf, sousTitre, envoyer: fenetre.fetch?.bind(fenetre) });
+      declencheurs = creerDeclencheurs(son);
+      son.direCle('evenement:entree-avec-son');
+      majBoutonSon();
+    });
+  const basculerSon = () => {
+    if (son) son.basculer();
+    else {
+      // activer après une entrée sans le son : ce clic est le geste qui autorise l'audio
+      const Contexte = fenetre.AudioContext ?? fenetre.webkitAudioContext;
+      if (Contexte) void demarrerSon(new Contexte());
+    }
+    modules.sons.couper(son ? son.coupe : false);
+    majBoutonSon();
+  };
+  modules.sons.couper(!audio);
+  if (audio) void demarrerSon(audio);
+  boutonSon?.addEventListener('click', basculerSon);
+  majBoutonSon();
+  doc.addEventListener('luciole-trouvee', () => declencheurs?.luciole());
+  const basculerLampe = () => {
+    const allumee = torche.basculer();
+    declencheurs?.lampe(allumee);
+    return allumee;
+  };
+  doc.addEventListener('final-1639', () => declencheurs?.final());
+
   // ---- contrôles
   const action = (a) => {
-    if (a === 'lampe') torche.basculer();
+    if (a === 'lampe') basculerLampe();
     else if (a === 'interagir') guidage.accepter() || ouvrirVisee() || modules.interagir();
   };
   brancherClavier(etat, fenetre, { surAction: action });
@@ -272,9 +330,9 @@ export function lancerJeu({
   const agirManette = (a, appui) => {
     if (a === 'courir') etat.courirTactile = Boolean(appui);
     if (!appui) return;
-    if (a === 'lampe') torche.basculer();
+    if (a === 'lampe') basculerLampe();
     else if (a === 'interagir') guidage.accepter() || ouvrirVisee() || modules.interagir();
-    else if (a === 'son') modules.sons.basculer();
+    else if (a === 'son') basculerSon();
     // menu : non au guide, ou l'on se relève, ou l'on revient au hall
     else if (a === 'menu' && !guidage.refuser() && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
     else if (a?.startsWith('signe-')) modules.signe(Number(a.slice(6)));
@@ -308,6 +366,8 @@ export function lancerJeu({
     if (Math.floor(t) !== seconde) {
       // l'horloge du hall donne l'heure du visiteur
       seconde = Math.floor(t);
+      // une seconde de plus pour le son : relance, radio, et les œuvres endormies proches qui chuchotent
+      if (declencheurs) declencheurs.attendre(1, endormiesProches());
       const d = new Date();
       monde.horloge?.maj(d.getHours(), d.getMinutes());
     }
@@ -322,6 +382,7 @@ export function lancerJeu({
       camera.updateProjectionMatrix();
     }
     deplacer(pos, dx, dz, RAYON, monde.boites);
+    declencheurs?.marcher(Math.hypot(dx, dz), Math.hypot(etat.vx, etat.vz) > 3.9, dt);
     // rendu à la demande : on signale tout ce qui bouge à l'écran (déplacement, regard, allumage de la lampe)
     if (dx || dz || etat.yaw !== dernierePose.yaw || etat.pitch !== dernierePose.pitch || torche.facteur < 1) {
       moteur.signalerMouvement?.();
@@ -335,6 +396,8 @@ export function lancerJeu({
     main.copy(MAIN).applyMatrix4(camera.matrixWorld);
     torche.suivre(main, regard, dt, calme ? 0 : undefined);
     torche.uniforms.uTemps.value = t;
+    // l'oreille suit la caméra ; la file des voix avance (une à la fois, avec son sous-titre)
+    son?.maj(camera);
     faisceau.position.copy(main);
     faisceau.quaternion.setFromUnitVectors(avantLocal, torche.dir);
     poussiere.visible = !moteur.palierActif('sansPoussiere');
@@ -342,6 +405,10 @@ export function lancerJeu({
     if (salles) {
       // portails : la zone où l'on est, et celles qu'on voit par une porte ; le reste n'est pas dessiné
       zoneCourante = salles.zoneDe(pos.x, pos.z) ?? zoneCourante;
+      if (declencheurs && zoneCourante !== zoneSon) {
+        zoneSon = zoneCourante;
+        declencheurs.zone(zoneCourante);
+      }
       vueProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       cadre.setFromProjectionMatrix(vueProj);
       const vis = zonesVisibles(salles.zones, zoneCourante, voit, distanceA, undefined, (b) => ouvertureApparente(b, camera.position));
