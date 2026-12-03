@@ -5,21 +5,28 @@ import { monterCartel, texteDate, texteMentions } from '../../www/musee/moteur/c
 import { chargeurImages, creerOeuvre, OEUVRES } from '../../www/musee/moteur/hall.js';
 import { emettreReveil } from '../../www/musee/moteur/reveil.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
+import donnees from '../../src/data/oeuvres.json' with { type: 'json' };
 
 const tuile = OEUVRES.find((o) => o.id === 'tuile-mer-2034');
-const trouNoir = OEUVRES.find((o) => o.id === 'trou-noir-2019');
+const trouNoir = OEUVRES.find((o) => o.id === 'film-trou-noir-2036');
 
 describe('les œuvres exposées et leur cartel', () => {
-  it('reprennent les fiches : inventaire, auteurs et lieu', () => {
-    expect(trouNoir).toMatchObject({ inventaire: 'NL-2019-005', salle: 'espace', type: 'reelle' });
+  it('reprennent les fiches du musée de 2046 : même id, inventaire, auteurs et lieu', () => {
+    expect(trouNoir).toMatchObject({ inventaire: 'NL-2036-005', salle: 'espace', type: 'futur' });
     expect(OEUVRES.filter((o) => o.salle === 'hall')).toHaveLength(3);
-    for (const o of OEUVRES) expect(o.qui && o.lieu && o.resume).toBeTruthy();
+    const fiches = new Map(donnees.map((f) => [f.id, f]));
+    for (const o of OEUVRES) {
+      const f = fiches.get(o.id);
+      expect(f, o.id).toBeDefined();
+      expect(o).toMatchObject({ titre: f.titre, annee: f.annee, inventaire: f.inventaire, qui: f.qui, lieu: f.lieu, resume: f.resume });
+    }
   });
 
   it('écrivent l’année et le lieu, puis les mentions du cartel', () => {
-    expect(texteDate(trouNoir)).toBe('2019 · Huit radiotélescopes, d’Hawaï au pôle Sud');
+    const reelle = { annee: 2019, type: 'reelle', lieu: 'Huit radiotélescopes', inventaire: 'NL-2019-005' };
+    expect(texteDate(reelle)).toBe('2019 · Huit radiotélescopes');
     expect(texteDate({ annee: 2021, type: 'reelle' })).toBe('2021');
-    expect(texteMentions(trouNoir)).toBe('Inventaire NL-2019-005');
+    expect(texteMentions(reelle)).toBe('Inventaire NL-2019-005');
     expect(texteMentions(tuile)).toBe('Inventaire NL-2034-004 · Souvenir du futur, rien ne prouve encore qu’il aura lieu.');
     expect(texteMentions({ type: 'reelle' })).toBe('');
   });
@@ -45,7 +52,7 @@ describe('les œuvres exposées et leur cartel', () => {
     window.removeEventListener('souvenir-reveille', recu);
     expect(recu).toHaveBeenCalledTimes(1);
     expect(recu.mock.calls[0][0].bubbles).toBe(true);
-    expect(detail.id).toBe('trou-noir-2019');
+    expect(detail.id).toBe('film-trou-noir-2036');
   });
 
   it('le visuel d’une œuvre est chargé en texture et posé dans son cadre', () => {
@@ -59,6 +66,12 @@ describe('les œuvres exposées et leur cartel', () => {
     // sans chargeur (rendu sans navigateur) : le cadre reste, sans image
     const nue = creerOeuvre(tuile, creerTorche());
     expect(nue.groupe.children[0].children).toHaveLength(2);
+    // une œuvre sans visuel : une plaque sombre dans le cadre, jamais un blanc vide
+    const sansVisuel = creerOeuvre({ ...tuile, visuel: undefined }, creerTorche(), { charger });
+    const plaque = sansVisuel.groupe.children[0].children[1].material;
+    expect(plaque.map).toBeNull();
+    expect(plaque.color.getHex()).not.toBe(0xffffff);
+    expect(creerOeuvre(tuile, creerTorche(), { charger }).groupe.children[0].children[1].material.color.getHex()).toBe(0xffffff);
   });
 
   it('le chargeur d’images rend des textures sRGB, et rien sans document', () => {

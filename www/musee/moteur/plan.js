@@ -12,25 +12,20 @@ export const GALERIE = { id: 'galerie', nom: 'La grande galerie', x0: -3, x1: 3,
 const SALLE = { profondeur: 14, longueur: 11, pas: 12, hauteur: 5 };
 const FINALE = { x0: -8, x1: 8, z0: -73, z1: -57, hauteur: 6 };
 // œuvres exposées dans le hall (et nulle part ailleurs)
-export const PHARES_DU_HALL = ['tuile-mer-2034', 'arn-messager-2020', 'accord-paris-2015'];
-// chaque place du hall et ses phares connus, le nouvel id d'abord (la bascule 2026 → 2046 garde les places) ;
-// sert de repli quand les fiches ne marquent pas leurs phares (champ `phare` : 1, 2, 3)
-const PLACES_DES_PHARES = [['tuile-mer-2034'], ['atelier-vaccins-2031', 'arn-messager-2020'], ['courbe-redescend-2033', 'accord-paris-2015']];
-
-// les trois œuvres du hall, une par place : celles que les fiches marquent phare (dans leur ordre), sinon les phares connus présents
+export const PHARES_DU_HALL = ['tuile-mer-2034', 'atelier-vaccins-2031', 'courbe-redescend-2033'];
+// les trois œuvres du hall, une par place : celles que les fiches marquent phare (champ `phare` : 1, 2, 3), sinon
+// les phares du hall
 export function pharesDu(fiches) {
   const marquees = fiches.filter((f) => f.phare).sort((a, b) => (Number(a.phare) || 0) - (Number(b.phare) || 0));
-  if (marquees.length) return marquees.slice(0, 3).map((f) => f.id);
-  const ids = new Set(fiches.map((f) => f.id));
-  return PLACES_DES_PHARES.map((connus, i) => connus.find((id) => ids.has(id)) ?? PHARES_DU_HALL[i]);
+  return marquees.length ? marquees.slice(0, 3).map((f) => f.id) : PHARES_DU_HALL;
 }
 // œuvres qui ont un objet en volume (posé sur un socle) plutôt qu'un tableau
 export const FORMES = {
   'tuile-mer-2034': 'visuel',
-  'arn-messager-2020': 'helice',
-  'accord-paris-2015': 'accord',
-  'trou-noir-2019': 'anneau',
-  'james-webb-2022': 'hexagones',
+  'atelier-vaccins-2031': 'helice',
+  'courbe-redescend-2033': 'accord',
+  'film-trou-noir-2036': 'anneau',
+  'ciel-autre-terre-2045': 'hexagones',
   'potager-lunaire-2039': 'potager',
 };
 export const AMBIANCES = {

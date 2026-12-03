@@ -2,7 +2,7 @@
 // lightmaps, « oubli » et « révélé »), œuvres en GLB, socle mouluré. Tout est facultatif : une salle ou une œuvre
 // sans asset garde son rendu procédural, et ?assets=0 n'en charge aucun (comparaison).
 import * as THREE from 'three';
-import { HAUTEUR_SOCLE } from './hall.js';
+import { HAUTEUR_SOCLE, HAUTEUR_SUSPENDU } from './hall.js';
 import { installerTorche } from './torche.js';
 
 export const MANIFESTE = 'https://medias.nuitlucide.fr/3d/manifeste.89bd11d858.json';
@@ -119,9 +119,11 @@ export function poserObjet(oe, maillage, torche, entree) {
   a?.dispose?.();
   maillage.material = m;
   maillage.position.set(0, 0, 0);
-  const auSol = entree.pose === 'sol';
+  // la place donnée par le musée l'emporte : une œuvre suspendue reste sous le plafond, même modelée pour un socle
+  const suspendue = oe.oeuvre.support === 'suspendu';
+  const auSol = !suspendue && entree.pose === 'sol';
   const hauteur = entree.dimensions_m?.[1] ?? 0.6;
-  oe.remplacerForme(maillage, m, auSol ? 0 : HAUTEUR_SOCLE, hauteur);
+  oe.remplacerForme(maillage, m, suspendue ? HAUTEUR_SUSPENDU : auSol ? 0 : HAUTEUR_SOCLE, hauteur);
   return oe;
 }
 
