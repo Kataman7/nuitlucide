@@ -2,12 +2,15 @@
 // domaine, des porteurs, une réussite et une année dans des listes fermées
 // (src/data/souvenir-futur.json). Aucun texte libre n'entre : seuls des identifiants connus passent.
 // Le guide écrit le cartel (clé côté serveur uniquement) ; sans lui, un cartel est composé à partir
-// des mêmes choix.
+// des mêmes choix. Les cartels déposés rejoignent le mur de la baie (/api/souvenirs-futur).
+import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { compterMots } from '../data/musee.js';
+import { lireSouvenirFutur } from '../data/souvenir-futur.js';
 import { MODELE } from './assistant.js';
+import { creerLimite, creerStockage, dossierDonnees } from './stockage.js';
 
 // Les identifiants envoyés → les choix du musée, ou null si l'un d'eux est inconnu. La réussite doit
 // appartenir au domaine choisi.
@@ -98,4 +101,77 @@ export function creerRedacteur({ donnees, cle = process.env.ANTHROPIC_API_KEY, c
     }
     return { ...cartelDeSecours(c), par: 'secours' };
   };
+}
+
+const JOUR = 24 * 60 * 60 * 1000;
+const AFFICHES = 12; // places du mur de la baie
+const numero = (n) => `NL-EPH-${String(n).padStart(4, '0')}`;
+const valide = (v) => Number.isInteger(v?.depots) && v.depots >= 0 && Array.isArray(v.souvenirs);
+
+// Les cartels d'amorce du musée ouvrent l'inventaire de l'exposition.
+const amorcesDe = (donnees) => donnees.amorces.map((a, i) => ({ id: a.id, numero: numero(i + 1), titre: a.titre, qui: a.qui, annee: a.annee, domaine: a.domaine, texte: a.texte }));
+
+export const REFUS_EXPOSITION = {
+  visiteur: 'Un souvenir à la fois : le conservateur reprend son souffle, reviens dans quelques minutes.',
+  jour: 'Le mur est plein pour aujourd’hui : l’exposition reprend demain.',
+};
+
+export function creerExposition({
+  fichier = path.join(dossierDonnees(), 'exposition.json'),
+  donnees = lireSouvenirFutur(),
+  logger,
+  rediger = creerRedacteur({ donnees, logger }),
+  maintenant = Date.now,
+  parVisiteur = 3,
+  parJour = 300,
+  gardes = 60,
+} = {}) {
+  const stockage = creerStockage({ fichier, valide, logger, defaut: () => ({ depots: 0, souvenirs: [] }) });
+  const rythme = creerLimite({ max: parVisiteur, fenetreMs: 10 * 60 * 1000, maintenant });
+  const journee = creerLimite({ max: parJour, fenetreMs: JOUR, maintenant });
+  const amorces = amorcesDe(donnees);
+
+  return {
+    choix: () => ({ titre: donnees.titre, intro: donnees.intro, etapes: donnees.etapes }),
+    // Le mur : les souvenirs rapportés par les visiteurs, le plus récent d'abord, puis ceux du musée.
+    liste() {
+      const { souvenirs, depots } = stockage.lire();
+      return { souvenirs: [...souvenirs, ...amorces].slice(0, AFFICHES), depots };
+    },
+    async deposer(choix, { visiteur = 'inconnu' } = {}) {
+      const c = composer(donnees, choix);
+      if (!c) return { refus: 'choix' };
+      if (!rythme(visiteur)) return { refus: 'visiteur' };
+      if (!journee('tous')) return { refus: 'jour' };
+      const cartel = await rediger(c);
+      const { depots, souvenirs } = stockage.lire(); // relu après l'attente : d'autres ont pu déposer
+      const n = depots + 1;
+      const souvenir = {
+        id: `futur-${n}`,
+        numero: numero(amorces.length + n),
+        titre: cartel.titre,
+        qui: c.porteurs.libelle,
+        annee: c.annee,
+        domaine: c.domaine.id,
+        texte: cartel.texte,
+        quand: new Date(maintenant()).toISOString(),
+      };
+      stockage.ecrire({ depots: n, souvenirs: [souvenir, ...souvenirs].slice(0, gardes) });
+      return { souvenir, par: cartel.par };
+    },
+  };
+}
+
+const CHOIX_ATTENDUS = 'Choisis dans les listes : { "choix": { "domaine", "porteurs", "reussite", "annee" } }.';
+
+export function routesExposition(app, { exposition, visiteurDe, logger }) {
+  app.get('/api/souvenirs-futur/choix', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json(exposition.choix()));
+  app.get('/api/souvenirs-futur', (_req, res) => res.set('Cache-Control', 'no-store').json(exposition.liste()));
+  app.post('/api/souvenirs-futur', async (req, res) => {
+    const r = await exposition.deposer(req.body?.choix, { visiteur: visiteurDe(req) });
+    if (r.refus === 'choix') return res.status(400).json({ erreur: CHOIX_ATTENDUS });
+    if (r.refus) return res.status(429).json({ erreur: REFUS_EXPOSITION[r.refus] });
+    logger?.info('exposition', 'Souvenir du futur déposé', { numero: r.souvenir.numero, par: r.par });
+    return res.status(201).json({ souvenir: r.souvenir });
+  });
 }
