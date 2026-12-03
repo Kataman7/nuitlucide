@@ -69,6 +69,16 @@ describe('attraper les lucioles', () => {
     expect(JSON.parse(localStorage.getItem(CLE))).toEqual(['2014']);
   });
 
+  it('prévient une seule fois par luciole retrouvée, pour le jeton qu’elle rapporte', () => {
+    monter();
+    const surTrouvee = vi.fn();
+    const l = creerLucioles(document, { surTrouvee });
+    l.trouver(2014);
+    l.trouver('2014');
+    l.trouver(2015);
+    expect(surTrouvee.mock.calls).toEqual([['2014'], ['2015']]);
+  });
+
   it('les vingt réunies déclenchent le final de 16:39', () => {
     monter();
     const surFinal = vi.fn();
