@@ -8,6 +8,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
+import { sansBarreFinale } from '../render/adresse.js';
 import { chargerMusee } from './musee.js';
 import { creerSouvenirs, REFUS, routesSouvenirs } from './souvenirs.js';
 import { creerLimite, visiteurDe } from './stockage.js';
@@ -248,7 +249,7 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
 }
 
 export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souvenirs = creerSouvenirs({ logger }), visites = creerVisites({ logger }), site = process.env.PUBLIC_URL ?? SITE, parMinute = 600 } = {}) {
-  const adresse = site.replace(/\/+$/, '');
+  const adresse = sansBarreFinale(site);
   const debit = creerLimite({ max: parMinute, fenetreMs: 60_000 });
   routesSouvenirs(app, { musee, souvenirs, visiteurDe, logger });
   routesVisites(app, { musee, visites, site: adresse });
