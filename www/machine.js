@@ -85,6 +85,20 @@ export const imageDe = (o) => (o?.visuel ? o : (o?.racine?.visuel ? o.racine : n
 // « Ses racines : Les vaccins à ARN messager, 2020. » ; rien si l'œuvre est inventée de toutes pièces.
 export const texteRacine = (o) => (o?.racine ? `Ses racines : ${o.racine.titre}, ${o.racine.annee}.` : '');
 
+// Le relevé de jetons : « +1 · Un souvenir réveillé », « −2 · blackjack ». Les motifs connus
+// sont dits en clair ; ceux du casino s'affichent tels quels.
+export const RELEVE_MAX = 10;
+const MOTIFS = {
+  'réveil': 'Un souvenir réveillé',
+  luciole: 'Une luciole retrouvée',
+  tirage: 'Un tirage de la machine',
+  'gain de la machine': 'Un gain de la machine',
+  'jeton rendu': 'Un jeton rendu par la machine',
+  gain: 'Un gain',
+  mise: 'Une mise',
+};
+export const ligneReleve = ({ n, motif }) => `${n > 0 ? '+' : '−'}${Math.abs(n)} · ${MOTIFS[motif] ?? motif}`;
+
 export function questionGuide(oeuvre, reveillees = []) {
   const deja = reveillees.slice(-4).map((o) => `« ${o.titre} »`).join(', ');
   // Au premier tirage, rien n'est encore réveillé : on ne demande pas de lien avec ce qui a été vu.
@@ -185,6 +199,19 @@ export function demarrer(doc = document, options = {}) {
     const pile = $('jetons-pile');
     pile.replaceChildren(...Array.from({ length: Math.min(caisse.jetons, 12) }, () => element(doc, 'span', 'jeton')));
     bouton.textContent = caisse.jetons > 0 ? 'Tirer, 1 jeton' : 'Il te manque un jeton';
+    afficherReleve();
+  }
+
+  function afficherReleve() {
+    const liste = $('releve-liste');
+    if (!liste) return;
+    const mouvements = caisse.historique.slice(-RELEVE_MAX).reverse();
+    $('releve-vide').hidden = mouvements.length > 0;
+    liste.replaceChildren(...mouvements.map((m) => {
+      const li = element(doc, 'li', 'releve-ligne', ligneReleve(m));
+      li.dataset.sens = m.n > 0 ? 'gain' : 'mise';
+      return li;
+    }));
   }
 
   function afficherAlbum() {
@@ -304,7 +331,7 @@ export function demarrer(doc = document, options = {}) {
       await faireTourner(valeurs);
     } catch {
       // La machine s'est coincée : le jeton est rendu, rien n'entre dans l'album.
-      caisse.ajouter(1);
+      caisse.gagner(1, 'jeton rendu');
       afficherJetons();
       annonce.textContent = 'La machine s’est coincée : ton jeton t’est rendu. Tire encore.';
       return null;
@@ -314,7 +341,7 @@ export function demarrer(doc = document, options = {}) {
       enCours = false;
     }
     caisse.collecter(oeuvre.id, legendaire);
-    if (gagne) caisse.ajouter(gagne);
+    if (gagne) caisse.gagner(gagne, 'gain de la machine');
     if (legendaire) {
       machine.dataset.jackpot = '';
       son.jackpot();
@@ -328,6 +355,8 @@ export function demarrer(doc = document, options = {}) {
   }
 
   bouton.addEventListener('click', lancer);
+  // Un jeton gagné ailleurs (visite ouverte dans un autre onglet, casino) s'affiche ici aussi.
+  caisse.ecouter?.(afficherJetons);
   $('son').addEventListener('click', (e) => {
     const actif = son.basculer();
     e.currentTarget.setAttribute('aria-pressed', String(actif));

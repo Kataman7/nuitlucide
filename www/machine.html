@@ -37,7 +37,7 @@
           <button id="son" class="bouton-second" type="button" aria-pressed="false">Son : coupé</button>
         </div>
         <p id="annonce-machine" class="machine-annonce" aria-live="assertive">Faites vos jeux.</p>
-        <p id="sans-jeton" class="etat etat-vide" hidden>Plus de jetons&nbsp;? <a href="/visite">Réveille des souvenirs dans la visite</a> ou <a href="/musee/">dans le musée en 3D</a>&nbsp;: chacun rapporte un jeton.</p>
+        <p id="sans-jeton" class="etat etat-vide" hidden>Plus de jetons&nbsp;? <a href="/visite">Réveille des souvenirs dans la visite</a> ou <a href="/musee/">dans le musée en 3D</a>, ou retrouve une luciole&nbsp;: chacun rapporte un jeton.</p>
       </div>
     </section>
 
@@ -76,6 +76,13 @@
       <h2 id="titre-album">Ton album <span id="album-nombre" class="album-nombre">0 / 40</span></h2>
       <p>Chaque tirage range son souvenir ici. Tout le musée tient en 40 cartes.</p>
       <ol id="album-liste" class="album-liste"></ol>
+    </section>
+
+    <section class="releve" aria-labelledby="titre-releve">
+      <h2 id="titre-releve">Ton relevé de jetons</h2>
+      <p>Les derniers mouvements de ta caisse, comme sur un ticket de casino. Tout reste dans ton navigateur.</p>
+      <p id="releve-vide" class="etat etat-vide">Aucun mouvement pour l’instant&nbsp;: la maison t’a offert 3 jetons.</p>
+      <ol id="releve-liste" class="releve-liste"></ol>
     </section>
   </main>
 
