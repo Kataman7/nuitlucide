@@ -1,0 +1,227 @@
+// Le téléphone du visiteur devient une manette pour l'écran de l'ordinateur.
+//
+// 1. La page de l'ordinateur ouvre /manette/ws?role=ecran : le serveur crée un salon
+//    et lui répond son code (4 caractères), affiché avec un QR vers /m/<code>.
+// 2. Le téléphone ouvre /m/<code>, puis /manette/ws?role=telephone&code=<code>.
+// 3. Le serveur relaie : inclinaison, pavé tactile et boutons du téléphone vers l'écran,
+//    vibrations de l'écran vers le téléphone. Rien n'est stocké, aucun compte.
+//
+// Garde-fous : messages de 1 Ko au plus, 60 par seconde par téléphone, valeurs bornées,
+// 4 téléphones par salon, origine vérifiée, connexions mortes coupées (ping toutes les 30 s,
+// sous le délai d'inactivité de 100 s de Cloudflare).
+import { randomInt } from 'node:crypto';
+import { renderSVG, renderUnicodeCompact } from 'uqr';
+import { WebSocketServer } from 'ws';
+
+export const CHEMIN_SOCKET = '/manette/ws';
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans I, L, O, 0 ni 1 : rien à confondre
+const LONGUEUR = 4;
+const FORME_CODE = new RegExp(`^[${ALPHABET}]{${LONGUEUR}}$`);
+
+export const codeValide = (code) => typeof code === 'string' && FORME_CODE.test(code);
+
+export function nouveauCode(pris = () => false, tirer = randomInt) {
+  for (let essai = 0; essai < 100; essai++) {
+    let code = '';
+    for (let i = 0; i < LONGUEUR; i++) code += ALPHABET[tirer(ALPHABET.length)];
+    if (!pris(code)) return code;
+  }
+  throw new Error('aucun code libre');
+}
+
+// Seuls de vrais nombres passent : null, texte ou booléen sont refusés.
+const borner = (valeur, min, max) =>
+  typeof valeur === 'number' && Number.isFinite(valeur) ? Math.min(max, Math.max(min, valeur)) : Number.NaN;
+const arrondir = (n) => Math.round(n * 100) / 100;
+
+// Message brut du téléphone → message propre à relayer, ou null s'il est invalide.
+export function nettoyer(brut) {
+  const texte = String(brut ?? '');
+  if (texte.length > 300) return null;
+  let m;
+  try {
+    m = JSON.parse(texte);
+  } catch {
+    return null;
+  }
+  if (m?.t === 'o') {
+    // Orientation en degrés : alpha (boussole), beta (avant/arrière), gamma (gauche/droite).
+    const valeurs = [borner(m.a, 0, 360), borner(m.b, -180, 180), borner(m.g, -90, 90)];
+    if (valeurs.some(Number.isNaN)) return null;
+    const [a, b, g] = valeurs.map(arrondir);
+    return { t: 'o', a, b, g };
+  }
+  if (m?.t === 'p') {
+    // Pavé tactile : x et y entre -1 et 1, quand le téléphone n'a pas de gyroscope.
+    const x = borner(m.x, -1, 1);
+    const y = borner(m.y, -1, 1);
+    if (Number.isNaN(x) || Number.isNaN(y)) return null;
+    return { t: 'p', x: arrondir(x), y: arrondir(y) };
+  }
+  if (m?.t === 'b' && typeof m.id === 'string' && /^[a-z0-9-]{1,20}$/.test(m.id)) {
+    return { t: 'b', id: m.id, appui: m.appui !== false };
+  }
+  return null;
+}
+
+// Au plus `max` messages par seconde.
+export function limiteurDebit(max, maintenant = Date.now) {
+  let seconde = -1;
+  let compte = 0;
+  return () => {
+    const s = Math.floor(maintenant() / 1000);
+    if (s !== seconde) {
+      seconde = s;
+      compte = 0;
+    }
+    compte += 1;
+    return compte <= max;
+  };
+}
+
+export function creerSalons({ maxSalons = 500, maxTelephones = 4 } = {}) {
+  const salons = new Map();
+  return {
+    taille: () => salons.size,
+    ouvrir(ecran) {
+      if (salons.size >= maxSalons) return null;
+      const code = nouveauCode((c) => salons.has(c));
+      salons.set(code, { ecran, telephones: new Set(), suivant: 1 });
+      return code;
+    },
+    rejoindre(code, telephone) {
+      const salon = salons.get(code);
+      if (!salon) return { erreur: 'salon-inconnu' };
+      if (salon.telephones.size >= maxTelephones) return { erreur: 'salon-plein' };
+      salon.telephones.add(telephone);
+      return { salon, numero: salon.suivant++ };
+    },
+    quitter(code, telephone) {
+      salons.get(code)?.telephones.delete(telephone);
+    },
+    telephones: (code) => [...(salons.get(code)?.telephones ?? [])],
+    fermer(code) {
+      const salon = salons.get(code);
+      salons.delete(code);
+      return salon ? [...salon.telephones] : [];
+    },
+  };
+}
+
+// Le navigateur envoie toujours Origin : on refuse les pages d'un autre site.
+export function origineAutorisee(req) {
+  const origine = req.headers.origin;
+  if (!origine) return true;
+  try {
+    return new URL(origine).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
+
+const envoyer = (ws, message) => {
+  if (ws?.readyState === 1) ws.send(JSON.stringify(message));
+};
+
+export function creerManette({ salons = creerSalons(), intervallePing = 30_000, debitMax = 60 } = {}) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
+
+  function ecran(ws) {
+    const code = salons.ouvrir(ws);
+    if (!code) return ws.close(1013, 'complet');
+    envoyer(ws, { t: 'salon', code });
+    ws.on('message', (donnees) => {
+      // L'écran ne peut demander qu'une vibration, relayée à tous les téléphones du salon.
+      const m = nettoyerVibration(donnees);
+      if (m) for (const tel of salons.telephones(code)) envoyer(tel, m);
+    });
+    ws.on('close', () => {
+      for (const tel of salons.fermer(code)) {
+        envoyer(tel, { t: 'fin' });
+        tel.close(1000, 'ecran parti');
+      }
+    });
+  }
+
+  function telephone(ws, code) {
+    const r = codeValide(code) ? salons.rejoindre(code, ws) : { erreur: 'code-invalide' };
+    if (r.erreur) {
+      envoyer(ws, { t: 'erreur', raison: r.erreur });
+      return ws.close(1008, r.erreur);
+    }
+    envoyer(ws, { t: 'pret', numero: r.numero });
+    envoyer(r.salon.ecran, { t: 'telephone', numero: r.numero, etat: 'connecte' });
+    const autorise = limiteurDebit(debitMax);
+    ws.on('message', (donnees) => {
+      if (!autorise()) return;
+      const m = nettoyer(donnees);
+      if (m) envoyer(r.salon.ecran, { ...m, n: r.numero });
+    });
+    ws.on('close', () => {
+      salons.quitter(code, ws);
+      envoyer(r.salon.ecran, { t: 'telephone', numero: r.numero, etat: 'parti' });
+    });
+  }
+
+  function connexion(ws, url) {
+    ws.vivant = true;
+    ws.on('pong', () => {
+      ws.vivant = true;
+    });
+    const role = url.searchParams.get('role');
+    if (role === 'ecran') return ecran(ws);
+    if (role === 'telephone') return telephone(ws, String(url.searchParams.get('code') ?? '').toUpperCase());
+    return ws.close(1008, 'role inconnu');
+  }
+
+  // À brancher sur server.on('upgrade'). Renvoie false si la demande ne concerne pas la manette.
+  function upgrade(req, socket, tete) {
+    const url = new URL(req.url, 'http://local');
+    if (url.pathname !== CHEMIN_SOCKET) return false;
+    if (!origineAutorisee(req)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      socket.destroy();
+      return true;
+    }
+    wss.handleUpgrade(req, socket, tete, (ws) => connexion(ws, url));
+    return true;
+  }
+
+  const minuteur = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.vivant) {
+        ws.terminate();
+        continue;
+      }
+      ws.vivant = false;
+      ws.ping();
+    }
+  }, intervallePing);
+  minuteur.unref();
+
+  return {
+    upgrade,
+    salons,
+    fermer() {
+      clearInterval(minuteur);
+      for (const ws of wss.clients) ws.terminate();
+      wss.close();
+    },
+  };
+}
+
+function nettoyerVibration(donnees) {
+  try {
+    const m = JSON.parse(String(donnees ?? ''));
+    if (m?.t !== 'v') return null;
+    const ms = borner(m.ms, 10, 400);
+    return Number.isNaN(ms) ? null : { t: 'v', ms: Math.round(ms) };
+  } catch {
+    return null;
+  }
+}
+
+// QR vers la page manette d'un salon : SVG pour la page, caractères pour curl.
+export const urlTelephone = (base, code) => `${String(base).replace(/\/+$/, '')}/m/${code}`;
+export const qrSvg = (texte) => renderSVG(texte, { border: 2, pixelSize: 8, ecc: 'M' });
+export const qrTexte = (texte) => renderUnicodeCompact(texte, { border: 2, ecc: 'L' });

@@ -1,0 +1,45 @@
+/* Thème clair/sombre par variables : le défi Getlink (tunnel) et l'accessibilité en profitent. */
+:root { --bg: #fbfaf7; --fg: #1d1d1b; --muted: #5b5b57; --accent: #1f5fbf; --card: #ffffff; --line: #deddd6; color-scheme: light; }
+[data-theme='dark'] { --bg: #121315; --fg: #ececea; --muted: #a6a6a1; --accent: #7fb0ff; --card: #1b1c1f; --line: #2e2f33; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--fg); }
+a { color: var(--accent); }
+header, main, footer { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+nav { display: flex; gap: .5rem; }
+button, input, select { font: inherit; padding: .45rem .8rem; border-radius: .4rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#elements { list-style: none; padding: 0; display: grid; gap: .75rem; }
+#elements li { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem; }
+#elements h3 { margin: 0 0 .25rem; }
+.inline { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.banner { position: sticky; top: 0; background: #8a5a00; color: #fff; padding: .5rem 1rem; text-align: center; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: .5rem; }
+footer { color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); }
+.admin table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.admin td, .admin th { border-bottom: 1px solid var(--line); padding: .3rem .4rem; text-align: left; vertical-align: top; }
+.admin tr.error td { color: #c0392b; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Scène 3D (www/scene3d.js) : l'image de repli reste dessous tant que la scène n'est pas active. */
+.scene3d { position: relative; overflow: hidden; }
+.scene3d > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene3d > .repli { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.6s ease; }
+.scene3d[data-scene3d="active"] > .repli { opacity: 0; }
+
+/* Manette (www/manette.js côté écran, www/telephone.js sur /m/<code>) : base à reprendre par la DA. */
+.manette-salon { display: grid; justify-items: center; gap: .5rem; text-align: center; }
+.manette-qr { background: #fff; padding: .5rem; border-radius: .5rem; }
+.page-manette main { max-width: 28rem; }
+.page-manette #code { text-transform: uppercase; letter-spacing: .3em; font-size: 1.5rem; width: 8ch; }
+#pave { touch-action: none; aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 1rem; margin: 1rem 0; }
+.page-manette .boutons { display: flex; gap: 1rem; justify-content: center; }
+.page-manette .boutons button { width: 5rem; height: 5rem; border-radius: 50%; font-size: 1.5rem; touch-action: manipulation; }
+
+/* Assistant MCP (www/assistant.js) : base à reprendre par la DA. */
+.assistant-fil { list-style: none; padding: 0; display: grid; gap: .4rem; }
+.assistant-question { font-weight: 600; }
+.assistant-outil, .assistant-resultat { font-family: ui-monospace, 'Cascadia Code', monospace; font-size: .85rem; color: var(--muted); }
+.assistant-erreur { color: #b3261e; }
+.assistant-suggestions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }

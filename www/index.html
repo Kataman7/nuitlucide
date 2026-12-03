@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nuit de l'Info 2026</title>
+  <meta name="description" content="Projet Nuit de l'Info 2026">
+  <!-- Open Graph : aperçu quand on partage le lien (défi Brandak : remplacer par une vraie image) -->
+  <meta property="og:title" content="Nuit de l'Info 2026">
+  <meta property="og:description" content="Notre projet pour la Nuit de l'Info 2026">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <!-- Three.js servi par notre serveur depuis node_modules (aucun CDN) : voir www/scene3d.js -->
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+</head>
+<body>
+  <a class="skip" href="#contenu" data-i18n="skip">Aller au contenu</a>
+  <div id="hors-ligne" class="banner" role="status" hidden data-i18n="offline">Connexion perdue : vous restez sur la version enregistrée.</div>
+  <header>
+    <strong class="logo">NDI 2026</strong>
+    <nav aria-label="Réglages">
+      <button id="theme" type="button" aria-pressed="false" data-i18n="theme">Mode sombre</button>
+      <button id="langue" type="button" lang="en">English</button>
+    </nav>
+  </header>
+  <main id="contenu">
+    <h1 data-i18n="title">Titre du sujet national</h1>
+    <form id="recherche" role="search">
+      <label for="q" data-i18n="search">Rechercher</label>
+      <input id="q" name="q" type="search" autocomplete="off">
+    </form>
+    <ul id="elements" aria-live="polite"></ul>
+    <section aria-labelledby="partage-titre">
+      <h2 id="partage-titre" data-i18n="share">Partager</h2>
+      <ul id="partage" class="inline"></ul>
+    </section>
+  </main>
+  <footer>
+    <a href="/mentions-legales" data-i18n="legal">Mentions légales</a> ·
+    <a href="/confidentialite" data-i18n="privacy">Confidentialité</a> ·
+    <a href="/api/stats" data-i18n="stats">Audience (sans cookie)</a>
+  </footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

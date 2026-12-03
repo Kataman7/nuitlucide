@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Manette · Nuit de l'Info 2026</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="page-manette">
+  <main id="contenu">
+    <h1>Manette</h1>
+    <form id="rejoindre">
+      <label for="code">Code affiché sur l'ordinateur</label>
+      <input id="code" name="code" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="4" pattern="[A-Za-z0-9]{4}" required>
+      <button type="submit">Prendre le contrôle</button>
+    </form>
+    <p id="etat" role="status" aria-live="polite"></p>
+    <div id="commandes" hidden>
+      <div id="pave" hidden aria-label="Pavé tactile : glissez le doigt pour diriger"></div>
+      <div class="boutons">
+        <button type="button" data-bouton="a">A</button>
+        <button type="button" data-bouton="b">B</button>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    import { demarrerTelephone } from '/telephone.js';
+    demarrerTelephone();
+  </script>
+</body>
+</html>

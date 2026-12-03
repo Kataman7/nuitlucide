@@ -1,0 +1,146 @@
+// Assistant MCP côté serveur : règles pures, appel à l'API simulé (aucun réseau, aucune clé).
+import request from 'supertest';
+import { describe, expect, it, vi } from 'vitest';
+import { createApp } from '../src/app.js';
+import { createStore } from '../src/data/store.js';
+import { createLogger } from '../src/logs/logger.js';
+import { BETA_MCP, creerAssistant, creerQuotas, MODELE, versEtapes, versMessages } from '../src/mcp/assistant.js';
+
+describe('règles de l’assistant', () => {
+  it('construit des messages propres à partir de l’historique', () => {
+    expect(versMessages('  Bonjour ? ')).toEqual([{ role: 'user', content: 'Bonjour ?' }]);
+    expect(versMessages('')).toBeNull();
+    expect(versMessages('x'.repeat(501))).toBeNull();
+    const historique = [
+      { role: 'assistant', texte: 'ignoré : ne commence pas par l’utilisateur' },
+      { role: 'user', texte: 'Q1' },
+      { role: 'user', texte: 'Q1 bis' },
+      { role: 'assistant', texte: 'R1' },
+      { role: 'pirate', texte: 'non' },
+      { role: 'user', texte: '' },
+      { role: 'user', texte: 'Q2 restée sans réponse' },
+      null,
+    ];
+    expect(versMessages('Q3', historique)).toEqual([
+      { role: 'user', content: 'Q1\nQ1 bis' },
+      { role: 'assistant', content: 'R1' },
+      { role: 'user', content: 'Q3' },
+    ]);
+    expect(versMessages('Q', 'pas un tableau')).toEqual([{ role: 'user', content: 'Q' }]);
+  });
+
+  it('traduit la réponse de l’API en étapes lisibles', () => {
+    const long = 'a'.repeat(400);
+    expect(versEtapes([
+      { type: 'thinking', thinking: '…' },
+      { type: 'mcp_tool_use', id: 'm1', name: 'rechercher', server_name: 'site', input: { q: 'vélo' } },
+      { type: 'mcp_tool_result', tool_use_id: 'm1', is_error: false, content: [{ type: 'text', text: long }] },
+      { type: 'mcp_tool_use', id: 'm2', name: 'vide' },
+      { type: 'mcp_tool_result', tool_use_id: 'm2', is_error: true },
+      { type: 'text', text: '  ' },
+      { type: 'text', text: 'Voici.' },
+    ])).toEqual([
+      { type: 'outil', nom: 'rechercher', entree: { q: 'vélo' } },
+      { type: 'resultat', erreur: false, apercu: `${'a'.repeat(277)}…` },
+      { type: 'outil', nom: 'vide', entree: {} },
+      { type: 'resultat', erreur: true, apercu: '' },
+      { type: 'texte', texte: 'Voici.' },
+    ]);
+    expect(versEtapes()).toEqual([]);
+  });
+
+  it('applique les quotas par visiteur et par jour', () => {
+    let t = Date.parse('2026-12-03T20:00:00Z');
+    const quota = creerQuotas({ parVisiteur: 2, fenetreMs: 1000, parJour: 3, maintenant: () => t });
+    expect([quota('a'), quota('a'), quota('a')]).toEqual([null, null, 'visiteur']);
+    t += 1001;
+    expect(quota('a')).toBeNull();
+    expect(quota('b')).toBe('jour');
+    t = Date.parse('2026-12-04T00:00:01Z');
+    expect(quota('b')).toBeNull();
+  });
+});
+
+function fauxClient(reponse) {
+  return { beta: { messages: { create: vi.fn(async () => (reponse instanceof Error ? Promise.reject(reponse) : reponse)) } } };
+}
+
+describe('appel à Claude avec notre serveur MCP', () => {
+  it('envoie le bon modèle, la bêta MCP et notre serveur, puis renvoie étapes et réponse', async () => {
+    const client = fauxClient({
+      stop_reason: 'end_turn',
+      content: [
+        { type: 'mcp_tool_use', id: 'm1', name: 'lister', input: {} },
+        { type: 'mcp_tool_result', tool_use_id: 'm1', content: [{ type: 'text', text: '3 éléments' }] },
+        { type: 'text', text: 'Il y a 3 éléments.' },
+      ],
+      usage: { input_tokens: 900, output_tokens: 40 },
+    });
+    const assistant = creerAssistant({ client, urlMcp: 'https://site.fr/mcp' });
+    expect(assistant.actif).toBe(true);
+    const r = await assistant.repondre('Combien ?', [], 'ip');
+    const appel = client.beta.messages.create.mock.calls[0][0];
+    expect(appel).toMatchObject({
+      model: MODELE,
+      betas: [BETA_MCP],
+      max_tokens: 1024,
+      mcp_servers: [{ type: 'url', url: 'https://site.fr/mcp', name: 'site' }],
+      tools: [{ type: 'mcp_toolset', mcp_server_name: 'site' }],
+    });
+    expect(r).toMatchObject({ statut: 200, reponse: 'Il y a 3 éléments.', jetons: { entree: 900, sortie: 40 } });
+    expect(r.etapes).toHaveLength(3);
+  });
+
+  it('gère réponse vide, refus, quotas, question invalide et panne', async () => {
+    const vide = await creerAssistant({ client: fauxClient({ content: [] }), urlMcp: 'u' }).repondre('Q', [], 'ip');
+    expect(vide.reponse).toBe('Je n’ai pas trouvé de réponse.');
+    expect(vide.jetons).toEqual({ entree: 0, sortie: 0 });
+    const refus = await creerAssistant({ client: fauxClient({ stop_reason: 'refusal', content: [] }), urlMcp: 'u' }).repondre('Q', [], 'ip');
+    expect(refus.refus).toBe(true);
+
+    const limite = creerAssistant({ client: fauxClient({ content: [] }), urlMcp: 'u', quotas: () => 'visiteur' });
+    expect((await limite.repondre('Q', [], 'ip')).statut).toBe(429);
+    const jour = creerAssistant({ client: fauxClient({ content: [] }), urlMcp: 'u', quotas: () => 'jour' });
+    expect((await jour.repondre('Q', [], 'ip')).erreur).toContain('demain');
+    expect((await jour.repondre('', [], 'ip')).statut).toBe(400);
+
+    const logger = createLogger();
+    const panne = creerAssistant({ client: fauxClient(Object.assign(new Error('surcharge'), { status: 529 })), urlMcp: 'u', logger });
+    expect((await panne.repondre('Q', [], 'ip')).statut).toBe(502);
+    expect(logger.list({ component: 'assistant' })[0].message).toBe('surcharge');
+    const panneMuette = creerAssistant({ client: fauxClient(new Error('x')), urlMcp: 'u' });
+    expect((await panneMuette.repondre('Q', [], 'ip')).statut).toBe(502);
+  });
+
+  it('reste éteint sans clé ou sans adresse MCP', () => {
+    expect(creerAssistant({ cle: undefined, urlMcp: 'u' }).actif).toBe(false);
+    expect(creerAssistant({ client: fauxClient({}), urlMcp: undefined }).actif).toBe(false);
+    expect(creerAssistant({ cle: 'cle-de-test', urlMcp: 'u' }).actif).toBe(true); // client réel créé, jamais appelé
+  });
+});
+
+describe('route /api/assistant', () => {
+  const store = createStore([]);
+
+  it('répond 503 sans clé, et le dit sur GET', async () => {
+    const app = createApp({ store, assistant: creerAssistant({ cle: undefined, urlMcp: 'u' }) });
+    expect((await request(app).get('/api/assistant')).body).toEqual({ actif: false, modele: MODELE });
+    expect((await request(app).post('/api/assistant').send({ question: 'Q' })).status).toBe(503);
+  });
+
+  it('transmet la question, l’historique et l’adresse du visiteur vue par Cloudflare', async () => {
+    const repondre = vi.fn(async () => ({ statut: 200, reponse: 'R', etapes: [] }));
+    const app = createApp({ store, assistant: { actif: true, repondre } });
+    const r = await request(app).post('/api/assistant').set('CF-Connecting-IP', '203.0.113.7').send({ question: 'Q', historique: [{ role: 'user', texte: 'a' }] });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ reponse: 'R', etapes: [] });
+    expect(repondre).toHaveBeenCalledWith('Q', [{ role: 'user', texte: 'a' }], '203.0.113.7');
+    await request(app).post('/api/assistant').send({});
+    expect(repondre.mock.calls[1][2]).not.toBe('203.0.113.7');
+  });
+
+  it('crée l’assistant par défaut avec l’adresse MCP du site', async () => {
+    const app = createApp({ store, publicUrl: 'https://site.fr/' });
+    expect((await request(app).get('/api/assistant')).body.actif).toBe(Boolean(process.env.ANTHROPIC_API_KEY));
+  });
+});

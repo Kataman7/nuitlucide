@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Démo manette · Nuit de l'Info 2026</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
+  <style>
+    .demo { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; align-items: center; }
+    #scene { aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: .6rem; }
+    #scene .repli { display: grid; place-items: center; height: 100%; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main id="contenu">
+    <h1>Démo : le téléphone pilote la scène</h1>
+    <p>Gabarit pour dev-front : <code>www/manette.js</code> émet des événements <code>manette</code>, la scène les lit. Sans téléphone, la souris fait le même travail.</p>
+    <div class="demo">
+      <div class="scene3d" id="scene"><div class="repli">Scène 3D</div></div>
+      <div id="manette"></div>
+    </div>
+  </main>
+  <script type="module">
+    import { monterScene } from '/scene3d.js';
+    import { monterPanneau, lisseur } from '/manette.js';
+
+    const panneau = monterPanneau(document.querySelector('#manette'));
+    const cible = { x: 0, y: 0 };
+    const lisser = lisseur(0.12);
+    window.addEventListener('manette', (e) => {
+      if (e.detail.type === 'inclinaison') Object.assign(cible, { x: e.detail.x, y: e.detail.y });
+      if (e.detail.type === 'bouton' && e.detail.appui) { cible.saut = performance.now(); panneau.liaison()?.vibrer(40); }
+    });
+    document.querySelector('#scene').addEventListener('pointermove', (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      Object.assign(cible, { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: ((e.clientY - r.top) / r.height) * 2 - 1 });
+    });
+
+    monterScene(document.querySelector('#scene'), ({ THREE, scene, camera }) => {
+      const objet = new THREE.Mesh(new THREE.TorusKnotGeometry(0.8, 0.28, 160, 24), new THREE.MeshStandardMaterial({ color: 0xe8b04a, roughness: 0.35, metalness: 0.4 }));
+      scene.add(objet, new THREE.HemisphereLight(0xffffff, 0x223355, 2.2));
+      camera.position.z = 4;
+      return (temps) => {
+        const v = lisser(cible);
+        objet.rotation.y = v.x * 1.4;
+        objet.rotation.x = v.y * 1.0;
+        const depuis = temps - (cible.saut ?? -1e9);
+        objet.position.y = depuis < 400 ? Math.sin((depuis / 400) * Math.PI) * 0.6 : 0;
+        window.__demoManette = { x: v.x, y: v.y, saut: objet.position.y };
+      };
+    });
+  </script>
+</body>
+</html>

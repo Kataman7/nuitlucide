@@ -1,0 +1,9 @@
+{
+  "name": "Nuit de l'Info 2026",
+  "short_name": "NDI 2026",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#1f5fbf",
+  "lang": "fr"
+}
