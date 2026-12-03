@@ -24,7 +24,7 @@ describe('cache des fichiers statiques', () => {
   });
 
   it('garde les images une semaine', async () => {
-    const res = await request(app).get('/assets/hall-nuit.webp');
+    const res = await request(app).get('/assets/hall-musee.webp');
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=604800');
   });
