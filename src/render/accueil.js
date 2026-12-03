@@ -4,12 +4,15 @@ import { renderPage, wrap, WIDTH } from './terminal.js';
 
 const COLONNE = 8; // « 2031* » puis le texte, aligné sous le titre
 
-// « 2031* Titre », puis la phrase de réveil, alignée sous le titre.
-export function lignesOeuvre(o) {
+// « 2031* Titre », puis la phrase de réveil et, quand elle existe, la racine réelle du souvenir.
+export function lignesOeuvre(o, { etoile = true } = {}) {
   const marge = ' '.repeat(COLONNE);
-  const [titre, ...suite] = wrap(o.titre, WIDTH - COLONNE);
-  const annee = `${o.annee}${o.type === 'futur' ? '*' : ''}`.padEnd(5);
-  return [`  ${annee} ${titre}`, ...[...suite, ...wrap(o.resume, WIDTH - COLONNE)].map((l) => marge + l)];
+  const largeur = WIDTH - COLONNE;
+  const [titre, ...suite] = wrap(o.titre, largeur);
+  const annee = `${o.annee}${etoile && o.type === 'futur' ? '*' : ''}`.padEnd(5);
+  const { racine } = o;
+  const ne = racine?.titre ? wrap(`Né d’un fait réel : ${racine.titre}${racine.annee ? ` (${racine.annee})` : ''}.`, largeur) : [];
+  return [`  ${annee} ${titre}`, ...[...suite, ...wrap(o.resume, largeur), ...ne].map((l) => marge + l)];
 }
 
 // Les commandes sont coupées à la main avec « \ » : elles restent copiables telles quelles.
@@ -32,14 +35,18 @@ export function pageAccueil(musee, { site }) {
   const adresse = String(site).replace(/\/+$/, '');
   const salles = musee.salles.map((s) => ({ ...s, oeuvres: [...musee.oeuvresDe(s.id)].sort((a, b) => a.annee - b.annee) }));
   const futurs = musee.oeuvres.filter((o) => o.type === 'futur').length;
+  const reelles = musee.oeuvres.length - futurs;
+  // L'étoile ne sert qu'à distinguer les souvenirs imaginés des faits : inutile quand ils le sont tous.
+  const lignes = (o) => lignesOeuvre(o, { etoile: reelles > 0 });
+  const intro = reelles
+    ? `Il fait nuit : ${reelles} réussites de l’Humanité et ${futurs} souvenirs du futur dorment dans le noir, de 2006 à 2046, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nUne étoile (*) marque un souvenir du futur : il est imaginé.`
+    : `Il fait nuit, en 2046 : ${futurs} souvenirs de ce que l’Humanité a réussi depuis 2026 dorment dans le noir, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nCes souvenirs sont imaginés. Quand l’un d’eux est né d’un fait réel, c’est noté dessous.`;
   return renderPage({
     titre: 'Nuit Lucide',
     sousTitre: 'Le musée qui se réveille. Ouvert de 16h39 à 8h01.',
     sections: [
-      {
-        texte: `Il fait nuit : ${musee.oeuvres.length - futurs} réussites de l’Humanité et ${futurs} souvenirs du futur dorment dans le noir, de 2006 à 2046, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nUne étoile (*) marque un souvenir du futur : il est imaginé.`,
-      },
-      ...salles.filter((s) => s.oeuvres.length).map((s) => ({ titre: s.nom, brut: s.oeuvres.flatMap(lignesOeuvre) })),
+      { texte: intro },
+      ...salles.filter((s) => s.oeuvres.length).map((s) => ({ titre: s.nom, brut: s.oeuvres.flatMap(lignes) })),
       { titre: 'Les autres salles', liste: salles.filter((s) => !s.oeuvres.length && s.type !== 'accueil').map((s) => `${s.nom} : ${s.description}`) },
       {
         titre: 'Brancher ton assistant sur le musée (serveur MCP)',

@@ -82,6 +82,7 @@ export function versParcours(visite, musee, site) {
       salle: o.salle,
       nomSalle: musee.nomSalle(o.salle),
       resume: o.resume,
+      ...(o.racine ? { racine: { titre: o.racine.titre, annee: o.racine.annee, source: o.racine.source } } : {}),
       lien: `${site}/visite#oeuvre-${encodeURIComponent(o.id)}`,
     }));
   return {
@@ -95,6 +96,12 @@ export function versParcours(visite, musee, site) {
 }
 
 const annee = (e) => (e.annee ? `${e.annee}${e.type === 'futur' ? ', souvenir du futur' : ''}` : '');
+const ne = (r) => `Né d’un fait réel : ${r.titre}${r.annee ? ` (${r.annee})` : ''}`;
+const racineHtml = (r) => {
+  if (!r) return '';
+  const source = r.source ? ` · <a href="${esc(r.source)}" rel="noopener">source</a>` : '';
+  return `\n<p class="cartel-mentions">${typo(ne(r))}${source}</p>`;
+};
 
 function page(titre, corps) {
   return `<!doctype html>
@@ -121,7 +128,7 @@ export function pageParcours(p) {
   const etapes = p.etapes
     .map((e) => `<li><p><strong><a href="/visite#oeuvre-${esc(encodeURIComponent(e.id))}">${typo(e.titre)}</a></strong></p>
 <p class="cartel-mentions">${typo([annee(e), e.nomSalle].filter(Boolean).join(' · '))}</p>
-<p>${typo(e.resume)}</p></li>`)
+<p>${typo(e.resume)}</p>${racineHtml(e.racine)}</li>`)
     .join('\n');
   return page(p.titre, `<h1>${typo(p.titre)}</h1>
 <p class="chapeau">${typo(`Une visite composée par un assistant, en ${p.etapes.length} étapes. Code ${p.code}.`)}</p>
@@ -135,7 +142,7 @@ function texteParcours(p, site) {
   return renderPage({
     titre: p.titre,
     sousTitre: `Visite composée par un assistant · code ${p.code}`,
-    sections: [{ liste: p.etapes.map((e) => [e.titre, annee(e), e.nomSalle].filter(Boolean).join(' · ')) }],
+    sections: [{ liste: p.etapes.map((e) => [e.titre, annee(e), e.nomSalle, e.racine && ne(e.racine)].filter(Boolean).join(' · ')) }],
     liens: [
       { label: 'Dans le musée', url: p.lien3d },
       { label: 'Accueil', url: site },
@@ -146,14 +153,19 @@ function texteParcours(p, site) {
 const INCONNUE = 'Aucune visite ne porte ce code.';
 
 export function routesVisites(app, { musee, visites, site }) {
+  // Un code inconnu, ou une visite dont toutes les œuvres ont quitté les collections : rien à suivre.
+  const parcoursDe = (code) => {
+    const v = visites.lire(code);
+    const p = v ? versParcours(v, musee, site) : null;
+    return p?.etapes.length ? p : null;
+  };
   app.get('/api/visites/:code', (req, res) => {
-    const v = visites.lire(req.params.code);
-    if (!v) return res.status(404).json({ erreur: INCONNUE });
-    return res.set('Cache-Control', 'no-store').json(versParcours(v, musee, site));
+    const p = parcoursDe(req.params.code);
+    if (!p) return res.status(404).json({ erreur: INCONNUE });
+    return res.set('Cache-Control', 'no-store').json(p);
   });
   app.get('/parcours/:code', (req, res) => {
-    const v = visites.lire(req.params.code);
-    const p = v ? versParcours(v, musee, site) : null;
+    const p = parcoursDe(req.params.code);
     res.status(p ? 200 : 404).set('Cache-Control', 'no-store');
     if (isTerminalClient(req)) return sendText(res, p ? texteParcours(p, site) : `${INCONNUE}\n`);
     res.set('Vary', 'Accept, User-Agent').type('html');

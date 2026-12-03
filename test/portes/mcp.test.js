@@ -62,7 +62,9 @@ describe('chercher_oeuvre', () => {
     const r = await outil(app, 'chercher_oeuvre', { texte: 'vaccin' });
     expect(r.phrase).toBe('1 œuvre(s) trouvée(s) : Les vaccins à ARN messager (2020)');
     expect(r.donnees.oeuvres[0]).toMatchObject({ id: 'vaccins-arn', salle: 'Santé', source: 'https://www.nobelprize.org/prizes/medicine/2023/summary/', lien: 'https://musee.test/visite#oeuvre-vaccins-arn' });
-    expect((await outil(app, 'chercher_oeuvre', { epoque: 'reelle' })).phrase).toContain('…');
+    expect((await outil(app, 'chercher_oeuvre', { jusqua: 2026 })).phrase).toContain('…');
+    const racines = await outil(app, 'chercher_oeuvre', { depuis: 2030, avecSource: true });
+    expect(racines.donnees.oeuvres.map((o) => [o.id, o.racine])).toEqual([['jardin-orbital', { titre: 'La salade cultivée dans la station spatiale', annee: 2015, source: 'https://science.nasa.gov/mission/station/' }]]);
     expect((await outil(app, 'chercher_oeuvre', { texte: 'licorne' })).donnees.total).toBe(0);
   });
 
@@ -71,7 +73,7 @@ describe('chercher_oeuvre', () => {
     const r = await outil(app, 'chercher_oeuvre', { salle: 'cave' });
     expect(r.erreur).toBe(true);
     expect(r.donnees.salles).toHaveLength(5);
-    for (const args of [{ texte: 'x'.repeat(101) }, { texte: 'x'.repeat(10_000) }, { epoque: 'moyen-age' }, { limite: 500 }]) {
+    for (const args of [{ texte: 'x'.repeat(101) }, { texte: 'x'.repeat(10_000) }, { depuis: 'jadis' }, { limite: 500 }]) {
       const refus = await rpc(app, 'tools/call', { name: 'chercher_oeuvre', arguments: args });
       expect(refus.body.result?.isError ?? Boolean(refus.body.error)).toBe(true);
     }
@@ -106,6 +108,14 @@ describe('raconter_oeuvre', () => {
     expect(r.donnees.avertissement).toContain('futur');
     expect(r.donnees.source).toBeUndefined();
     expect((await outil(app, 'raconter_oeuvre', { id: 42 })).erreur).toBe(true);
+  });
+
+  it('donne la racine réelle d’un souvenir, avec sa source datée', async () => {
+    const { app } = appMcp();
+    const r = await outil(app, 'raconter_oeuvre', { id: 'jardin-orbital' });
+    expect(r.phrase).toContain('Né d’un fait réel : La salade cultivée dans la station spatiale (2015).');
+    expect(r.donnees.racine).toMatchObject({ sourceNom: 'NASA', sourceDate: '2015-08-10', source: 'https://science.nasa.gov/mission/station/' });
+    expect(r.donnees.avertissement).toContain('Sa racine, elle, est un fait réel');
   });
 });
 

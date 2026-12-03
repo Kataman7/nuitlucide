@@ -85,6 +85,15 @@
     "type": "futur",
     "resume": "La première tomate cueillie en orbite lointaine.",
     "texte": "Souvenir du futur imaginé pour le musée : un potager tourne autour de la Lune.",
+    "racine": {
+      "titre": "La salade cultivée dans la station spatiale",
+      "annee": 2015,
+      "resume": "Des astronautes mangent une laitue poussée en orbite.",
+      "qui": "NASA",
+      "source": "https://science.nasa.gov/mission/station/",
+      "sourceNom": "NASA",
+      "sourceDate": "2015-08-10"
+    },
     "rarete": "légendaire"
   }
 ]

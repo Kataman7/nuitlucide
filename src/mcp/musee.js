@@ -22,21 +22,39 @@ export const normaliser = (s) =>
 
 const mots = (s) => normaliser(s).split(' ').filter((m) => m.length > 1 && !MOTS_VIDES.has(m));
 // « vaccins » doit trouver « vaccin » : on compare sans le pluriel.
-const racine = (m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m);
+const sansPluriel = (m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m);
 const contient = (texte, mot) => {
-  const r = racine(mot);
+  const r = sansPluriel(mot);
   return texte.split(' ').some((t) => (r.length > 3 ? t.startsWith(r) : t === r || t === mot));
 };
 
 const chaine = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : String(v ?? '')).trim();
 const adresse = (v) => (/^https?:\/\//.test(chaine(v)) ? chaine(v) : null);
+const nombre = (v) => (Number.isFinite(Number(v)) && chaine(v) ? Number(v) : null);
+
+// La racine d'un souvenir : la réussite bien réelle dont il est né, datée et sourcée.
+function versRacine(r) {
+  const titre = chaine(r?.titre);
+  if (!titre) return null;
+  return {
+    titre,
+    annee: nombre(r.annee),
+    resume: chaine(r.resume),
+    texte: chaine(r.texte),
+    qui: chaine(r.qui),
+    source: adresse(r.source),
+    sourceNom: chaine(r.sourceNom) || null,
+    sourceDate: chaine(r.sourceDate) || null,
+  };
+}
 
 function versOeuvre(o) {
   const id = chaine(o?.id);
   const titre = chaine(o?.titre);
   if (!id || !titre) return null;
-  const annee = Number.isFinite(Number(o.annee)) && chaine(o.annee) ? Number(o.annee) : null;
-  const type = o.type === 'futur' || o.type === 'reelle' ? o.type : annee > ANNEE_DU_SUJET ? 'futur' : 'reelle';
+  const annee = nombre(o.annee);
+  const racine = versRacine(o.racine);
+  const type = o.type === 'futur' || o.type === 'reelle' ? o.type : racine || annee > ANNEE_DU_SUJET ? 'futur' : 'reelle';
   const rarete = RARETES.find((r) => normaliser(r) === normaliser(o.rarete)) ?? 'commune';
   return {
     id,
@@ -44,6 +62,7 @@ function versOeuvre(o) {
     annee,
     salle: chaine(o.salle),
     type,
+    racine,
     resume: chaine(o.resume),
     texte: chaine(o.texte),
     qui: chaine(o.qui),
@@ -93,14 +112,16 @@ export function creerMusee({ oeuvres = [], salles = [] } = {}) {
     const proches = voulus.length ? pieces.filter((s) => voulus.every((m) => contient(normaliser(`${s.id} ${s.nom}`), m))) : [];
     return proches.length === 1 ? proches[0] : null;
   };
-  const foin = (o) => normaliser(`${o.titre} ${o.resume} ${o.texte} ${o.qui} ${nomSalle(o.salle)} ${o.annee ?? ''}`);
+  // On cherche aussi dans la racine : « vaccin » mène au souvenir né des vaccins.
+  const deRacine = (r) => (r ? `${r.titre} ${r.resume} ${r.texte} ${r.qui} ${r.annee ?? ''}` : '');
+  const foin = (o) => normaliser(`${o.titre} ${o.resume} ${o.texte} ${o.qui} ${nomSalle(o.salle)} ${o.annee ?? ''} ${deRacine(o.racine)}`);
 
   // Score d'une œuvre pour des mots cherchés : un mot dans le titre pèse plus lourd.
   function classer(liste, voulus) {
     if (!voulus.length) return [...liste].sort(parAnnee).map((o) => ({ o, trouves: 0 }));
     return liste
       .map((o) => {
-        const titre = normaliser(o.titre);
+        const titre = normaliser(`${o.titre} ${o.racine?.titre ?? ''}`);
         const tout = foin(o);
         const trouves = voulus.filter((m) => contient(tout, m));
         return { o, trouves: trouves.length, score: trouves.length * 10 + trouves.filter((m) => contient(titre, m)).length };
@@ -117,14 +138,16 @@ export function creerMusee({ oeuvres = [], salles = [] } = {}) {
     salle: trouverSalle,
     dansSalle: (id) => fiches.filter((o) => o.salle === id).sort(parAnnee),
 
-    chercher({ texte, salle, epoque, limite = 8 } = {}) {
+    chercher({ texte, salle, depuis, jusqua, avecSource, limite = 8 } = {}) {
       let liste = fiches;
       if (salle) {
         const s = trouverSalle(salle);
         if (!s) return { total: 0, resultats: [], salleInconnue: true };
         liste = liste.filter((o) => o.salle === s.id);
       }
-      if (epoque) liste = liste.filter((o) => o.type === epoque);
+      if (depuis) liste = liste.filter((o) => o.annee !== null && o.annee >= depuis);
+      if (jusqua) liste = liste.filter((o) => o.annee !== null && o.annee <= jusqua);
+      if (avecSource) liste = liste.filter((o) => (o.racine ?? o).source);
       const voulus = mots(texte);
       const classes = classer(liste, voulus);
       // D'abord les œuvres qui contiennent tous les mots ; sinon celles qui en contiennent un.
