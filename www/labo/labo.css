@@ -4,7 +4,8 @@
 .page-labo h2 { font-size: var(--t-titre-3); }
 .page-labo h3 { font-size: var(--t-chapeau); }
 
-.labo-resultat .compteur-nombre { font-size: var(--t-geant); color: var(--lampe); }
+.labo-resultat .compteur { row-gap: var(--e-5); }
+.labo-resultat .compteur-nombre { font-size: var(--t-geant); line-height: var(--interligne-titre); color: var(--lampe); }
 .labo-resultat .compteur-libelle { flex: 1 1 16rem; font-size: var(--t-chapeau); line-height: var(--interligne-titre); color: var(--lune); }
 .labo-regle { display: grid; gap: var(--e-2) var(--e-5); margin: var(--e-5) 0 0; border-top: var(--filet); padding-top: var(--e-4); }
 .labo-regle dt { color: var(--brume); }
