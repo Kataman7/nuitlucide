@@ -540,6 +540,16 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
   border-bottom: var(--filet);
 }
 .visite-compteur { margin-left: auto; }
+.page-visite .marque, .page-machine .marque { white-space: nowrap; }
+/* Sur téléphone, l'en-tête tient sur deux lignes au plus et ne colle plus en haut :
+   l'écran va aux œuvres, pas aux compteurs. */
+@media (max-width: 40rem) {
+  .page-visite header.visite-entete, .page-machine header.visite-entete { position: static; gap: var(--e-2) var(--e-4); }
+  .visite-entete .compteur { gap: var(--e-1); font-size: var(--t-mention); }
+  .visite-entete .compteur .compteur-nombre, .visite-entete .caisse .compteur-nombre { font-size: var(--t-chapeau); }
+  .visite-entete .bouton-second { min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-mention); white-space: nowrap; }
+  .visite-compteur { margin-left: 0; }
+}
 .visite-compteur .compteur-nombre { font-size: var(--t-titre-3); }
 .page-visite main.visite { max-width: none; padding: 0 0 var(--e-8); }
 .visite:focus { outline: none; box-shadow: none; }
@@ -640,7 +650,19 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 }
 .curiosite-droite .curiosite-cartel { left: auto; right: 0; }
 .curiosite-titre { font-size: var(--t-chapeau); margin-bottom: var(--e-2); }
-.visite-indice { color: var(--luciole); max-width: var(--mesure); }
+/* L'indice reste du texte courant : seule la petite luciole qui l'ouvre a la couleur réservée. */
+.visite-indice { color: var(--brume); max-width: var(--mesure); }
+.visite-indice::before {
+  content: '';
+  display: inline-block;
+  width: var(--e-2);
+  height: var(--e-2);
+  margin-right: var(--e-2);
+  vertical-align: middle;
+  border-radius: var(--rayon-rond);
+  background: var(--luciole);
+  box-shadow: 0 0 var(--e-3) var(--luciole-halo);
+}
 .edition[data-trouvee] { box-shadow: inset 0 var(--trait-focus) 0 var(--luciole); }
 .final { margin: var(--e-7) var(--marge) 0; padding: var(--e-6) var(--e-5); background: var(--nuit-700); box-shadow: inset 0 0 0 var(--trait) var(--lampe); }
 .final-heure {
@@ -658,7 +680,8 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 /* ---------- 404 : ce souvenir s'est effacé ---------- */
 .page-404 { background: var(--nuit-900); }
 .page-404 main.perdu { max-width: 52rem; min-height: 100svh; display: grid; align-content: center; padding: var(--e-7) var(--marge); }
-.perdu-rouleaux { grid-template-columns: repeat(3, 1fr); max-width: 24rem; margin-bottom: var(--e-6); }
+.page-404 h1 { font-size: var(--t-titre-2); }
+.perdu .perdu-rouleaux { grid-template-columns: repeat(3, 1fr); max-width: 30rem; margin-bottom: var(--e-6); }
 .perdu-rouleaux .rouleau-case { color: var(--brume); font-size: var(--t-titre-3); }
 .perdu-portes { display: flex; flex-wrap: wrap; gap: var(--e-4); margin: var(--e-5) 0; }
 
