@@ -54,6 +54,9 @@ export function ouvrirEcran({ url = urlSocket(), WebSocketImpl = globalThis.WebS
       emettre({ type: 'inclinaison', numero: m.n, ...inclinaison(m) });
     } else if (m.t === 'p') {
       emettre({ type: 'inclinaison', numero: m.n, x: m.x, y: m.y });
+    } else if (m.t === 'j') {
+      // joystick : x à droite, y vers le bas (pousser vers le haut = avancer) ; au bord, on court
+      emettre({ type: 'joystick', numero: m.n, x: m.x, y: m.y });
     } else if (m.t === 'b') {
       emettre({ type: 'bouton', numero: m.n, id: m.id, appui: m.appui });
     }
