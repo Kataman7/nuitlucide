@@ -120,6 +120,15 @@ describe('source : lecture du code', () => {
     expect(contextes(monde, monde.texte.indexOf('y()')).has('rendu')).toBe(false);
   });
 
+  it('ne relie pas entre elles des pages HTML indépendantes', () => {
+    const pageA = analyserSource('function animer() {\n  requestAnimationFrame(animer);\n  init();\n}', 'js');
+    const pageB = analyserSource('function init() {\n  x();\n}', 'js');
+    pageA.page = true;
+    pageB.page = true;
+    propagerRendu([pageA, pageB]);
+    expect(pageB.blocs.some((b) => b.types.has('rendu'))).toBe(false);
+  });
+
   it('donne le contexte d’une position', () => {
     const code = 'function animer() {\n  requestAnimationFrame(animer);\n  x();\n}\ny();';
     const analyse = analyserSource(code, 'js');

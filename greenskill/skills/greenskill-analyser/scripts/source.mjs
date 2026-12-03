@@ -237,20 +237,27 @@ export function appelsDans(masque, bloc) {
 }
 
 /**
- * Propage le contexte « à chaque image » d'un fichier à l'autre : une fonction
- * ou méthode appelée depuis la boucle de rendu (update, tick…) s'exécute elle
- * aussi à chaque image. Suivi sur quelques niveaux, par nom.
+ * Propage le contexte « à chaque image » : une fonction ou méthode appelée
+ * depuis la boucle de rendu (update, tick…) s'exécute elle aussi à chaque
+ * image. Suivi par nom, sur quelques niveaux. Une page HTML est autonome : ses
+ * fonctions ne sont reliées qu'à ses propres appels, alors qu'une méthode
+ * d'un module peut être appelée depuis n'importe quel fichier.
  */
 export function propagerRendu(analyses, niveaux = 4) {
-  const appeles = new Set();
+  const global = new Set();
+  const locaux = new Map(analyses.map((a) => [a, new Set()]));
   const marquer = (analyse, bloc) => {
     bloc.types.add('rendu');
-    for (const nom of appelsDans(analyse.masque, bloc)) appeles.add(nom);
+    for (const nom of appelsDans(analyse.masque, bloc)) {
+      global.add(nom);
+      locaux.get(analyse).add(nom);
+    }
   };
   for (const a of analyses) for (const b of a.blocs) if (b.types.has('rendu')) marquer(a, b);
   for (let n = 0; n < niveaux; n += 1) {
     let change = false;
     for (const a of analyses) {
+      const appeles = a.page ? locaux.get(a) : global;
       for (const b of a.blocs) {
         if (b.nom && !b.types.has('rendu') && appeles.has(b.nom)) {
           marquer(a, b);

@@ -95,7 +95,11 @@ export function analyserHtml(texte, fichier) {
 export function preparer(texte, fichier) {
   const langage = langageDe(fichier);
   if (!langage) return null;
-  if (langage === 'html') return { fichier, texte, html: true, langage: 'js', analyse: analyserSource(extraireScripts(texte), 'js') };
+  if (langage === 'html') {
+    const analyse = analyserSource(extraireScripts(texte), 'js');
+    analyse.page = true;
+    return { fichier, texte, html: true, langage: 'js', analyse };
+  }
   return { fichier, texte, html: false, langage, analyse: analyserSource(texte, langage) };
 }
 
