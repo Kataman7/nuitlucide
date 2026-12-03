@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chargerMusee } from '../../src/data/musee.js';
 import { creerCaisse } from '../../www/jetons.js';
 import {
-  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, porteur, probabilites, questionGuide, rouleaux, tirer,
+  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, porteur, probabilites, questionGuide, reglerTirage, rouleaux, tirer,
 } from '../../www/machine.js';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
@@ -130,7 +130,7 @@ function monter(options = {}) {
     caisse,
     hasard: options.hasard ?? (() => 0),
     reduit: options.reduit ?? true,
-    attendre: () => Promise.resolve(),
+    attendre: options.attendre ?? (() => Promise.resolve()),
     son,
   });
   return { ...machine, caisse, son };
@@ -244,5 +244,64 @@ describe('commentaire du guide', () => {
     [undefined, ''],
   ])('retire les adresses web brutes : %s', (texte, attendu) => {
     expect(sansAdresses(texte)).toBe(attendu);
+  });
+});
+
+describe('la machine résiste aux imprévus', () => {
+  it('un commentaire tardif n’écrase pas le tirage suivant', async () => {
+    const reponses = [];
+    const demanderGuide = () => new Promise((resoudre) => { reponses.push(resoudre); });
+    const m = monter({ demanderGuide, hasard: () => 0 });
+    await m.pret;
+    const premier = m.lancer();
+    await vi.waitFor(() => expect(reponses).toHaveLength(1));
+    const second = m.lancer();
+    await vi.waitFor(() => expect(reponses).toHaveLength(2));
+    reponses[1]({ reponse: 'Commentaire du second tirage.' });
+    await second;
+    reponses[0]({ reponse: 'Commentaire du premier tirage, arrivé trop tard.' });
+    await premier;
+    expect(document.getElementById('commentaire').textContent).toBe('Commentaire du second tirage.');
+  });
+
+  it('la garantie tire dans tout le musée quand il n’y a aucune légendaire', () => {
+    const sansLegendaire = musee.oeuvres.filter((o) => o.rarete !== 'légendaire');
+    expect(tirer(sansLegendaire, 0.5, { garantie: true }).rarete).not.toBe('légendaire');
+  });
+
+  it('si les rouleaux se coincent, le jeton est rendu et la machine reste utilisable', async () => {
+    let premiere = true;
+    const attendre = () => {
+      if (!premiere) return Promise.resolve();
+      premiere = false;
+      return Promise.reject(new Error('coincé'));
+    };
+    const m = monter({ reduit: false, attendre });
+    await m.pret;
+    expect(await m.lancer()).toBeNull();
+    expect(m.caisse.jetons).toBe(3);
+    expect(m.caisse.album).toEqual([]);
+    expect(document.getElementById('machine').hasAttribute('aria-busy')).toBe(false);
+    expect(document.getElementById('annonce-machine').textContent).toContain('jeton t’est rendu');
+    expect(await m.lancer()).toBeTruthy();
+  });
+
+  it('désactive la manette et dit pourquoi quand les souvenirs ne chargent pas', async () => {
+    document.body.innerHTML = corps;
+    const m = demarrer(document, { charger: () => Promise.reject(new Error('hors ligne')), son: creerSon(null) });
+    await m.pret;
+    expect(document.getElementById('tirer').disabled).toBe(true);
+    expect(document.getElementById('tirer').textContent).toBe('Machine en panne');
+  });
+
+  it('règle un tirage sans toucher à la caisse', () => {
+    const legendaire = musee.oeuvres.find((o) => o.rarete === 'légendaire');
+    expect(reglerTirage(legendaire, [])).toEqual({ legendaire: true, nouveau: true, gagne: 3 });
+    expect(reglerTirage(legendaire, [legendaire.id])).toEqual({ legendaire: true, nouveau: false, gagne: 4 });
+    expect(reglerTirage(musee.oeuvres.find((o) => o.rarete === 'commune'))).toEqual({ legendaire: false, nouveau: true, gagne: 0 });
+  });
+
+  it('coupe net un porteur fait d’un seul mot trop long', () => {
+    expect(porteur('Supercalifragilisticexpialidocious', 10)).toBe('Supercalif…');
   });
 });
