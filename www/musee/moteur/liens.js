@@ -36,6 +36,20 @@ export function fusionnerFiches(oeuvres, fiches) {
   return n;
 }
 
+// les places du hall prennent les phares des fiches, dans l'ordre (bascule des id) : une place qui change d'œuvre
+// oublie l'ancienne fiche avant de recevoir la nouvelle ; rend le nombre de places changées
+export function attribuerPhares(oeuvres, phares) {
+  let n = 0;
+  oeuvres.forEach((o, i) => {
+    const id = phares[i];
+    if (!id || id === o.id) return;
+    for (const k of CHAMPS) delete o[k];
+    o.id = id;
+    n++;
+  });
+  return n;
+}
+
 // « #oeuvre-trou-noir-2019 » → l'œuvre exposée, ou null si elle n'est pas dans la 3D
 export function oeuvreDeAncre(ancre, oeuvres) {
   let texte = String(ancre ?? '');

@@ -119,7 +119,7 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
   }
 
   function formulaire(c) {
-    const retour = creer(doc, 'p', { class: 'etat', role: 'status', hidden: true });
+    const retour = creer(doc, 'p', { id: `retour-${c.id}`, class: 'etat', role: 'status', hidden: true });
     const radio = (valeur, texte) => creer(doc, 'label', { class: 'labo-choix' }, creer(doc, 'input', { type: 'radio', name: `choix-${c.id}`, value: valeur, required: true }), ` ${texte}`);
     const motif = creer(doc, 'textarea', { id: `motif-${c.id}`, rows: '3', minlength: '3', maxlength: '280', required: true });
     const bouton = creer(doc, 'button', { type: 'submit', class: 'bouton' }, 'Enregistrer ma décision');
@@ -138,10 +138,26 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       retour.textContent = texte;
       retour.hidden = false;
     };
+    const apaiser = () => {
+      motif.removeAttribute('aria-invalid');
+      motif.removeAttribute('aria-describedby');
+    };
+    // Une saisie incomplète : le champ à remplir reçoit la main, le motif porte l'erreur.
+    const reclamer = (champ) => {
+      dire('Choisis une réponse et écris ton motif.', 'etat-erreur');
+      if (champ === motif) {
+        motif.setAttribute('aria-invalid', 'true');
+        motif.setAttribute('aria-describedby', retour.id);
+      }
+      champ.focus();
+    };
+    motif.addEventListener('input', apaiser);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const choix = f.querySelector('input:checked')?.value;
-      if (!choix || motif.value.trim().length < 3) return dire('Choisis une réponse et écris ton motif.', 'etat-erreur');
+      if (!choix) return reclamer(f.querySelector('input[type="radio"]'));
+      if (motif.value.trim().length < 3) return reclamer(motif);
+      apaiser();
       bouton.disabled = true;
       try {
         const { decision } = await lire('/api/labo/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cas: c.id, choix, motif: motif.value }) });
@@ -169,7 +185,8 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       creer(doc, 'p', { class: 'labo-avis' }, `Avis du gardien : ${c.conseil.choix === 'accepter' ? 'accepter' : 'laisser à vérifier'}. ${c.conseil.raison}`),
       formulaire(c),
     );
-    const bouton = creer(doc, 'button', { type: 'button', class: 'bouton-second', 'aria-expanded': 'false', 'aria-controls': rejeu.id }, 'Rejouer le cas');
+    // Les quatre boutons disent la même chose : le titre du cas les distingue à l'écoute.
+    const bouton = creer(doc, 'button', { type: 'button', class: 'bouton-second', 'aria-expanded': 'false', 'aria-controls': rejeu.id, 'aria-describedby': `titre-${c.id}` }, 'Rejouer le cas');
     const basculer = (ouvert) => {
       rejeu.hidden = !ouvert;
       bouton.setAttribute('aria-expanded', String(ouvert));

@@ -13,6 +13,17 @@ const SALLE = { profondeur: 14, longueur: 11, pas: 12, hauteur: 5 };
 const FINALE = { x0: -8, x1: 8, z0: -73, z1: -57, hauteur: 6 };
 // œuvres exposées dans le hall (et nulle part ailleurs)
 export const PHARES_DU_HALL = ['tuile-mer-2034', 'arn-messager-2020', 'accord-paris-2015'];
+// chaque place du hall et ses phares connus, le nouvel id d'abord (la bascule 2026 → 2046 garde les places) ;
+// sert de repli quand les fiches ne marquent pas leurs phares (champ `phare` : 1, 2, 3)
+const PLACES_DES_PHARES = [['tuile-mer-2034'], ['atelier-vaccins-2031', 'arn-messager-2020'], ['courbe-redescend-2033', 'accord-paris-2015']];
+
+// les trois œuvres du hall, une par place : celles que les fiches marquent phare (dans leur ordre), sinon les phares connus présents
+export function pharesDu(fiches) {
+  const marquees = fiches.filter((f) => f.phare).sort((a, b) => (Number(a.phare) || 0) - (Number(b.phare) || 0));
+  if (marquees.length) return marquees.slice(0, 3).map((f) => f.id);
+  const ids = new Set(fiches.map((f) => f.id));
+  return PLACES_DES_PHARES.map((connus, i) => connus.find((id) => ids.has(id)) ?? PHARES_DU_HALL[i]);
+}
 // œuvres qui ont un objet en volume (posé sur un socle) plutôt qu'un tableau
 export const FORMES = {
   'tuile-mer-2034': 'visuel',
@@ -156,7 +167,8 @@ export function placesDeSalle(s) {
 }
 
 // répartit les œuvres d'une salle : objets en volume sur socle, tableaux aux murs, le surplus sur chevalet
-export function placerOeuvres(s, oeuvres, disposition = null) {
+// objets : ids des œuvres qui ont un objet en volume (manifeste de l'atelier) : elles vont sur un socle
+export function placerOeuvres(s, oeuvres, disposition = null, objets = new Set()) {
   const { murs, socles } = placesDeSalle(s);
   const imposees = new Map((disposition?.oeuvres ?? []).map((o) => [o.id, o]));
   const resultat = [];
@@ -175,7 +187,7 @@ export function placerOeuvres(s, oeuvres, disposition = null) {
       });
       continue;
     }
-    const forme = FORMES[o.id];
+    const forme = FORMES[o.id] ?? (objets.has(o.id) ? 'visuel' : undefined);
     const place = forme ? socleLibre.shift() : (murLibre.shift() ?? socleLibre.shift());
     if (!place) continue;
     const auMur = !forme && murs.includes(place);
@@ -207,20 +219,20 @@ export function placerLucioles(places, annees, imposees = []) {
 }
 
 // le plan complet
-export function planMusee(salles, oeuvres) {
+export function planMusee(salles, oeuvres, { objets = new Set(), phares = pharesDu(oeuvres) } = {}) {
   const places = placerSalles(salles);
   const murs = [...mursDeGalerie(places), ...places.flatMap(mursDeSalle)];
   const parSalle = new Map(places.map((s) => [s.id, []]));
-  for (const o of oeuvres) if (!PHARES_DU_HALL.includes(o.id) && parSalle.has(o.salle)) parSalle.get(o.salle).push(o);
+  for (const o of oeuvres) if (!phares.includes(o.id) && parSalle.has(o.salle)) parSalle.get(o.salle).push(o);
   const disposition = new Map(salles.map((s) => [s.id, s.disposition]));
-  const exposition = places.map((s) => ({ salle: s, oeuvres: placerOeuvres(s, parSalle.get(s.id), disposition.get(s.id)) }));
+  const exposition = places.map((s) => ({ salle: s, oeuvres: placerOeuvres(s, parSalle.get(s.id), disposition.get(s.id), objets) }));
   const lucioles = placerLucioles(
     places,
     Array.from({ length: 20 }, (_, i) => 2007 + i),
     salles.flatMap((s) => s.disposition?.lucioles ?? []),
   );
   const bornes = places.filter((s) => BORNES[s.id]).map((s) => ({ salle: s.id, ...BORNES[s.id], position: placesDeSalle(s).centre, orientation: placesDeSalle(s).versPorte }));
-  return { places, murs, exposition, lucioles, bornes };
+  return { places, murs, exposition, lucioles, bornes, phares };
 }
 
 // zone où se trouve un point : 'hall', 'galerie', l'id d'une salle, ou null

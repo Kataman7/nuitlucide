@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { OEUVRES } from '../../www/musee/moteur/hall.js';
-import { agirBorne, brancherJetons, chargerFiches, chargerMusee, fusionnerFiches, oeuvreDeAncre, ouvrirGuide, placeDevant } from '../../www/musee/moteur/liens.js';
+import { agirBorne, attribuerPhares, brancherJetons, chargerFiches, chargerMusee, fusionnerFiches, oeuvreDeAncre, ouvrirGuide, placeDevant } from '../../www/musee/moteur/liens.js';
 
 const copies = () => OEUVRES.map((o) => ({ ...o }));
 
@@ -30,6 +30,20 @@ describe('les liens de la 3D avec le reste du musée', () => {
     expect(tn.qui).toBe(OEUVRES.find((o) => o.id === 'trou-noir-2019').qui);
     // la liste de départ n’est pas modifiée
     expect(OEUVRES.find((o) => o.id === 'trou-noir-2019').titre).not.toBe('Nouveau titre');
+  });
+
+  it('donne aux places du hall les phares des données, sans garder l’ancienne fiche', () => {
+    const hall = copies().filter((o) => o.salle === 'hall');
+    const [, deuxieme] = hall;
+    const forme = deuxieme.forme;
+    expect(attribuerPhares(hall, [hall[0].id, 'nouvel-id-2031'])).toBe(1);
+    expect(deuxieme).toMatchObject({ id: 'nouvel-id-2031', forme, x: -3.4 });
+    expect(deuxieme.titre).toBeUndefined();
+    expect(deuxieme.qui).toBeUndefined();
+    // la fiche arrive ensuite par la fusion
+    fusionnerFiches(hall, [{ id: 'nouvel-id-2031', titre: 'L’atelier à vaccins de quartier' }]);
+    expect(deuxieme.titre).toBe('L’atelier à vaccins de quartier');
+    expect(attribuerPhares(hall, [])).toBe(0);
   });
 
   it('reconnaît l’ancre #oeuvre-<id> d’une œuvre exposée', () => {

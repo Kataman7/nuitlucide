@@ -15,14 +15,14 @@ import {
   orienterCamera,
   tourner,
 } from './controles.js';
-import { brancherAssets } from './assets.js';
+import { auPlusTard, brancherAssets, idsAvecObjet, lireManifeste } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
 import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
-import { agirBorne, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
+import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
 import { creerLucioles3D } from './lucioles3d.js';
 import { creerMoteur } from './moteur.js';
-import { devant } from './plan.js';
+import { devant, pharesDu } from './plan.js';
 import { chargeurDiffere, construireSalles, ouvertureApparente, zonesVisibles } from './salles3d.js';
 import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
@@ -107,7 +107,12 @@ export function lancerJeu({
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
   // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
   if (moteur.renderer.initTexture) monde.kit.envoyer = (tex) => void moteur.file.ajouter('texture', () => moteur.renderer.initTexture(tex));
-  const fiches = chargerMusee(fenetre.fetch?.bind(fenetre)).then((m) => {
+  // le manifeste de l'atelier (sur ordinateur) est lu en même temps : une œuvre qui a un objet en volume va sur un socle
+  const avecAssets = !tactile && params.get('assets') !== '0' && Boolean(moteur.renderer.initTexture);
+  const manifeste = avecAssets ? lireManifeste(params.get('manifeste') || undefined, fenetre.fetch?.bind(fenetre)) : Promise.resolve(null);
+  const fiches = Promise.all([chargerMusee(fenetre.fetch?.bind(fenetre)), auPlusTard(manifeste, 2000)]).then(([m, mf]) => {
+    // les œuvres du hall suivent les phares des données (mêmes places, id à jour après la bascule)
+    if (m.oeuvres.length) attribuerPhares(exposees, pharesDu(m.oeuvres));
     const n = fusionnerFiches(exposees, m.oeuvres);
     salles = construireSalles({
       salles: m.salles.length ? m.salles : SALLES_REPLI,
@@ -117,6 +122,7 @@ export function lancerJeu({
       boites: monde.boites,
       murs: monde.murs,
       editions: () => m.editions,
+      objets: idsAvecObjet(mf),
       fabriques: {
         borne: (b) => creerBorne(b, torche, { doc }),
         carte: (e) => creerCarteEdition(e, torche, { doc }),
@@ -303,8 +309,9 @@ export function lancerJeu({
       moteur.pret();
       voile?.classList.add('leve');
       // les assets de l'atelier (salles cuites, œuvres en volume), une fois le musée jouable ; pas sur téléphone
-      if (!tactile && params.get('assets') !== '0' && moteur.renderer.initTexture) {
-        brancherAssets({ moteur, torche, monde, salles: () => salles, envoyer: fenetre.fetch?.bind(fenetre), url: params.get('manifeste') || undefined })
+      if (avecAssets) {
+        manifeste
+          .then((mf) => (mf ? brancherAssets({ moteur, torche, monde, salles: () => salles, manifeste: mf }) : null))
           .then((a) => {
             assets = a;
           })

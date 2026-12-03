@@ -101,6 +101,7 @@ const COURTES = new Map([
   ['/api/musee', 60],
   ['/visite', 60],
   ['/credits', 60],
+  ['/api/voix', 300], // manifeste des sons, déjà public 5 min côté serveur
 ]);
 export const dureeCacheEdge = (methode, url) => (methode === 'GET' && !url.search ? (COURTES.get(url.pathname) ?? 0) : 0);
 
@@ -116,6 +117,7 @@ export const COPIES_DURABLES = [
   { chemin: '/api/souvenirs', terminal: false },
   { chemin: '/api/labo', terminal: false },
   { chemin: '/api/assistant', terminal: false },
+  { chemin: '/api/voix', terminal: false }, // les sons du musée
 ];
 
 // Les données JSON sont les mêmes pour curl et le navigateur ; les pages ont deux rendus.

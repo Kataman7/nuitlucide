@@ -155,8 +155,8 @@ function galerie(kit, murs) {
 
 // le musée autour du hall. fabriques (facultatives) : borne(def) → { groupe, centre } ; carte(edition) → Group
 // boites et murs : tableaux où ajouter les collisions et les obstacles à la vue (ceux du hall, en général)
-export function construireSalles({ salles, fiches, kit, hall = null, boites = [], murs = [], fabriques = {}, editions = () => [] }) {
-  const plan = planMusee(salles, fiches);
+export function construireSalles({ salles, fiches, kit, hall = null, boites = [], murs = [], fabriques = {}, editions = () => [], objets = new Set() }) {
+  const plan = planMusee(salles, fiches, { objets });
   const parId = new Map(fiches.map((f) => [f.id, f]));
   const mursGalerie = plan.murs.filter((m) => m.salle === 'galerie');
   for (const m of plan.murs) {

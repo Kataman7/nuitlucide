@@ -3,6 +3,7 @@
 // sans réseau, pour mesurer la fluidité. Seul, ou si le serveur ne répond pas, rien ne change.
 import { HAUTEUR_LAMPE, aEnvoyer, direction, oeuvreVisee, pointAuBord, torchesProches } from './calcul.js';
 import { monterCalque } from './calque.js';
+import { creerEtincelles } from './etincelles.js';
 import { creerTampon } from './lissage.js';
 import { lirePosition } from './protocole.js';
 import { creerRepere, pointVise } from './repere.js';
@@ -21,6 +22,9 @@ const couleurCss = (doc, nom, defaut) => {
 
 // Le nom d'une luciole s'estompe avec la distance : net jusqu'à 4 m, effacé à 16 m.
 export const netteteNom = (distance, pres = 4, loin = 16) => Math.max(0, Math.min(1, (loin - distance) / (loin - pres)));
+
+// Qui fait un signe s'illumine : 2,2 fois plus brillant, puis retour en 1 s.
+export const eclatSigne = (signe, t) => (signe ? 1 + 1.2 * Math.max(0, 1 - (t - signe.depuis) / 1000) : 1);
 
 // Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée.
 const CENTRE_SIMULATION = { x: 0, z: 2 };
@@ -55,6 +59,13 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
   // « Regarde ici » : l'anneau se pose là où vise la lampe de celui qui fait le signe
   const repere = creerRepere(THREE, { couleur: new THREE.Color(couleurCss(doc, '--luciole', '#d3f06a')).getHex(), calme });
   scene.add(repere.objet);
+  // « Bravo ! » et réveil commun : une gerbe d'étincelles
+  const etincelles = creerEtincelles(THREE, { couleur: new THREE.Color(couleurCss(doc, '--luciole', '#d3f06a')).getHex(), calme });
+  scene.add(etincelles.objet);
+  const gerbeSur = (oeuvre) => {
+    const centre = oeuvres.find((o) => o.oeuvre.id === oeuvre)?.centre;
+    if (centre) etincelles.eclater({ x: centre.x, y: centre.y + 0.6, z: centre.z }, horloge() / 1000);
+  };
   const rayon = new THREE.Raycaster();
   const montrerRegard = (v, t) => {
     const d = direction(v[3], v[4]);
@@ -80,6 +91,7 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     const avec = m.i.filter((i) => i !== moi.i).map(nomDe);
     const titre = titres.get(m.o);
     if (!titre) return;
+    gerbeSur(m.o);
     if (!m.i.includes(moi.i)) {
       calque.annoncer(`${m.i.map(nomDe).join(' et ')} ont réveillé « ${titre} » ensemble.`);
       return;
@@ -108,8 +120,10 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
       if (v) ajouter(m.i, undefined, v, t);
     } else if (m.t === 'e' && autres.has(m.i)) {
       const a = autres.get(m.i);
-      a.signe = { e: m.e, jusqua: t + (m.e === 'suivre' ? DUREE_SUIVRE : DUREE_SIGNE) };
-      if (m.e === 'regarde' && a.tampon.dernier) montrerRegard(a.tampon.dernier, t);
+      a.signe = { e: m.e, depuis: t, jusqua: t + (m.e === 'suivre' ? DUREE_SUIVRE : DUREE_SIGNE) };
+      const v = a.tampon.dernier;
+      if (m.e === 'regarde' && v) montrerRegard(v, t);
+      if (m.e === 'bravo' && v) etincelles.eclater({ x: v[0], y: v[1] + 0.3, z: v[2] }, t / 1000);
     }
     else if (m.t === 'hz') moi.hz = Math.min(m.hz, moi.hz);
     else if (m.t === 'commun' && Array.isArray(m.i)) reveilCommun(m);
@@ -134,9 +148,10 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     const t = horloge();
     const liste = simulation
       ? simulerAutres(simulation, t / 1000)
-      : [...autres].map(([i, a]) => ({ i, nom: a.nom, v: a.tampon.echantillon(t), signe: a.signe && a.signe.jusqua > t ? a.signe.e : null })).filter((a) => a.v);
+      : [...autres].map(([i, a]) => ({ i, nom: a.nom, v: a.tampon.echantillon(t), signe: a.signe && a.signe.jusqua > t ? a.signe.e : null, eclat: eclatSigne(a.signe, t) })).filter((a) => a.v);
     silhouettes.maj(liste);
     repere.maj(t, camera);
+    etincelles.maj(t / 1000);
     const largeur = fenetre?.innerWidth ?? 0;
     const hauteur = fenetre?.innerHeight ?? 0;
     calque.placer(
@@ -190,6 +205,7 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
       liaison?.fermer();
       silhouettes.liberer();
       repere.liberer();
+      etincelles.liberer();
       calque.retirer();
       lien.remove();
       torchesAutres?.definir([]);
