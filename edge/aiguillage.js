@@ -9,6 +9,7 @@ const MANETTE_SOCKET = '/manette/ws';
 const MANETTE_QR = '/manette/qr.svg';
 const PAGE_MANETTE = /^\/m(\/[^/]+)?\/?$/;
 const MULTI_SOCKET = CHEMIN_MULTI;
+export const COMPTEUR_LUCIOLES = '/api/lucioles';
 export const CASINO_SOCKET = '/casino/ws';
 
 export const aUneExtension = (chemin) => /\.[a-z0-9]+$/i.test(chemin.slice(chemin.lastIndexOf('/') + 1));
@@ -31,6 +32,7 @@ export function aiguiller({ methode, url, entetes, manetteEdge = true }) {
   const terminal = clientTerminal(url, entetes);
   if (manetteEdge && url.pathname === MANETTE_SOCKET) return { type: 'manette-socket' };
   if (url.pathname === MULTI_SOCKET) return { type: 'multi-socket' };
+  if (url.pathname === COMPTEUR_LUCIOLES && methode === 'GET') return { type: 'lucioles' };
   if (url.pathname === CASINO_SOCKET) return { type: 'casino-socket' };
   // Un navigateur venu en http repart en https ; curl reçoit le contenu tel quel.
   if (lecture && !terminal && url.protocol === 'http:') return { type: 'redirection', vers: `https://${url.host}${url.pathname}${url.search}` };
