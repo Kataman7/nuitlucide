@@ -1,0 +1,55 @@
+# Résultats
+
+Mesures du 3 décembre 2026 sur un PC Windows 11 à carte graphique intégrée (Intel Iris Xe), Chrome sans interface, avec les scripts du skill `greenskill-mesurer`. Chaque mesure alterne la version d'origine et la version corrigée (5 tours) pour que la charge de la machine pèse autant des deux côtés ; les chiffres sont des médianes.
+
+## 1. three.js, exemples officiels (licence MIT)
+
+Dépôt [mrdoob/three.js](https://github.com/mrdoob/three.js), commit `0e50319`, 619 pages d'exemples.
+
+| Règle | Cas détectés |
+|---|---|
+| `pixel-ratio-non-plafonne` | 588 |
+| `rendu-hors-ecran` | 565 (pages plein écran : gain faible) |
+| `verification-shaders` | 363 (exemples pédagogiques : faux positif de contexte) |
+| autres | 205 |
+
+Correction de l'exemple Littlest Tokyo (`webgl_animation_keyframes.html`) : densité plafonnée à 1,5 et boucle suspendue hors écran. Coût de l'intervention : **83 857 tokens**.
+
+| Fenêtre 1 280 × 720, sans limite d'images | Avant | Après | Écart |
+|---|---|---|---|
+| Densité 1 (témoin : la correction ne change rien) | 5,0 ms/image | 4,7 ms/image | bruit |
+| Densité 2 | 14,8 ms/image | 8,0 ms/image | **−46 %** |
+| Densité 3 | 25,0 ms/image | 7,3 ms/image | **−71 %** |
+
+Limité à 60 images/s en densité 3 : 32,4 → 60 images/s, 95ᵉ centile 49,9 → 16,8 ms, images de plus de 50 ms en 10 s : 9 → 0.
+
+La même correction, appliquée en lot puis vérifiée par le détecteur : 586 pages corrigées sur 588, cas de gravité haute 694 → 108.
+
+## 2. SYNTHBLAST, jeu three.js (licence Apache-2.0)
+
+Dépôt [brianrisk/SYNTHBLAST-threejs-game](https://github.com/brianrisk/SYNTHBLAST-threejs-game). 31 cas signalés, dont 30 allocations dans des méthodes `update()` appelées à chaque image depuis la boucle de rendu : 20 confirmés et corrigés, 10 faux positifs marqués (code exécuté une fois par niveau ou par tir). Coût de l'intervention : **129 299 tokens**.
+
+Banc d'essai du chemin critique (lignes d'origine et corrigées rejouées avec three.js, Node 24, 100 000 images, partie typique de 200 comètes, 10 ennemis, 1 drone, 1 héros) :
+
+| Par image | Avant | Après |
+|---|---|---|
+| Objets alloués | 245 | 0 |
+| Temps CPU des lignes concernées | 7,81 µs | 3,74 µs (−52 %) |
+| Passages du ramasse-miettes pour 100 000 images | 100 | 0 |
+
+Le gain est réel mais faible (4 µs sur 16 700 µs par image) : il lisse le jeu, mais ne rembourse pas les tokens dépensés.
+
+## 3. Nuit Lucide (ce dépôt)
+
+34 fichiers de `src/` et `www/`, 10 signalements, aucun de gravité haute. Après lecture : faux positifs ou négligeables (code exécuté une fois au démarrage, listes de quelques éléments, effet de frappe volontairement séquentiel, images du premier écran).
+
+## 4. Bilan tokens contre gain
+
+Calculé par `greenskill-mesurer/scripts/bilan.mjs`. Hypothèses : 1 Wh pour 1 000 tokens produits, 0,25 Wh pour 1 000 tokens lus, 0,025 Wh pour 1 000 tokens relus en cache ; 4 W par seconde de rendu économisée. La répartition des tokens n'étant pas connue, deux hypothèses encadrent le coût.
+
+| Intervention | Tokens | Coût | Gain | Rentable après |
+|---|---|---|---|---|
+| three.js, Littlest Tokyo (visite de 60 s en densité 2) | 83 857 | 9 à 27 Wh | 0,027 Wh par visite | 332 à 1 002 visites |
+| SYNTHBLAST (partie de 10 min) | 129 299 | 14 à 42 Wh | 0,00016 Wh par partie | 85 380 à 258 122 parties |
+
+D'où la consigne inscrite dans le skill : classer les cas confirmés par fréquence × coût avant de dépenser des tokens à les corriger.

@@ -357,7 +357,7 @@ describe('creerOeuvre', () => {
   });
 
   it('déforme la comète de façon déterministe', () => {
-    const o = OEUVRES.find((x) => x.forme === 'comete');
+    const o = { id: 'comete-essai', forme: 'comete', couleur: 0xb9a48a, x: 0, z: 0 };
     const a = creerOeuvre(o, creerTorche()).groupe.children[0].children[0].geometry;
     const b = creerOeuvre(o, creerTorche()).groupe.children[0].children[0].geometry;
     expect(Array.from(a.getAttribute('position').array)).toEqual(Array.from(b.getAttribute('position').array));
@@ -376,7 +376,7 @@ describe('creerOeuvre', () => {
 
   it('maj() anime l’éveil : lueur propre, rotation, flottement et halo', () => {
     const halo = new THREE.Texture();
-    const o = OEUVRES.find((x) => !['anneau', 'hexagones'].includes(x.forme));
+    const o = OEUVRES.find((x) => x.forme === 'helice');
     const oe = creerOeuvre(o, creerTorche(), { halo });
     const [forme, sprite] = oe.groupe.children;
     expect(sprite).toBeInstanceOf(THREE.Sprite);

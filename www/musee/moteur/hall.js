@@ -1,6 +1,7 @@
 // Le hall de l'oubli et la salle de l'Espace : plan, matières, socles et œuvres de démonstration.
 // Aucune lumière three : tout est éclairé par la lampe (torche.js), une ambiance bleutée faible et des émissifs.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boiteCentree, boiteDuMur } from './collisions.js';
 import { hachage, installerTorche } from './torche.js';
 
@@ -25,77 +26,97 @@ export const PLAN = {
   depart: { x: 0, z: 7.2, yaw: 0 },
 };
 
-// œuvres de démonstration, en attendant src/data/oeuvres.json
+// œuvres exposées : ids, textes, auteurs et inventaires repris de src/data/oeuvres.json (et remis à jour
+// au chargement par /api/musee) ; forme, couleur et place sont propres à la 3D
 export const OEUVRES = [
   {
-    id: 'ocean-2038',
+    id: 'tuile-mer-2034',
+    inventaire: 'NL-2034-004',
     salle: 'hall',
     type: 'futur',
-    annee: 2038,
-    titre: 'La grande clarté des océans',
-    resume: 'En 2038, des bénévoles et de petits robots ont rendu aux océans leur transparence. Ce bocal en est le premier échantillon.',
-    forme: 'bocal',
-    couleur: 0x9cc7bd,
+    annee: 2034,
+    titre: 'La tuile qui boit la mer',
+    qui: 'Un atelier de céramistes et d’hydrologues, Dakar et Marseille',
+    lieu: 'Rufisque, Sénégal',
+    resume: 'Posée au soleil, elle rend un verre d’eau douce par heure, et un peu de sel pour la soupe.',
+    forme: 'visuel',
+    visuel: '/assets/futur-tuile-dessalement-800.webp',
+    couleur: 0xc9744a,
     x: 0,
     z: 2.2,
   },
   {
-    id: 'arn',
+    id: 'arn-messager-2020',
+    inventaire: 'NL-2020-001',
     salle: 'hall',
     type: 'reelle',
     annee: 2020,
     titre: 'Les vaccins à ARN messager',
-    resume: 'Fin 2020, une molécule messagère apprend à nos cellules à se défendre : les premiers vaccins à ARN sont autorisés.',
+    qui: 'Katalin Karikó et Drew Weissman, puis les équipes qui ont conçu les vaccins',
+    lieu: 'Université de Pennsylvanie, Philadelphie',
+    resume: 'Pendant quinze ans, presque personne n’y a cru. Ensuite, il a fallu moins d’un an.',
     forme: 'helice',
     couleur: 0xc77ddc,
     x: -3.4,
     z: -3,
   },
   {
-    id: 'solaire',
+    id: 'accord-paris-2015',
+    inventaire: 'NL-2015-003',
     salle: 'hall',
     type: 'reelle',
-    annee: 2020,
-    titre: "Le soleil à portée de tous",
-    resume: "Entre 2010 et 2020, le prix de l'électricité solaire a baissé de plus de 80 %.",
-    forme: 'soleil',
-    couleur: 0xf2b84b,
+    annee: 2015,
+    titre: 'L’Accord de Paris',
+    qui: '196 Parties à la Convention-cadre des Nations unies sur les changements climatiques',
+    lieu: 'Le Bourget, conférence COP21',
+    resume: 'Pour la première fois, presque tous les pays du monde ont signé le même engagement pour le climat.',
+    forme: 'accord',
+    couleur: 0xe6dcc4,
     x: 3.4,
     z: -3,
   },
   {
-    id: 'trou-noir',
+    id: 'trou-noir-2019',
+    inventaire: 'NL-2019-005',
     salle: 'espace',
     type: 'reelle',
     annee: 2019,
-    titre: "La première image d'un trou noir",
-    resume: "En 2019, huit observatoires reliés en un télescope grand comme la Terre photographient l'ombre du trou noir de M87.",
+    titre: 'La première image d’un trou noir',
+    qui: 'Collaboration Event Horizon Telescope, plus de 200 chercheurs',
+    lieu: 'Huit radiotélescopes, d’Hawaï au pôle Sud',
+    resume: 'Huit radiotélescopes ont fait semblant d’être un seul œil grand comme la Terre.',
     forme: 'anneau',
     couleur: 0xff8a3d,
     x: 0,
     z: -19.5,
   },
   {
-    id: 'webb',
+    id: 'james-webb-2022',
+    inventaire: 'NL-2022-023',
     salle: 'espace',
     type: 'reelle',
-    annee: 2021,
-    titre: 'Le télescope spatial James Webb',
-    resume: 'Lancé le 25 décembre 2021, son miroir doré de 6,5 m regarde la lumière des premières galaxies.',
+    annee: 2022,
+    titre: 'Les premières images du télescope James-Webb',
+    qui: 'La NASA, l’Agence spatiale européenne et l’Agence spatiale canadienne',
+    lieu: 'Point de Lagrange L2, à 1,5 million de kilomètres de la Terre',
+    resume: 'Lancé un jour de Noël, déplié comme un origami à 1,5 million de kilomètres, il regarde la lumière des premières galaxies.',
     forme: 'hexagones',
     couleur: 0xe9c25a,
     x: -3.4,
     z: -14,
   },
   {
-    id: 'rosetta',
+    id: 'potager-lunaire-2039',
+    inventaire: 'NL-2039-006',
     salle: 'espace',
-    type: 'reelle',
-    annee: 2014,
-    titre: 'Philae se pose sur une comète',
-    resume: 'Le 12 novembre 2014, le robot Philae de la mission Rosetta se pose sur la comète Tchourioumov-Guérassimenko.',
-    forme: 'comete',
-    couleur: 0xb9a48a,
+    type: 'futur',
+    annee: 2039,
+    titre: 'Le premier potager de la Lune',
+    qui: 'Les agronomes de la base du pôle Sud lunaire, avec des écoles de douze pays',
+    lieu: 'Bord du cratère Shackleton, pôle Sud de la Lune',
+    resume: 'Une laitue a poussé dans de la poussière de Lune. Elle avait un goût de fer, et personne ne s’en est plaint.',
+    forme: 'potager',
+    couleur: 0x7fb069,
     x: 3.4,
     z: -14,
   },
@@ -103,7 +124,7 @@ export const OEUVRES = [
 
 export const HAUTEUR_SOCLE = 1.05;
 // petites œuvres exposées sous vitrine
-const VITRINES = new Set(['bocal', 'helice']);
+const VITRINES = new Set(['bocal', 'helice', 'potager']);
 
 // ------------------------------------------------------------------ textures dessinées (canvas 2D)
 export function toile(largeur, hauteur, dessiner, doc = globalThis.document) {
@@ -278,6 +299,33 @@ function geometriesDe(forme) {
       }
       return g;
     }
+    case 'accord': {
+      // la feuille signée sur un pupitre incliné vers le visiteur, et le stylo posé dessus
+      const pupitre = new THREE.BoxGeometry(0.5, 0.36, 0.06).rotateX(-1.1).translate(0, 0.12, 0);
+      pupitre.userData.matiere = 'bois';
+      const feuille = new THREE.BoxGeometry(0.42, 0.3, 0.006).rotateX(-1.1).translate(0, 0.151, 0.016);
+      const stylo = new THREE.CylinderGeometry(0.011, 0.011, 0.26, 10).rotateZ(Math.PI / 2).translate(0.03, 0.165, 0.03);
+      stylo.userData.matiere = 'sombre';
+      return [pupitre, feuille, stylo];
+    }
+    case 'potager': {
+      // un bac de régolithe gris et ses laitues
+      const bac = new THREE.BoxGeometry(0.56, 0.1, 0.4).translate(0, 0.05, 0);
+      bac.userData.matiere = 'regolithe';
+      const g = [bac];
+      for (const [x, z] of [[-0.18, -0.1], [0, -0.11], [0.18, -0.09], [-0.17, 0.1], [0.01, 0.1], [0.19, 0.11], [-0.08, 0], [0.1, 0]]) {
+        g.push(new THREE.SphereGeometry(0.065, 10, 8).scale(1, 0.7, 1).translate(x, 0.13, z));
+      }
+      return g;
+    }
+    case 'visuel': {
+      // le visuel de l'œuvre (4:3) dans un cadre de laiton, posé sur le socle
+      const cadre = new THREE.BoxGeometry(0.94, 0.72, 0.04).translate(0, 0.42, 0);
+      cadre.userData.matiere = 'laiton';
+      const image = new THREE.PlaneGeometry(0.86, 0.645).translate(0, 0.42, 0.021);
+      image.userData.matiere = 'image';
+      return [cadre, image];
+    }
     case 'comete': {
       const geo = new THREE.IcosahedronGeometry(0.38, 2);
       const p = geo.attributes.position;
@@ -293,8 +341,31 @@ function geometriesDe(forme) {
   }
 }
 
+// formes qui tournent lentement sur leur socle ; les autres restent de face
+const TOURNENT = new Set(['helice', 'bocal', 'soleil', 'comete', 'potager']);
+// matières secondaires d'une œuvre : couleur et reflet de la lampe
+const MATIERES = {
+  sombre: [0x050506, [8, 0]],
+  laiton: [0xa8874a, [40, 0.7]],
+  bois: [0x6e4a2c, [22, 0.14]],
+  regolithe: [0x77736c, [8, 0.03]],
+  image: [0xffffff, [30, 0.1]],
+};
+
+// le visuel d'une œuvre, en texture (mipmaps : le flou de l'oubli vient d'un niveau de mip plus élevé)
+export function chargeurImages(doc = globalThis.document) {
+  if (!doc?.createElementNS) return null;
+  const loader = new THREE.TextureLoader();
+  return (url) => {
+    const t = loader.load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+}
+
 // une œuvre : socle, forme, halo ; maj(etat, dt, t) l'anime selon son éveil
-export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
+export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}) {
   const groupe = new THREE.Group();
   groupe.name = `oeuvre:${oeuvre.id}`;
   groupe.position.set(oeuvre.x, 0, oeuvre.z);
@@ -305,13 +376,12 @@ export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
   });
   const forme = new THREE.Group();
   forme.position.y = HAUTEUR_SOCLE;
-  // matières secondaires d'une œuvre : l'ombre noire du trou noir, le laiton d'un couvercle
   const autres = {};
-  const COULEURS = { sombre: [0x050506, [8, 0]], laiton: [0xa8874a, [40, 0.7]] };
   for (const g of geometriesDe(oeuvre.forme)) {
     const m = g.userData.matiere;
     if (m && !autres[m]) {
-      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: COULEURS[m][0] }), torche, { eveil: uEveil, brillance: COULEURS[m][1] });
+      const map = m === 'image' && oeuvre.visuel && charger ? charger(oeuvre.visuel) : null;
+      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: MATIERES[m][0], map }), torche, { eveil: uEveil, brillance: MATIERES[m][1], flou: 3 });
     }
     forme.add(new THREE.Mesh(g, m ? autres[m] : mat));
   }
@@ -339,10 +409,10 @@ export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
         // l'anneau reste de face et respire
         const s = 1 + Math.sin(t * 2.2) * 0.05 * eveil;
         forme.scale.set(s, s, s);
-      } else if (oeuvre.forme === 'hexagones') {
-        forme.rotation.y = Math.sin(t * 0.5) * 0.35 * eveil;
-      } else {
+      } else if (TOURNENT.has(oeuvre.forme)) {
         forme.rotation.y += dt * (0.08 + 0.55 * eveil);
+      } else {
+        forme.rotation.y = Math.sin(t * 0.5) * 0.3 * eveil;
       }
       forme.position.y = HAUTEUR_SOCLE + Math.sin(t * 1.3) * 0.04 * eveil;
       if (sprite) sprite.material.opacity = eveil * 0.18;
@@ -376,7 +446,18 @@ export function formeArcades(longueur, hauteur, centres, { largeur, hauteur: hAr
 }
 
 // un mur latéral à arcades, dans son repère local (x le long du mur, z vers la salle), puis tourné en place
-function creerMurArcades(m, s, { materiau, niche, galerie, cadre, tm, doc }) {
+// moulures de pierre d'un mur à arcades, fusionnées en un seul maillage : archivoltes, piédroits et corniche
+export function geometrieMoulures(longueur, hauteur, centres, epaisseur, { largeur, hauteur: hArche } = ARCHE) {
+  const r = largeur / 2;
+  const pieces = [new THREE.BoxGeometry(longueur, 0.22, 0.18).translate(0, hauteur - 0.4, epaisseur + 0.05)];
+  for (const c of centres) {
+    pieces.push(new THREE.TorusGeometry(r + 0.07, 0.07, 8, 28, Math.PI).translate(c, hArche - r, epaisseur));
+    for (const cote of [-1, 1]) pieces.push(new THREE.BoxGeometry(0.14, hArche - r, 0.1).translate(c + cote * (r + 0.07), (hArche - r) / 2, epaisseur));
+  }
+  return mergeGeometries(pieces);
+}
+
+function creerMurArcades(m, s, { materiau, niche, galerie, cadre, moulure, tm, doc }) {
   const e = PLAN.epaisseur;
   const ouest = m.x0 < 0;
   const sens = ouest ? -1 : 1;
@@ -390,6 +471,7 @@ function creerMurArcades(m, s, { materiau, niche, galerie, cadre, tm, doc }) {
   const centres = m.arches.map((a) => local(a.z));
   const mur = new THREE.Mesh(new THREE.ExtrudeGeometry(formeArcades(longueur, s.hauteur, centres), { depth: e, bevelEnabled: false, curveSegments: 20 }), materiau);
   g.add(mur);
+  if (moulure) g.add(new THREE.Mesh(geometrieMoulures(longueur, s.hauteur, centres, e), moulure));
   for (const a of m.arches) {
     const profondeur = a.galerie ? 3.2 : 1.3;
     const creux = new THREE.Mesh(new THREE.BoxGeometry(ARCHE.largeur, ARCHE.hauteur, profondeur), a.galerie ? galerie : niche);
@@ -440,7 +522,7 @@ export function creerHorloge(tm, laiton) {
 }
 
 // ------------------------------------------------------------------ le bâtiment
-export function construireMusee({ torche, doc = globalThis.document } = {}) {
+export function construireMusee({ torche, doc = globalThis.document, charger = chargeurImages(doc) } = {}) {
   const racine = new THREE.Group();
   racine.name = 'musee';
   const boites = [];
@@ -481,6 +563,7 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
   texArcades?.repeat.set(1, 1 / hHall);
   const arcades = {
     materiau: tm({ color: PLAN.salles[0].mur, map: texArcades ?? null }),
+    moulure: tm({ color: 0xa39a8b }, [16, 0.06]),
     niche: tm({ color: 0x5a554c, side: THREE.BackSide }),
     galerie: tm({ color: 0x1c2230, side: THREE.BackSide }),
     cadre: cadreMat,
@@ -586,7 +669,8 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
       racine.add(vitrine);
     }
     boites.push(boiteCentree(o.x, o.z, 0.8, 0.8));
-    const oe = creerOeuvre(o, torche, { halo });
+    // une copie par visite : les fiches de /api/musee la mettent à jour sans toucher à la liste de départ
+    const oe = creerOeuvre({ ...o }, torche, { halo, charger });
     racine.add(oe.groupe);
     oeuvres.push(oe);
   }

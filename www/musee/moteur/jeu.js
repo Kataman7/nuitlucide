@@ -5,6 +5,7 @@ import { monterCartel, monterCompteur } from './cartel.js';
 import { aVue, deplacer } from './collisions.js';
 import { activerGyroscope, avancer, balancement, brancherClavier, brancherTactile, creerEtat, lireCamera, orienterCamera, tourner } from './controles.js';
 import { construireMusee } from './hall.js';
+import { brancherJetons, chargerFiches, fusionnerFiches, oeuvreDeAncre, placeDevant } from './liens.js';
 import { creerMoteur } from './moteur.js';
 import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
@@ -17,7 +18,13 @@ const NUIT = 0x0b0f18;
 // la lampe est tenue dans la main droite, un peu sous le regard
 const MAIN = new THREE.Vector3(0.16, -0.2, -0.05);
 
-export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalThis.window, params = new URLSearchParams(fenetre.location?.search ?? '') } = {}) {
+export function lancerJeu({
+  canvas,
+  doc = globalThis.document,
+  fenetre = globalThis.window,
+  params = new URLSearchParams(fenetre.location?.search ?? ''),
+  importerJetons = undefined,
+} = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
   const { tactile } = moteur;
@@ -41,16 +48,31 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
   const parId = new Map(monde.oeuvres.map((o) => [o.oeuvre.id, o.oeuvre]));
   const reveil = creerReveil({
     surReveil: (id) => {
-      emettreReveil(fenetre, parId.get(id), reveil.trouvees);
+      emettreReveil(doc, parId.get(id), reveil.trouvees);
       signalerReveil(id, fenetre.fetch?.bind(fenetre));
       if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
   });
   const cartel = doc.querySelector('#cartel');
-  if (cartel) monterCartel(cartel, { cible: fenetre });
+  if (cartel) monterCartel(cartel, { cible: doc });
   const nombre = doc.querySelector('#compteur-nombre');
   const libelle = doc.querySelector('#compteur');
-  if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: fenetre });
+  if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: doc });
+  // les fiches du musée (textes à jour) et les jetons de la machine à souvenirs
+  const exposees = monde.oeuvres.map((o) => o.oeuvre);
+  const fiches = chargerFiches(fenetre.fetch?.bind(fenetre)).then((f) => fusionnerFiches(exposees, f));
+  brancherJetons(doc, importerJetons);
+  // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre
+  const allerA = (ancre) => {
+    const o = oeuvreDeAncre(ancre, exposees);
+    if (!o) return false;
+    const p = placeDevant(o);
+    Object.assign(pos, { x: p.x, z: p.z });
+    Object.assign(etat, { yaw: p.yaw, pitch: p.pitch, vx: 0, vz: 0 });
+    return true;
+  };
+  allerA(fenetre.location?.hash);
+  fenetre.addEventListener('hashchange', () => allerA(fenetre.location?.hash));
 
   // ---- contrôles
   const action = (a) => {
@@ -163,5 +185,5 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
     Object.assign(pos, { x, z });
     Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
   };
-  return { moteur, monde, etat, torche, reveil, teleporter };
+  return { moteur, monde, etat, torche, reveil, teleporter, allerA, fiches };
 }
