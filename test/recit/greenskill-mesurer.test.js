@@ -134,7 +134,8 @@ describe('mesurer : client DevTools', () => {
         return {};
       }),
     };
-    const r = await mesurerPage(cdp, 'https://a.fr', { duree: 2, dpr: 3, cliquer: '#go', attenteMs: 0 });
+    const r = await mesurerPage(cdp, 'https://a.fr', { duree: 2, dpr: 3, cliquer: '#go', script: 'demarrer()', attenteMs: 0 });
+    expect(cdp.envoyer).toHaveBeenCalledWith('Runtime.evaluate', { expression: 'demarrer()' }, 'S');
     expect(r).toMatchObject({
       url: 'https://a.fr', dpr: 3, chargement: { requetes: 1, ko: 2 },
       images: { images: 2, moyenneMs: 20 }, cpu: { secondes: 2, pourcentParSeconde: 100 }, page: { noeudsDom: 12, tasMo: 3 },

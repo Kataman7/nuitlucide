@@ -123,7 +123,7 @@ const COMPTEUR_IMAGES = (dureeMs) => `new Promise((fin) => {
 
 /** Ouvre la page, suit le réseau, puis observe une fenêtre de `duree` secondes. */
 export async function mesurerPage(cdp, url, options = {}) {
-  const { duree = 10, dpr = 1, largeur = 1280, hauteur = 720, cliquer = null, attenteMs = 2000 } = options;
+  const { duree = 10, dpr = 1, largeur = 1280, hauteur = 720, cliquer = null, script = null, attenteMs = 2000 } = options;
   const { targetId } = await cdp.envoyer('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.envoyer('Target.attachToTarget', { targetId, flatten: true });
   const s = (methode, params) => cdp.envoyer(methode, params, sessionId);
@@ -139,8 +139,13 @@ export async function mesurerPage(cdp, url, options = {}) {
   await s('Page.navigate', { url });
   await charge;
   await new Promise((r) => setTimeout(r, attenteMs));
-  if (cliquer) {
-    await s('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(cliquer)})?.click()` });
+  // Mise en situation avant d'observer : un clic (« Entrer »), ou une expression
+  // JavaScript (par exemple une touche simulée qui lance une partie).
+  const actions = [];
+  if (cliquer) actions.push(`document.querySelector(${JSON.stringify(cliquer)})?.click()`);
+  if (script) actions.push(script);
+  for (const expression of actions) {
+    await s('Runtime.evaluate', { expression });
     await new Promise((r) => setTimeout(r, attenteMs));
   }
   const chargement = { ...reseau };
@@ -197,7 +202,7 @@ export function lancerNavigateur(executable, dossierProfil) {
 
 /** Lit les arguments de la ligne de commande. */
 export function lireArguments(argv) {
-  const options = { url: null, duree: 10, dpr: 1, largeur: 1280, hauteur: 720, cliquer: null, repetitions: 3, json: null };
+  const options = { url: null, duree: 10, dpr: 1, largeur: 1280, hauteur: 720, cliquer: null, script: null, repetitions: 3, json: null };
   const nombres = new Set(['duree', 'dpr', 'largeur', 'hauteur', 'repetitions']);
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -208,7 +213,7 @@ export function lireArguments(argv) {
       options[cle] = nombres.has(cle) ? Number(argv[i]) : argv[i];
     } else options.url = a;
   }
-  if (!options.url) throw new Error('Usage : node mesurer.mjs <url> [--duree 10] [--dpr 1] [--cliquer "#bouton"] [--repetitions 3] [--json fichier]');
+  if (!options.url) throw new Error('Usage : node mesurer.mjs <url> [--duree 10] [--dpr 1] [--cliquer "#bouton"] [--script "expr"] [--repetitions 3] [--json fichier]');
   return options;
 }
 

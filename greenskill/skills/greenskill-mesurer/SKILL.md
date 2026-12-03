@@ -18,6 +18,7 @@ node <dossier-du-skill>/scripts/mesurer.mjs <url> --duree 10 --repetitions 3 --j
 Options utiles :
 - `--dpr 3` : émule un écran de téléphone haute densité (c'est là que la résolution non plafonnée coûte le plus) ;
 - `--cliquer "#entrer"` : clique sur un élément avant d'observer (une scène 3D qui démarre au clic) ;
+- `--script "<expression>"` : exécute une expression JavaScript avant d'observer (par exemple `document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }))` pour lancer une partie) ;
 - `--largeur 390 --hauteur 844` : taille d'écran de téléphone.
 
 Le script ouvre la page sans interface, attend la fin du chargement, puis observe `duree` secondes :
