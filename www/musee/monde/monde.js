@@ -4,8 +4,9 @@
 // l'exposition éphémère « Ton souvenir du futur », et des événements rares (aurore, cargo).
 // Rien n'est alloué dans surImage. ?monde=aurore | vaisseau | lever | guerie : pour les essais et les captures.
 import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
+import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
-import { creerBancs, creerBorneSouvenir, creerMurSouvenirs } from './mobilier.js';
+import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
 import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
 import { chargerChoix, chargerSouvenirs, monterBorne } from './souvenir.js';
@@ -133,7 +134,10 @@ export function creerModuleMonde({
       const params = new URLSearchParams(fenetre?.location?.search ?? '');
       const calme = ctx.calme ?? Boolean(fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       const orbite = creerOrbite({ calme });
-      const ciel = creerCiel();
+      const baie = trouverBaie(ctx.plan);
+      const amenagement = amenagerBaie(baie);
+      // la Terre derrière la vitre, quel que soit le côté où le moteur l'a percée
+      const ciel = creerCiel({ cap: capVers(...amenagement.repere.avant) });
       const evenements = creerEvenements({
         alea: alea ?? aleaCrypto(),
         calme,
@@ -144,8 +148,6 @@ export function creerModuleMonde({
       else ctx.scene.add(ciel.groupe);
       ciel.pixels(ctx.renderer?.getPixelRatio?.() ?? 1);
 
-      const baie = trouverBaie(ctx.plan);
-      const amenagement = amenagerBaie(baie);
       const racine = (zone) => ctx.zones?.racine?.(zone) ?? ctx.scene;
       const bancsGalerie = bancsDeGalerie();
       const objets = [
@@ -154,7 +156,9 @@ export function creerModuleMonde({
       ];
       const borne = creerBorneSouvenir(amenagement.borne, ctx.torche, { doc });
       const mur = creerMurSouvenirs(amenagement.mur, ctx.torche, { doc });
-      objets.push([racine('baie'), borne.groupe], [racine('baie'), mur.objet]);
+      const cartelTerre = creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS });
+      const flaque = creerFlaqueDeSoleil(baie);
+      objets.push([racine('baie'), borne.groupe], [racine('baie'), mur.objet], [racine('baie'), cartelTerre.objet], [racine('baie'), flaque.objet]);
       for (const [parent, o] of objets) parent.add(o);
 
       const calque = ctx.ui ?? doc.body;
@@ -175,6 +179,8 @@ export function creerModuleMonde({
         amenagement,
         mur,
         borne,
+        cartelTerre,
+        flaque,
         objets,
         calque,
         css,
@@ -202,7 +208,10 @@ export function creerModuleMonde({
       ctx.interactions?.ajouter?.({ id: 'monde:borne', position: { x: pb.x, y: 1.1, z: pb.z }, rayon: 1.8, libelle: 'composer ton souvenir du futur', action: () => ouvrirBorne(ctx) });
 
       st.surReveil = (e) => {
-        if (st) st.cible = guerison(Number(e?.detail?.trouvees) || 0, TOTAL_SOUVENIRS);
+        if (!st) return;
+        const n = Number(e?.detail?.trouvees) || 0;
+        st.cible = guerison(n, TOTAL_SOUVENIRS);
+        st.cartelTerre.maj(n);
       };
       doc.addEventListener('souvenir-reveille', st.surReveil);
       void chargerRepliques(envoyer).then((index) => {
@@ -229,6 +238,7 @@ export function creerModuleMonde({
       st.ciel.etat.terreVisible = visibleBaie ?? procheDeLaBaie(pos, st.baie, 40);
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       st.ciel.maj(o, ctx.camera, ev, st.temps);
+      st.flaque.maj(o);
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
       if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
         st.dejaVenu = true;
