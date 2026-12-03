@@ -45,8 +45,15 @@
     </aside>
     <div id="joystick" class="joystick" aria-hidden="true"><span></span></div>
     <button id="courir" class="courir bouton-second" type="button" aria-pressed="false" hidden>Courir</button>
+    <button id="borne" class="borne bouton" type="button" hidden></button>
     <button id="gyro" class="gyro bouton-second" type="button" aria-pressed="false" aria-label="Incliner le téléphone pour regarder" hidden>Gyroscope</button>
   </div>
+
+  <dialog id="guide-dialogue" class="guide-dialogue" aria-labelledby="guide-titre">
+    <h2 id="guide-titre">Le guide-conservateur</h2>
+    <div data-guide></div>
+    <form method="dialog"><button class="bouton-second">Revenir au musée</button></form>
+  </dialog>
 
   <script type="module" src="./moteur/entree.js"></script>
 </body>

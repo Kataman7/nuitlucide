@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BORNES,
+  couperAuxPortes,
+  devant,
+  FORMES,
+  GALERIE,
+  HALL,
+  mursDeGalerie,
+  PHARES_DU_HALL,
+  placerLucioles,
+  placerOeuvres,
+  placerSalles,
+  placesDeSalle,
+  planMusee,
+  zoneDe,
+} from '../../www/musee/moteur/plan.js';
+
+const SALLES = [
+  { id: 'hall', nom: 'Hall', ordre: 0 },
+  { id: 'sante', nom: 'Santé', ordre: 1 },
+  { id: 'climat', nom: 'Climat', ordre: 2 },
+  { id: 'espace', nom: 'Espace', ordre: 3 },
+  { id: 'savoir', nom: 'Savoir', ordre: 4 },
+  { id: 'entraide', nom: 'Entraide', ordre: 5 },
+  { id: 'nuit-info', nom: '20 ans', ordre: 6 },
+  { id: 'guide', nom: 'Guide', ordre: 7 },
+  { id: 'machine', nom: 'Machine', ordre: 8 },
+  { id: 'labo', nom: 'Labo', ordre: 9 },
+];
+const fiche = (id, salle) => ({ id, salle, titre: id });
+const OEUVRES = ['sante', 'climat', 'espace', 'savoir', 'entraide'].flatMap((s) => Array.from({ length: 8 }, (_, i) => fiche(`${s}-${i}`, s)));
+OEUVRES.push(fiche('trou-noir-2019', 'espace'), fiche('tuile-mer-2034', 'climat'));
+
+describe('le plan du musée', () => {
+  it('coupe un mur aux portes, sans morceau minuscule', () => {
+    expect(couperAuxPortes(0, 10, [{ centre: 5, largeur: 2 }])).toEqual([
+      { debut: 0, fin: 4 },
+      { debut: 6, fin: 10 },
+    ]);
+    expect(couperAuxPortes(0, 10, [{ centre: 0.02, largeur: 0.1 }, { centre: 20, largeur: 2 }])).toEqual([{ debut: 0.07, fin: 10 }]);
+    expect(couperAuxPortes(0, 4, [{ centre: 2, largeur: 4 }])).toEqual([]);
+  });
+
+  it('range les salles le long de la galerie, ouest et est en alternance, et la salle des 20 ans au fond', () => {
+    const places = placerSalles(SALLES);
+    expect(places.map((p) => p.id)).not.toContain('hall');
+    expect(places).toHaveLength(9);
+    const [sante, climat] = places;
+    expect(sante).toMatchObject({ cote: 'ouest', x1: GALERIE.x0 });
+    expect(climat).toMatchObject({ cote: 'est', x0: GALERIE.x1 });
+    expect(sante.cz).toBe(climat.cz);
+    const finale = places.find((p) => p.id === 'nuit-info');
+    expect(finale.cote).toBe('nord');
+    expect(finale.z1).toBe(GALERIE.z0);
+    // aucune salle ne déborde sur une autre
+    for (const a of places) for (const b of places) if (a !== b) expect(a.x1 <= b.x0 || b.x1 <= a.x0 || a.z1 <= b.z0 || b.z1 <= a.z0).toBe(true);
+  });
+
+  it('respecte la disposition donnée par salles.json', () => {
+    const salles = SALLES.map((s) => (s.id === 'sante' ? { ...s, disposition: { centre: [-30, -20], taille: [10, 8], hauteur: 7 } } : s));
+    const sante = placerSalles(salles).find((p) => p.id === 'sante');
+    expect(sante).toMatchObject({ x0: -35, x1: -25, z0: -24, z1: -16, hauteur: 7 });
+  });
+
+  it('perce les murs de la galerie aux portes des salles', () => {
+    const places = placerSalles(SALLES);
+    const murs = mursDeGalerie(places);
+    const ouest = murs.filter((m) => m.x0 === GALERIE.x0);
+    const sante = places[0];
+    // aucun morceau du mur ouest ne recouvre la porte de la salle Santé
+    for (const m of ouest) expect(m.z1 <= sante.porte.z - 1.2 || m.z0 >= sante.porte.z + 1.2).toBe(true);
+  });
+
+  it('accroche les tableaux aux murs et pose les objets en volume sur des socles', () => {
+    const places = placerSalles(SALLES);
+    const espace = places.find((p) => p.id === 'espace');
+    const oeuvres = OEUVRES.filter((o) => o.salle === 'espace');
+    const placees = placerOeuvres(espace, oeuvres);
+    expect(placees).toHaveLength(9);
+    const trou = placees.find((o) => o.id === 'trou-noir-2019');
+    expect(trou).toMatchObject({ support: 'socle', forme: FORMES['trou-noir-2019'] });
+    expect(placees.filter((o) => o.support === 'mur')).toHaveLength(7);
+    // le surplus passe sur un chevalet (socle), jamais hors de la salle
+    for (const o of placees) {
+      expect(o.x).toBeGreaterThanOrEqual(espace.x0);
+      expect(o.x).toBeLessThanOrEqual(espace.x1);
+      expect(o.z).toBeGreaterThanOrEqual(espace.z0);
+      expect(o.z).toBeLessThanOrEqual(espace.z1);
+    }
+    expect(placees.filter((o) => o.forme === 'visuel').length).toBeGreaterThan(0);
+  });
+
+  it('place une œuvre à l’endroit imposé par la disposition', () => {
+    const espace = placerSalles(SALLES).find((p) => p.id === 'espace');
+    const [o] = placerOeuvres(espace, [fiche('x', 'espace')], { oeuvres: [{ id: 'x', position: [1, 2], orientation: 90, support: 'mur' }] });
+    expect(o).toMatchObject({ x: espace.cx + 1, z: espace.cz + 2, support: 'mur', forme: 'tableau' });
+    expect(o.orientation).toBeCloseTo(Math.PI / 2, 12);
+    const [s] = placerOeuvres(espace, [fiche('y', 'espace')], { oeuvres: [{ id: 'y', position: [0, 0] }] });
+    expect(s).toMatchObject({ support: 'mur', orientation: 0 });
+  });
+
+  it('les tableaux d’une salle regardent l’intérieur de la salle', () => {
+    for (const s of placerSalles(SALLES)) {
+      const { murs, centre } = placesDeSalle(s);
+      for (const m of murs) {
+        const versCentre = [centre[0] - m.position[0], centre[1] - m.position[1]];
+        const regard = [Math.sin(m.orientation), Math.cos(m.orientation)];
+        expect(versCentre[0] * regard[0] + versCentre[1] * regard[1]).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('se place devant une œuvre, tourné vers elle', () => {
+    const p = devant({ x: 0, z: 0, orientation: Math.PI / 2 });
+    expect(p.x).toBeCloseTo(2.4, 12);
+    expect(p.z).toBeCloseTo(0, 12);
+    expect(p.yaw).toBeCloseTo(Math.PI / 2, 12);
+    expect(devant({ x: 1, z: 1, orientation: 0 }, 3)).toMatchObject({ x: 1, z: 4 });
+  });
+
+  it('cache vingt lucioles, une par édition, et suit les places imposées', () => {
+    const places = placerSalles(SALLES);
+    const annees = Array.from({ length: 20 }, (_, i) => 2007 + i);
+    const l = placerLucioles(places, annees, [{ annee: 2020, position: [1, 2, 3] }]);
+    expect(l.map((x) => x.annee)).toEqual(annees);
+    expect(l.find((x) => x.annee === 2020).position).toEqual([1, 2, 3]);
+    expect(new Set(l.map((x) => x.position.join(','))).size).toBe(20);
+  });
+
+  it('assemble le plan : murs, exposition sans doublon, bornes des défis, zones', () => {
+    const plan = planMusee(SALLES, OEUVRES);
+    const ids = plan.exposition.flatMap((e) => e.oeuvres.map((o) => o.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of PHARES_DU_HALL) expect(ids).not.toContain(id);
+    expect(plan.bornes.map((b) => b.salle).sort()).toEqual(Object.keys(BORNES).sort());
+    expect(plan.lucioles).toHaveLength(20);
+    expect(plan.murs.length).toBeGreaterThan(20);
+    expect(zoneDe(0, 0, plan.places)).toBe('hall');
+    expect(zoneDe(0, (GALERIE.z0 + GALERIE.z1) / 2, plan.places)).toBe('galerie');
+    const sante = plan.places[0];
+    expect(zoneDe(sante.cx, sante.cz, plan.places)).toBe('sante');
+    expect(zoneDe(HALL.x1 + 50, 0, plan.places)).toBeNull();
+  });
+});
