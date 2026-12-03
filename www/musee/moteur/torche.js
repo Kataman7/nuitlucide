@@ -21,12 +21,12 @@ export function creerTorche({ couleur = 0xffdcaa, force = 6, ambiance = 0x36425f
     uTemps: { value: 0 },
   };
   const teinte = new THREE.Color(couleur);
-  const st = { force, allumee: true, niveau: 1 };
+  const st = { force, allumee: true, niveau: 1, facteur: 1 };
   const pos = new THREE.Vector3();
   const dir = new THREE.Vector3(0, 0, -1);
   const zero = { value: 0 };
   const majLum = () => {
-    const k = st.force * st.niveau;
+    const k = st.force * st.niveau * st.facteur;
     uniforms.uTorcheLum.value.set(teinte.r * k, teinte.g * k, teinte.b * k, PORTEE);
   };
   majLum();
@@ -42,6 +42,13 @@ export function creerTorche({ couleur = 0xffdcaa, force = 6, ambiance = 0x36425f
       st.allumee = v;
       return v;
     },
+    // multiplicateur de la force (allumage qui vacille)
+    get facteur() {
+      return st.facteur;
+    },
+    set facteur(k) {
+      st.facteur = k;
+    },
     // la lampe suit le regard avec un léger retard (une main, pas un viseur) ; k = 0 : sans retard
     suivre(position, direction, dt, k = 14) {
       pos.copy(position);
@@ -55,10 +62,24 @@ export function creerTorche({ couleur = 0xffdcaa, force = 6, ambiance = 0x36425f
     },
     // part de la lampe reçue par une sphère (centre, rayon) : 0 hors du cône ou trop loin, 1 au cœur
     eclairage(centre, rayon = 0.4) {
-      if (st.niveau < 0.5) return 0;
+      if (st.niveau * st.facteur < 0.5) return 0;
       return eclairageSphere(pos, dir, centre, rayon);
     },
   };
+}
+
+// allumage de la lampe à l'entrée : noir, deux hésitations, puis la pleine lumière (t en secondes)
+const VACILLE = [
+  [0.35, 0],
+  [0.45, 0.55],
+  [0.6, 0.08],
+  [0.75, 0.8],
+  [0.85, 0.25],
+];
+export function allumage(t, calme = false) {
+  if (calme) return Math.min(1, Math.max(0, t / 0.6));
+  for (const [fin, k] of VACILLE) if (t < fin) return k;
+  return Math.min(1, 0.6 + (t - 0.85) * 1.6);
 }
 
 // fonction pure : part du faisceau (cône de bord CONE_EXT) reçue par une sphère
@@ -101,6 +122,7 @@ uniform vec3 uVoile;
 uniform float uTemps;
 uniform float uEveil;
 uniform float uFlou;
+uniform vec2 uBrillance;
 varying vec3 vPosM;
 varying vec3 vNorM;
 float hashT( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
@@ -123,9 +145,13 @@ float reveleT = clamp( max( tacheT * 2.6, uEveil ), 0.0, 1.0 );
 // après l'éclairage : ambiance bleutée faible, lampe chaude, oubli hors du faisceau
 const OUBLI_FRAG = /* glsl */ `
 {
-  float ndlT = max( dot( normalize( vNorM ), lLampe ), 0.0 ) * 0.85 + 0.15;
+  vec3 nT = normalize( vNorM );
+  float ndlT = max( dot( nT, lLampe ), 0.0 ) * 0.85 + 0.15;
   outgoingLight += diffuseColor.rgb * uAmbiance;
   outgoingLight += diffuseColor.rgb * uTorcheLum.rgb * tacheT * ndlT;
+  // reflet de la lampe (Blinn-Phong) : sol poli, laiton, vernis des toiles
+  vec3 hT = normalize( lLampe + normalize( cameraPosition - vPosM ) );
+  outgoingLight += uTorcheLum.rgb * tacheT * pow( max( dot( nT, hT ), 0.0 ), uBrillance.x ) * uBrillance.y;
   float lumT = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
   vec3 oubliT = mix( vec3( lumT ), outgoingLight, 0.3 );
   oubliT = mix( oubliT, uVoile, 0.18 );
@@ -134,11 +160,13 @@ const OUBLI_FRAG = /* glsl */ `
 }
 `;
 
-// branche la lampe sur une matière (Lambert ou Standard) ; eveil : uniforme propre à une œuvre
-export function installerTorche(materiau, torche, { eveil = null, flou = 2.5 } = {}) {
+// branche la lampe sur une matière (Lambert ou Standard) ; eveil : uniforme propre à une œuvre ;
+// brillance : [exposant, intensité] du reflet de la lampe
+export function installerTorche(materiau, torche, { eveil = null, flou = 2.5, brillance = [12, 0.04] } = {}) {
   const uFlou = { value: flou };
+  const uBrillance = { value: new THREE.Vector2(brillance[0], brillance[1]) };
   materiau.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, torche.uniforms, { uEveil: eveil ?? torche.zero, uFlou });
+    Object.assign(shader.uniforms, torche.uniforms, { uEveil: eveil ?? torche.zero, uFlou, uBrillance });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${DECL_VERT}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${CALC_VERT}`);

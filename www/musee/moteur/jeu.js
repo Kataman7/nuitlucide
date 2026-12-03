@@ -7,7 +7,7 @@ import { activerGyroscope, avancer, balancement, brancherClavier, brancherTactil
 import { construireMusee } from './hall.js';
 import { creerMoteur } from './moteur.js';
 import { creerReveil, emettreReveil } from './reveil.js';
-import { creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
+import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
 
 export const HAUTEUR_YEUX = 1.62;
 export const RAYON = 0.32;
@@ -108,7 +108,10 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
   const voile = doc.querySelector('#voile');
   let images = 0;
   let pret = false;
+  let tAllume = null;
+  torche.facteur = 0;
   moteur.demarrer((dt, t) => {
+    if (tAllume !== null) torche.facteur = allumage(t - tAllume, calme);
     if (souris?.isLocked) lireCamera(camera, etat);
     if (manette.x || manette.y) tourner(etat, manette.x * 900 * dt, manette.y * 600 * dt);
     const { dx, dz } = avancer(etat, dt);
@@ -132,9 +135,15 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
     images++;
     if (!pret && images > 3 && !moteur.garde.occupe() && moteur.file.longueur === 0) {
       pret = true;
+      tAllume = t + 0.4;
       moteur.pret();
       voile?.classList.add('leve');
     }
   });
-  return { moteur, monde, etat, torche, reveil };
+  // pour la mise au point et les captures : placer le visiteur
+  const teleporter = (x, z, yaw = etat.yaw, pitch = 0) => {
+    Object.assign(pos, { x, z });
+    Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
+  };
+  return { moteur, monde, etat, torche, reveil, teleporter };
 }

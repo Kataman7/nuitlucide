@@ -28,7 +28,10 @@ export function monterEntree({ doc = globalThis.document, fenetre = globalThis.w
       }
     }
     lance = charger()
-      .then(({ lancerJeu }) => lancerJeu({ canvas, doc, fenetre }))
+      .then(({ lancerJeu }) => {
+        fenetre.__musee = lancerJeu({ canvas, doc, fenetre });
+        return fenetre.__musee;
+      })
       .catch((e) => {
         doc.body.classList.remove('en-visite');
         if (message) message.textContent = 'Le musée n’a pas pu s’ouvrir. La visite sans 3D reste disponible.';

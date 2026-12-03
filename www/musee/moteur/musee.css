@@ -47,6 +47,8 @@ body { font-family: var(--sans); overflow: hidden; -webkit-tap-highlight-color: 
 .en-visite .accueil { display: none; }
 .en-visite #scene, .en-visite .voile { display: block; }
 .voile.leve { opacity: 0; }
+.vignette { position: fixed; inset: 0; pointer-events: none; display: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(3 4 9 / 0.55) 100%); }
+.en-visite .vignette { display: block; }
 .hud { display: none; }
 .en-visite .hud { display: block; }
 
@@ -58,7 +60,7 @@ body { font-family: var(--sans); overflow: hidden; -webkit-tap-highlight-color: 
 .viseur { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgb(236 230 216 / 0.55); pointer-events: none; }
 .tactile .viseur { display: none; }
 .aide {
-  position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); margin: 0; padding: 0.6rem 1rem;
+  position: fixed; left: 50%; top: calc(50% + 28px); transform: translateX(-50%); margin: 0; padding: 0.6rem 1rem;
   background: rgb(7 10 20 / 0.72); border: 1px solid rgb(236 230 216 / 0.18); border-radius: 2px;
   font-size: 0.9rem; color: var(--encre); opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap;
 }
