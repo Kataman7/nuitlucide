@@ -10,6 +10,8 @@ const MANETTE_QR = '/manette/qr.svg';
 const PAGE_MANETTE = /^\/m(\/[^/]+)?\/?$/;
 const MULTI_SOCKET = CHEMIN_MULTI;
 
+export const aUneExtension = (chemin) => /\.[a-z0-9]+$/i.test(chemin.slice(chemin.lastIndexOf('/') + 1));
+
 // Le même test que le serveur (src/render/negotiate.js), appliqué aux en-têtes d'une Request.
 export function clientTerminal(url, entetes) {
   return isTerminalClient({
@@ -31,7 +33,11 @@ export function aiguiller({ methode, url, entetes, manetteEdge = true }) {
   // Un navigateur venu en http repart en https ; curl reçoit le contenu tel quel.
   if (lecture && !terminal && url.protocol === 'http:') return { type: 'redirection', vers: `https://${url.host}${url.pathname}${url.search}` };
   const manette = url.pathname.startsWith('/manette/') || PAGE_MANETTE.test(url.pathname);
-  if (!lecture || terminal || VIVANTES.test(url.pathname) || (manette && !manetteEdge)) return { type: 'origine' };
+  // Un client « terminal » n'a un rendu texte que sur les adresses sans extension (/, /labo, /m/…).
+  // Un fichier (.js, .css, .json…) est le même pour tous : les navigateurs demandent les modules
+  // JavaScript avec « Accept: */* », comme curl, et doivent les recevoir de l'edge.
+  const texte = terminal && !aUneExtension(url.pathname);
+  if (!lecture || texte || VIVANTES.test(url.pathname) || (manette && !manetteEdge)) return { type: 'origine' };
   if (url.pathname === MANETTE_QR) return { type: 'manette-qr' };
   if (PAGE_MANETTE.test(url.pathname)) return { type: 'manette-page' };
   return { type: 'statique' };
