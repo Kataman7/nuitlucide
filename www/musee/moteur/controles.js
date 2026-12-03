@@ -124,7 +124,8 @@ export function suiviGyroscope(etat) {
 export function brancherClavier(etat, cible = globalThis.window, { surAction = () => {} } = {}) {
   const bas = (e) => {
     if (e.code === 'KeyF' || e.code === 'KeyE') {
-      surAction(e.code === 'KeyF' ? 'lampe' : 'interagir');
+      // touche tenue : une seule action, pas une lampe qui clignote
+      if (!e.repeat) surAction(e.code === 'KeyF' ? 'lampe' : 'interagir');
       return;
     }
     const a = actionDe(e);

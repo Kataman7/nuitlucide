@@ -6,7 +6,8 @@
 // - statistiques de la ligne de résumé (médiane, p5).
 
 const GPU_DEDIE = /nvidia|geforce|quadro|\brtx\b|\bgtx\b|radeon\s*(rx|pro|vii|r9)|\barc\b|apple m\d (pro|max|ultra)/i;
-const GPU_FAIBLE = /swiftshader|llvmpipe|softpipe|microsoft basic|mali|adreno|powervr|intel.*(uhd|iris|hd graphics)/i;
+// puces intégrées dont le nom ressemble à une carte dédiée : Intel Arc des Core Ultra, Radeon Vega et 680M des Ryzen
+const GPU_FAIBLE = /swiftshader|llvmpipe|softpipe|microsoft basic|mali|adreno|powervr|intel.*(uhd|iris|hd graphics)|arc\(tm\) graphics|vega \d+ graphics|radeon\(tm\) graphics/i;
 const NIVEAUX = new Set(['eco', 'moyen', 'haut']);
 
 export const LARGEUR_MAX = 1920;

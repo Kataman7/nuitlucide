@@ -20,7 +20,7 @@ export function monterCartel(element, { cible = globalThis.window, duree = 8000,
     resume.textContent = o.resume;
     element.classList.toggle('cartel-futur', o.type === 'futur');
     element.dataset.etat = 'reveille';
-    if (delai) minuterie.clearTimeout(delai);
+    if (delai !== null) minuterie.clearTimeout(delai);
     delai = minuterie.setTimeout(cacher, duree);
   };
   const ecoute = (e) => montrer(e.detail);
@@ -32,10 +32,15 @@ export function monterCartel(element, { cible = globalThis.window, duree = 8000,
 export function monterCompteur(nombre, libelle, total, { cible = globalThis.window, minuterie = globalThis, duree = 900 } = {}) {
   nombre.textContent = '0';
   libelle.textContent = `/ ${total} souvenirs réveillés`;
+  let delai = null;
   const ecoute = (e) => {
     nombre.textContent = String(e.detail.trouvees);
     nombre.dataset.monte = '';
-    minuterie.setTimeout(() => delete nombre.dataset.monte, duree);
+    if (delai !== null) minuterie.clearTimeout(delai);
+    delai = minuterie.setTimeout(() => {
+      delete nombre.dataset.monte;
+      delai = null;
+    }, duree);
   };
   cible.addEventListener('souvenir-reveille', ecoute);
   return () => cible.removeEventListener('souvenir-reveille', ecoute);
