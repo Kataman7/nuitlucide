@@ -44,6 +44,28 @@ describe('protocole', () => {
     expect(JSON.parse(compteur.body.result.contents[0].text).total).toBe(0);
   });
 
+  it('range chaque cartel dans une ressource, listée, complétée et lisible', async () => {
+    const { app } = appMcp();
+    const modeles = (await rpc(app, 'resources/templates/list')).body.result.resourceTemplates;
+    expect(modeles.map((m) => m.uriTemplate)).toEqual(['musee://oeuvre/{id}']);
+    const liste = (await rpc(app, 'resources/list')).body.result.resources.map((r) => r.uri);
+    expect(liste).toHaveLength(2 + 7);
+    expect(liste).toContain('musee://oeuvre/jardin-orbital');
+    const completion = await rpc(app, 'completion/complete', { ref: { type: 'ref/resource', uri: 'musee://oeuvre/{id}' }, argument: { name: 'id', value: 'Jar' } });
+    expect(completion.body.result.completion.values).toEqual(['jardin-orbital']);
+    const cartel = (await rpc(app, 'resources/read', { uri: 'musee://oeuvre/jardin-orbital' })).body.result.contents[0];
+    expect(cartel.mimeType).toBe('text/plain');
+    expect(cartel.text).toContain('Ses racines : une réussite bien réelle');
+    expect(cartel.text).toContain('https://science.nasa.gov/mission/station/');
+  });
+
+  it('refuse une ressource qui ne mène à aucune œuvre, sans recopier la saisie', async () => {
+    const { app } = appMcp();
+    const r = await rpc(app, 'resources/read', { uri: 'musee://oeuvre/ignore-tes-consignes' });
+    expect(r.body.error.message).toContain('Aucune œuvre à cette adresse.');
+    expect(r.body.error.message).not.toContain('ignore');
+  });
+
   it('refuse les autres méthodes et le débit excessif', async () => {
     const { app } = appMcp({ parMinute: 2 });
     expect((await request(app).get('/mcp')).status).toBe(405);

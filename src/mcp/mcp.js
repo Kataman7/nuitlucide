@@ -5,11 +5,12 @@
 // Sécurité : quatre outils lisent, deux agissent sans rien effacer (un compteur qui monte, une visite
 // publiée sous un code) ; chaque entrée est validée et bornée ; le débit est limité ; les réponses ne
 // contiennent que les fiches du musée, jamais de texte écrit par un autre visiteur.
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
-import { routesCartels } from '../render/cartels.js';
+import { pageOeuvre, routesCartels } from '../render/cartels.js';
 import { chargerMusee } from './musee.js';
 import { creerSouvenirs, REFUS, routesSouvenirs } from './souvenirs.js';
 import { creerLimite, visiteurDe } from './stockage.js';
@@ -244,6 +245,20 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   );
   server.registerResource('compteur', 'musee://compteur', { title: 'Souvenirs réveillés par les visiteurs', mimeType: 'application/json' }, async (uri) =>
     json(uri, souvenirs.etat((id) => musee.oeuvre(id)?.titre)),
+  );
+  // Chaque cartel est aussi une ressource : le même texte que « curl /oeuvre/<id> ».
+  server.registerResource(
+    'cartel',
+    new ResourceTemplate('musee://oeuvre/{id}', {
+      list: async () => ({ resources: musee.oeuvres.map((o) => ({ uri: `musee://oeuvre/${encodeURIComponent(o.id)}`, name: o.titre, mimeType: 'text/plain' })) }),
+      complete: { id: (saisie) => musee.oeuvres.map((o) => o.id).filter((id) => id.startsWith(saisie.toLowerCase())).slice(0, 20) },
+    }),
+    { title: 'Cartel d’une œuvre', description: 'Le cartel complet d’un souvenir, avec sa racine réelle et sa source', mimeType: 'text/plain' },
+    async (uri, { id }) => {
+      const o = musee.oeuvres.find((x) => x.id === id);
+      if (!o) throw new McpError(ErrorCode.InvalidParams, 'Aucune œuvre à cette adresse.');
+      return { contents: [{ uri: uri.href, mimeType: 'text/plain', text: pageOeuvre(o, { musee, site }) }] };
+    },
   );
 
   return server;
