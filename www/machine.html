@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La machine à souvenirs · Nuit Lucide</title>
+  <meta name="description" content="Une machine à sous détournée : mise un jeton gagné en réveillant des souvenirs, trois rouleaux choisissent une réussite de l’Humanité, et le guide du musée te la commente. Aucun argent, jamais.">
+  <meta name="theme-color" content="#0b0f18">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="page-machine">
+  <a class="skip" href="#tirer">Aller à la manette</a>
+  <header class="visite-entete">
+    <a class="marque" href="/">Nuit Lucide</a>
+    <p class="caisse" aria-live="polite"><span class="jetons-pile" id="jetons-pile" aria-hidden="true"></span><span id="jetons-nombre" class="compteur-nombre">3</span> <span id="jetons-pluriel">jetons</span></p>
+    <a class="bouton-second" href="/visite">Visite sans 3D</a>
+  </header>
+
+  <main id="contenu" class="machine-page">
+    <div class="machine-intro">
+      <h1>La machine à souvenirs</h1>
+      <p class="chapeau">Trois rouleaux&nbsp;: une époque, un domaine, un inventeur ou un collectif. Mise un jeton, la machine s’arrête sur une réussite du musée et t’y emmène.</p>
+      <p>Ici, la banque gagne toujours&nbsp;: à chaque tirage, elle te fait découvrir quelque chose. Les jetons se gagnent en réveillant des souvenirs, un par souvenir. Aucun argent, jamais.</p>
+    </div>
+
+    <section id="machine" class="machine" aria-labelledby="titre-machine" data-etat="charge">
+      <h2 id="titre-machine" class="machine-plaque">Machine à souvenirs, modèle 2046</h2>
+      <div class="rouleaux">
+        <div class="rouleau" role="group" aria-label="Rouleau Époque"><p class="rouleau-nom">Époque</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
+        <div class="rouleau" role="group" aria-label="Rouleau Domaine"><p class="rouleau-nom">Domaine</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
+        <div class="rouleau" role="group" aria-label="Rouleau Inventeur ou collectif"><p class="rouleau-nom">Inventeur ou collectif</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
+      </div>
+      <div class="machine-commandes">
+        <button id="tirer" class="bouton" type="button">Tirer, 1 jeton</button>
+        <button id="son" class="bouton-second" type="button" aria-pressed="false">Son : coupé</button>
+      </div>
+      <p id="annonce-machine" class="machine-annonce" aria-live="assertive">Faites vos jeux.</p>
+      <p id="sans-jeton" class="etat etat-vide" hidden>Plus de jetons&nbsp;? <a href="/visite">Réveille des souvenirs dans la visite</a> ou <a href="/musee/">dans le musée en 3D</a>&nbsp;: chacun rapporte un jeton.</p>
+    </section>
+
+    <section id="resultat" class="resultat" aria-labelledby="resultat-titre" hidden>
+      <figure id="resultat-visuel" class="resultat-visuel" hidden><img src="data:," width="800" height="600" alt="" decoding="async"></figure>
+      <p id="resultat-rarete" class="resultat-rarete"></p>
+      <h2 id="resultat-titre" class="resultat-titre"></h2>
+      <p id="resultat-qui" class="cartel-qui"></p>
+      <p id="resultat-reveil" class="chapeau"></p>
+      <p id="resultat-gain" class="resultat-gain"></p>
+      <p class="resultat-liens"><a id="aller-visite" class="bouton" href="/visite">Aller voir l’œuvre</a> <a id="aller-musee" class="bouton-second" href="/musee/">Dans le musée en 3D</a></p>
+      <figure class="commentaire">
+        <blockquote id="commentaire" class="commentaire-texte" aria-live="polite"></blockquote>
+        <figcaption id="commentaire-source" class="cartel-mentions"></figcaption>
+      </figure>
+    </section>
+
+    <section class="gains" aria-labelledby="titre-gains">
+      <h2 id="titre-gains">Table des gains</h2>
+      <p>Les chances sont affichées, calculées sur les 40 œuvres du musée. Une machine honnête, ça existe.</p>
+      <div class="tableau" role="region" aria-label="Table des gains" tabindex="0">
+        <table class="credits">
+          <thead><tr><th scope="col">Rareté</th><th scope="col">Chance par tirage</th><th scope="col">Tu gagnes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Commune</th><td id="chance-commune">…</td><td>Le souvenir</td></tr>
+            <tr><th scope="row">Rare</th><td id="chance-rare">…</td><td>Le souvenir et 1 jeton</td></tr>
+            <tr><th scope="row">Légendaire, jackpot</th><td id="chance-legendaire">…</td><td>Le souvenir et 3 jetons</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="planche-note">Un souvenir déjà dans ton album rend un jeton. Et la maison garantit une légendaire au plus tard au 12<sup>e</sup> tirage.</p>
+    </section>
+
+    <section class="album" aria-labelledby="titre-album">
+      <h2 id="titre-album">Ton album <span id="album-nombre" class="album-nombre">0 / 40</span></h2>
+      <p>Chaque tirage range son souvenir ici. Tout le musée tient en 40 cartes.</p>
+      <ol id="album-liste" class="album-liste"></ol>
+    </section>
+  </main>
+
+  <footer class="visite-pied">
+    <a href="/">Accueil</a> · <a href="/visite">Visite sans 3D</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+  </footer>
+  <noscript><p class="etat">La machine a besoin de JavaScript. La <a href="/visite">visite sans 3D</a>, non.</p></noscript>
+  <script type="module" src="/machine.js"></script>
+</body>
+</html>
