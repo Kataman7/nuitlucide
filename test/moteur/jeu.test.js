@@ -191,7 +191,7 @@ describe('lancerJeu : boucle', () => {
   it('ne réveille pas une œuvre cachée derrière un mur', () => {
     const { jeu, images } = lancer();
     // dans le hall, contre le mur sud, face à la salle de l’Espace : le mur coupe la vue
-    const webb = OEUVRES.find((o) => o.id === 'james-webb-2022');
+    const webb = OEUVRES.find((o) => o.id === 'ciel-autre-terre-2045');
     jeu.teleporter(webb.x, PLAN.porte.z + 1.2, 0);
     images(60 * 4);
     expect(jeu.reveil.etat(webb.id).eveillee).toBe(false);
