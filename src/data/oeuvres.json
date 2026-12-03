@@ -579,6 +579,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ailes-grottes-mars-2042",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sous une cloche de verre, un petit hélicoptère à quatre pales couvert de poussière rouge, posé sur de la poussière rouge.",
     "objet3d": "Petit hélicoptère à quatre pales en fibre de carbone, avec une lampe frontale, couvert de poussière rouge, sous une cloche de verre.",
     "racine": {
       "titre": "Ingenuity, le premier vol sur une autre planète",
@@ -613,6 +616,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ciel-autre-terre-2045",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, un segment de miroir hexagonal doré monté sur un trépied de laiton, qui reflète une fenêtre du musée.",
     "objet3d": "Segment de miroir hexagonal doré, de la taille d’un plateau, monté sur un trépied de laiton.",
     "racine": {
       "titre": "Les premières images du télescope James-Webb",
@@ -647,6 +653,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/catalogue-cailloux-2040",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un pupitre de bois, un gros registre ancien ouvert sur des colonnes d’écriture fine, avec un petit caillou de météorite noir posé dessus.",
     "objet3d": "Gros registre relié de cuir ouvert sur des colonnes d’écriture fine illisible, avec un petit caillou de météorite noir posé dessus.",
     "racine": {
       "titre": "DART dévie un astéroïde",
@@ -744,6 +753,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/bouton-lire-autrement-2031",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un boîtier de bois ciré portant un gros bouton-poussoir rond en laiton et un voyant ambré.",
     "objet3d": "Gros bouton-poussoir rond en laiton sur un boîtier de bois ciré, comme un interrupteur ancien, avec un voyant ambré.",
     "racine": {
       "titre": "Les règles d’accessibilité du web",
