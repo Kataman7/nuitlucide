@@ -510,6 +510,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .accueil-portes { display: flex; flex-wrap: wrap; gap: var(--e-4); margin: var(--e-6) 0 var(--e-4); }
 .accueil-portes:focus { outline: none; box-shadow: none; }
 .accueil-horaires { color: var(--brume); font-size: var(--t-mention); }
+.accueil-direct { margin: 0; color: var(--luciole); font-size: var(--t-mention); }
 .lien-bouton {
   min-height: var(--cible);
   padding: 0;
