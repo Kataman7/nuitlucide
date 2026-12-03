@@ -25,6 +25,7 @@ Ce skill applique un catalogue de motifs gourmands mesurés (`regles.md`) avec u
    - combien de fois ce code s'exécute-t-il (une fois au démarrage, à chaque requête, à chaque image, à chaque élément d'une liste de quelle taille) ?
    - que coûte une exécution (allocation, accès réseau, disque, GPU) ?
    Classe le cas : **confirmé**, **faux positif** (ajoute `// greenskill-ignore : <raison>` sur la ligne, pour que le prochain passage le saute), ou **à mesurer** (doute sur la fréquence).
+   Puis **classe les cas confirmés par fréquence × coût** et commence par le plus gros. Un correctif coûte des tokens : s'il retire quelques microsecondes d'un code peu exécuté (quelques allocations par image dans un jeu à dix entités, une boucle sur cinq éléments), signale-le sans le corriger, sauf demande explicite. Un même motif confirmé à de nombreux endroits se corrige en lot, puis le détecteur repasse pour vérifier.
 4. **Cherche aussi ce que le détecteur ne voit pas** dans la portion demandée (voir « Au-delà du détecteur »).
 5. **Mesure avant** ce qui est mesurable, avec le skill `greenskill-mesurer` s'il est installé, sinon avec la méthode « Mesure » de la règle dans `regles.md`. Une mesure sans protocole écrit ne vaut rien : note la commande, la machine et la date.
 6. **Corrige** avec le correctif type de la règle (`regles.md`) :
