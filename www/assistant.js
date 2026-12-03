@@ -35,7 +35,7 @@ export function lireOeuvre(o) {
 }
 
 // Garde invisible contre les robots (Turnstile de Cloudflare, vérifiée à l’edge). Elle ne bloque jamais
-// le visiteur : le script n’est chargé qu’à sa première interaction avec le guide, et sans jeton au bout
+// le visiteur : le script n’est chargé que lorsqu’il écrit ou envoie une question, et sans jeton au bout
 // du délai la question part quand même.
 export const GARDE = {
   script: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
@@ -66,7 +66,7 @@ export function creerGarde(element, { fenetre = globalThis.window, inserer = ins
 
   function preparer() {
     chargement ??= (fenetre.turnstile ? Promise.resolve(true) : inserer(doc, GARDE.script)).then((charge) => {
-      if (!charge) chargement = null; // un nouvel essai à la prochaine interaction
+      if (!charge) chargement = null; // un nouvel essai à la prochaine question
       return charge;
     });
     return chargement;
@@ -212,7 +212,9 @@ export function monterAssistant(
     fil.scrollTop = fil.scrollHeight;
   }
 
-  champ.addEventListener('focus', () => void garde?.preparer());
+  // La vérification se prépare à la première lettre : ouvrir le guide, même avec le curseur déjà dans
+  // le champ, ne contacte personne d’autre que le musée.
+  champ.addEventListener('input', () => void garde?.preparer(), { once: true });
   // Les lettres tapées restent dans le champ, quelle que soit la page qui porte le guide :
   // dans le musée 3D, elles ne font ni marcher le visiteur ni basculer sa lampe.
   champ.addEventListener('keydown', (e) => {

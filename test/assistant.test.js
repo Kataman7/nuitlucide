@@ -3,7 +3,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createLogger } from '../src/logs/logger.js';
-import { BETA_MCP, creerAssistant, creerQuotas, lieuDuVisiteur, MODELE, reveilDemande, SYSTEME, versEtapes, versMessages } from '../src/mcp/assistant.js';
+import { BETA_MCP, creerAssistant, creerQuotas, lieuDuVisiteur, MODELE, reveilDemande, SANS_RELANCE, SYSTEME, versEtapes, versMessages } from '../src/mcp/assistant.js';
 import { creerMusee } from '../src/mcp/musee.js';
 import { SUGGESTIONS } from '../www/assistant.js';
 
@@ -186,6 +186,16 @@ describe('le guide devant une injection de consignes', () => {
     expect(dernier('Combien de vies le vaccin a-t-il pu sauver ?')).toBe(false);
     expect(reveilDemande([])).toBe(false);
     expect(SUGGESTIONS.slice(0, 3).map((q) => dernier(q))).toEqual([false, false, false]);
+  });
+
+  it.each([
+    [SUGGESTIONS[3], SANS_RELANCE],
+    [SUGGESTIONS[2], SANS_RELANCE],
+    ['Qui a photographié un trou noir ?', undefined],
+  ])('ne relance jamais tout seul une demande qui peut agir : %s', async (question, options) => {
+    const client = fauxClient({ content: [] });
+    await creerAssistant({ client, urlMcp: 'u' }).repondre(question, [], 'ip');
+    expect(client.beta.messages.create.mock.calls[0][1]).toEqual(options);
   });
 });
 
