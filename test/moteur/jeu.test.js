@@ -1,0 +1,401 @@
+// @vitest-environment happy-dom
+// Tests de www/musee/moteur/jeu.js : le vrai moteur, le vrai musée et les vrais contrôles, avec un faux renderer
+// (aucun WebGL) injecté dans creerMoteur, une fausse fenêtre et des images pilotées à la main.
+import * as THREE from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const ici = vi.hoisted(() => ({ renderer: null }));
+vi.mock('../../www/musee/moteur/moteur.js', async (importOriginal) => {
+  const vrai = await importOriginal();
+  return { ...vrai, creerMoteur: (o) => vrai.creerMoteur({ ...o, fabriqueRenderer: () => ici.renderer }) };
+});
+
+const { HAUTEUR_YEUX, RAYON, lancerJeu } = await import('../../www/musee/moteur/jeu.js');
+const { OEUVRES, PLAN } = await import('../../www/musee/moteur/hall.js');
+
+function fauxRenderer() {
+  const r = {
+    debug: {},
+    info: { render: { calls: 0, triangles: 0 }, programs: [], reset() {} },
+    extensions: { get: () => null },
+    properties: { get: () => ({}) },
+    boucle: null,
+    autoClear: true,
+    setPixelRatio() {},
+    setSize() {},
+    getContext: () => ({ getExtension: () => null, getParameter: () => '', RENDERER: 0x1f01 }),
+    compile: () => new Set(),
+    render: vi.fn(),
+    setAnimationLoop(f) {
+      r.boucle = f;
+    },
+    getDrawingBufferSize: (v) => v.set(1280, 720),
+    copyFramebufferToTexture() {},
+  };
+  return r;
+}
+
+function fausseFenetre({ tactile = false, calme = false, gyroscope = false, search = '' } = {}) {
+  const cible = new EventTarget();
+  const f = {
+    innerWidth: 1280,
+    innerHeight: 720,
+    devicePixelRatio: 1,
+    location: { search },
+    matchMedia: (q) => ({
+      matches: (q === '(pointer: coarse)' && tactile) || (q === '(pointer: fine)' && !tactile) || (q.includes('reduce') && calme),
+    }),
+    addEventListener: (...a) => cible.addEventListener(...a),
+    removeEventListener: (...a) => cible.removeEventListener(...a),
+    dispatchEvent: (e) => cible.dispatchEvent(e),
+    navigator: { vibrate: vi.fn(), userActivation: { hasBeenActive: true } },
+    document: { hidden: false, addEventListener() {} },
+    fetch: vi.fn(async () => ({ ok: true, json: async () => ({ total: 1 }) })),
+  };
+  if (gyroscope) f.DeviceOrientationEvent = class {};
+  return f;
+}
+
+function preparerPage() {
+  document.body.innerHTML = `
+    <canvas id="scene"></canvas>
+    <div id="voile"></div>
+    <p id="aide" class="visible"></p>
+    <aside id="cartel"><h2 data-cartel="titre"></h2><p data-cartel="annee"></p><p data-cartel="resume"></p></aside>
+    <p><strong id="compteur-nombre"></strong> <span id="compteur"></span></p>
+    <div id="joystick"><span></span></div>
+    <button id="gyro" hidden aria-pressed="false"></button>`;
+  const canvas = document.querySelector('#scene');
+  canvas.requestPointerLock = vi.fn();
+  return canvas;
+}
+
+// lance le jeu et rend une boucle pilotable
+function lancer({ fenetre = fausseFenetre(), params, sansPage = false } = {}) {
+  ici.renderer = fauxRenderer();
+  const canvas = sansPage ? document.createElement('canvas') : preparerPage();
+  const jeu = lancerJeu({ canvas, doc: document, fenetre, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
+  let now = 1000;
+  const images = (n, ecart = 1000 / 60) => {
+    for (let i = 0; i < n; i++) {
+      now += ecart;
+      ici.renderer.boucle(now);
+    }
+  };
+  return { jeu, canvas, fenetre, images, renderer: ici.renderer };
+}
+
+// élément qui tient le verrou du pointeur, comme le navigateur le donnerait
+const verrou = (el) => Object.defineProperty(document, 'pointerLockElement', { value: el, configurable: true, writable: true });
+const clavier = (fenetre, type, code) => fenetre.dispatchEvent(new KeyboardEvent(type, { code }));
+const manette = (fenetre, detail) => fenetre.dispatchEvent(new CustomEvent('manette', { detail }));
+
+afterEach(() => {
+  vi.useRealTimers();
+  delete document.pointerLockElement;
+  document.body.innerHTML = '';
+});
+
+describe('lancerJeu : assemblage', () => {
+  it('monte la nuit, le musée, le faisceau et la poussière, et place le visiteur au départ', () => {
+    const { jeu } = lancer();
+    const { scene, camera } = jeu.moteur;
+    expect(scene.background).toBeInstanceOf(THREE.Color);
+    expect(scene.fog).toBeInstanceOf(THREE.FogExp2);
+    expect(scene.background.getHex()).toBe(scene.fog.color.getHex());
+    expect(jeu.monde.racine.parent).toBe(scene);
+    expect(scene.getObjectByName('faisceau')).toBeDefined();
+    expect(scene.getObjectByName('poussiere').geometry.getAttribute('position').count).toBe(1400);
+    expect(camera.position.toArray()).toEqual([PLAN.depart.x, HAUTEUR_YEUX, PLAN.depart.z]);
+    expect(jeu.etat.yaw).toBe(PLAN.depart.yaw);
+    // la lampe attend la fin du chargement pour s’allumer
+    expect(jeu.torche.facteur).toBe(0);
+    expect(RAYON).toBeGreaterThan(0);
+  });
+
+  it('lit les réglages dans l’adresse de la fenêtre par défaut', () => {
+    const { jeu, images } = lancer({ fenetre: fausseFenetre({ search: '?palier=3' }) });
+    images(1);
+    expect(jeu.moteur.palierActif('sansPoussiere')).toBe(true);
+    expect(jeu.moteur.scene.getObjectByName('poussiere').visible).toBe(false);
+  });
+
+  it('utilise par défaut le document et la fenêtre du navigateur', () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    const jeu = lancerJeu({ canvas });
+    expect(jeu.moteur.scene.children).toContain(jeu.monde.racine);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' }));
+    expect(jeu.torche.allumee).toBe(false);
+  });
+
+  it('se passe des éléments facultatifs de la page et d’une adresse', () => {
+    const fenetre = fausseFenetre();
+    delete fenetre.location;
+    const { jeu, images } = lancer({ fenetre, sansPage: true });
+    expect(() => images(5)).not.toThrow();
+    expect(jeu.moteur.perf.pretMs).not.toBeNull();
+  });
+});
+
+describe('lancerJeu : boucle', () => {
+  it('lève le voile après quelques images, puis allume la lampe en vacillant', () => {
+    const { jeu, images } = lancer({ params: '' });
+    const voile = document.querySelector('#voile');
+    images(3);
+    expect(voile.classList.contains('leve')).toBe(false);
+    expect(jeu.moteur.perf.pretMs).toBeNull();
+    images(1);
+    expect(voile.classList.contains('leve')).toBe(true);
+    expect(jeu.moteur.perf.pretMs).not.toBeNull();
+    // 0,4 s de noir, puis des hésitations, puis la pleine lumière
+    const facteurs = [];
+    for (let i = 0; i < 120; i++) {
+      images(1);
+      facteurs.push(jeu.torche.facteur);
+    }
+    expect(facteurs.slice(0, 20).every((k) => k === 0)).toBe(true);
+    expect(facteurs.at(-1)).toBe(1);
+    const baisses = facteurs.filter((k, i) => i > 0 && k < facteurs[i - 1]);
+    expect(baisses.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('réveille l’œuvre éclairée : événement, cartel, compteur et signalement au serveur', async () => {
+    const { jeu, fenetre, images } = lancer();
+    const ocean = OEUVRES.find((o) => o.id === 'ocean-2038');
+    const recus = [];
+    fenetre.addEventListener('souvenir-reveille', (e) => recus.push(e.detail));
+    // le départ fait face à la première œuvre
+    images(60 * 4);
+    expect(recus.map((d) => d.id)).toEqual([ocean.id]);
+    expect(recus[0]).toMatchObject({ titre: ocean.titre, trouvees: 1 });
+    expect(jeu.reveil.trouvees).toBe(1);
+    expect(document.querySelector('[data-cartel="titre"]').textContent).toBe(ocean.titre);
+    expect(document.querySelector('#compteur-nombre').textContent).toBe('1');
+    expect(document.querySelector('#compteur').textContent).toContain(`${OEUVRES.length}`);
+    await vi.waitFor(() =>
+      expect(fenetre.fetch).toHaveBeenCalledWith('/api/souvenirs', expect.objectContaining({ method: 'POST', body: JSON.stringify({ id: ocean.id }) })),
+    );
+    // sur ordinateur : pas de vibration
+    expect(fenetre.navigator.vibrate).not.toHaveBeenCalled();
+    // l’œuvre réveillée s’anime
+    const oe = jeu.monde.oeuvres.find((o) => o.oeuvre.id === ocean.id);
+    expect(oe.uEveil.value).toBeGreaterThan(0.5);
+  });
+
+  it('ne réveille pas une œuvre cachée derrière un mur', () => {
+    const { jeu, images } = lancer();
+    // dans le hall, contre le mur sud, face à la salle de l’Espace : le mur coupe la vue
+    const webb = OEUVRES.find((o) => o.id === 'webb');
+    jeu.teleporter(webb.x, PLAN.porte.z + 1.2, 0);
+    images(60 * 4);
+    expect(jeu.reveil.etat(webb.id).eveillee).toBe(false);
+  });
+
+  it('met l’horloge du hall à l’heure du visiteur, une fois par seconde', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 3, 22, 15));
+    const { jeu, images } = lancer();
+    const maj = vi.spyOn(jeu.monde.horloge, 'maj');
+    images(30);
+    expect(maj).toHaveBeenCalledTimes(1);
+    expect(maj).toHaveBeenCalledWith(22, 15);
+    images(60);
+    expect(maj).toHaveBeenCalledTimes(2);
+  });
+
+  it('teleporter() place le visiteur et l’arrête', () => {
+    const { jeu, fenetre, images } = lancer();
+    clavier(fenetre, 'keydown', 'KeyW');
+    images(20);
+    expect(jeu.etat.vz).not.toBe(0);
+    clavier(fenetre, 'keyup', 'KeyW');
+    jeu.teleporter(3, -2, 1.2);
+    expect(jeu.etat).toMatchObject({ yaw: 1.2, pitch: 0, vx: 0, vz: 0 });
+    images(1);
+    const { camera } = jeu.moteur;
+    expect(camera.position.x).toBeCloseTo(3, 1);
+    expect(camera.position.z).toBeCloseTo(-2, 1);
+    expect(camera.rotation.y).toBeCloseTo(1.2);
+    // le regard est gardé si on ne le donne pas
+    jeu.teleporter(0, 0);
+    expect(jeu.etat.yaw).toBe(1.2);
+  });
+});
+
+describe('lancerJeu : clavier, manette et souris', () => {
+  let ctx;
+  beforeEach(() => {
+    ctx = lancer();
+  });
+
+  it('avance avec Z/W, sans traverser les murs', () => {
+    const { jeu, fenetre, images } = ctx;
+    images(4);
+    const z0 = jeu.moteur.camera.position.z;
+    clavier(fenetre, 'keydown', 'KeyW');
+    images(30);
+    expect(jeu.moteur.camera.position.z).toBeLessThan(z0 - 0.3);
+    // contre le mur nord, on reste dans la salle
+    jeu.teleporter(0, 8, Math.PI);
+    images(120);
+    expect(jeu.moteur.camera.position.z).toBeLessThan(PLAN.salles[0].z1 - PLAN.epaisseur / 2 - RAYON + 0.01);
+    clavier(fenetre, 'keyup', 'KeyW');
+  });
+
+  it('F et le bouton B de la manette basculent la lampe', () => {
+    const { jeu, fenetre } = ctx;
+    expect(jeu.torche.allumee).toBe(true);
+    clavier(fenetre, 'keydown', 'KeyF');
+    expect(jeu.torche.allumee).toBe(false);
+    manette(fenetre, { type: 'bouton', id: 'b', appui: true });
+    expect(jeu.torche.allumee).toBe(true);
+    // relâché, autre bouton, autre touche d’action : rien
+    manette(fenetre, { type: 'bouton', id: 'b', appui: false });
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    clavier(fenetre, 'keydown', 'KeyE');
+    expect(jeu.torche.allumee).toBe(true);
+  });
+
+  it('la manette tourne le regard par inclinaison et fait marcher par son joystick', () => {
+    const { jeu, fenetre, images } = ctx;
+    images(2);
+    manette(fenetre, { type: 'inclinaison', x: 0.5, y: 0 });
+    images(10);
+    expect(jeu.etat.yaw).toBeLessThan(-0.1);
+    manette(fenetre, { type: 'inclinaison', x: 0, y: 0 });
+    const yaw = jeu.etat.yaw;
+    images(5);
+    expect(jeu.etat.yaw).toBe(yaw);
+    manette(fenetre, { type: 'joystick', x: 0, y: -1 });
+    expect(jeu.etat.joystick).toEqual({ x: 0, y: -1 });
+  });
+
+  it('souris : un clic demande le verrou du pointeur ; verrouillée, elle tourne le regard', () => {
+    const { jeu, canvas, images } = ctx;
+    canvas.dispatchEvent(new MouseEvent('click'));
+    expect(canvas.requestPointerLock).toHaveBeenCalledTimes(1);
+    // le navigateur accorde le verrou
+    verrou(canvas);
+    document.dispatchEvent(new Event('pointerlockchange'));
+    canvas.dispatchEvent(new MouseEvent('click'));
+    expect(canvas.requestPointerLock).toHaveBeenCalledTimes(1);
+    // la souris tourne la caméra, l’état du jeu suit
+    const avant = jeu.etat.yaw;
+    document.dispatchEvent(new MouseEvent('mousemove', { movementX: 200, movementY: 0 }));
+    images(1);
+    expect(jeu.etat.yaw).toBeLessThan(avant);
+  });
+
+  // PointerLockControls émet « lock » avant de passer isLocked à vrai (et « unlock » avant de le passer à faux) :
+  // l’aide lue sur isLocked pendant l’événement est donc à contretemps
+  it('souris : l’aide se cache quand le pointeur est verrouillé et revient quand il est relâché', () => {
+    const { canvas } = ctx;
+    const aide = document.querySelector('#aide');
+    expect(aide.classList.contains('visible')).toBe(true);
+    verrou(canvas);
+    document.dispatchEvent(new Event('pointerlockchange'));
+    expect(aide.classList.contains('visible')).toBe(false);
+    verrou(null);
+    document.dispatchEvent(new Event('pointerlockchange'));
+    expect(aide.classList.contains('visible')).toBe(true);
+  });
+});
+
+describe('lancerJeu : variantes', () => {
+  it('reprend le verrou du pointeur demandé au clic « Entrer »', () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    verrou(canvas);
+    lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams() });
+    expect(document.querySelector('#aide').classList.contains('visible')).toBe(false);
+  });
+
+  it('mouvement réduit : pas de balancement de la tête, allumage sans vacillement', () => {
+    const { jeu, fenetre, images } = lancer({ fenetre: fausseFenetre({ calme: true }) });
+    clavier(fenetre, 'keydown', 'KeyW');
+    const hauteurs = [];
+    const facteurs = [];
+    for (let i = 0; i < 90; i++) {
+      images(1);
+      hauteurs.push(jeu.moteur.camera.position.y);
+      facteurs.push(jeu.torche.facteur);
+    }
+    expect(new Set(hauteurs)).toEqual(new Set([HAUTEUR_YEUX]));
+    expect(facteurs.at(-1)).toBe(1);
+    expect(facteurs.every((k, i) => i === 0 || k >= facteurs[i - 1])).toBe(true);
+  });
+
+  it('en marchant sans mouvement réduit, la tête se balance de quelques centimètres', () => {
+    const { jeu, fenetre, images } = lancer();
+    clavier(fenetre, 'keydown', 'ShiftLeft');
+    clavier(fenetre, 'keydown', 'KeyW');
+    const hauteurs = [];
+    for (let i = 0; i < 60; i++) {
+      images(1);
+      hauteurs.push(jeu.moteur.camera.position.y);
+    }
+    const ecart = Math.max(...hauteurs) - Math.min(...hauteurs);
+    expect(ecart).toBeGreaterThan(0.005);
+    expect(ecart).toBeLessThan(0.1);
+  });
+
+  it('tactile : moins de poussière, joystick dessiné sous le doigt, vibration au réveil', () => {
+    const { jeu, canvas, fenetre, images } = lancer({ fenetre: fausseFenetre({ tactile: true }) });
+    expect(jeu.moteur.tactile).toBe(true);
+    expect(jeu.moteur.scene.getObjectByName('poussiere').geometry.getAttribute('position').count).toBe(600);
+    const joy = document.querySelector('#joystick');
+    const pointeur = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }));
+    pointeur('pointerdown', 100, 500);
+    expect(joy.classList.contains('actif')).toBe(true);
+    expect(joy.style.transform).toBe('translate(40px, 440px)');
+    pointeur('pointermove', 300, 400);
+    // le bouton reste dans son cercle
+    expect(joy.querySelector('span').style.transform).toBe('translate(44px, -44px)');
+    pointeur('pointerup', 300, 400);
+    expect(joy.classList.contains('actif')).toBe(false);
+    images(60 * 4);
+    expect(fenetre.navigator.vibrate).toHaveBeenCalledWith(60);
+  });
+
+  it('tactile sans joystick dans la page : le doigt fait marcher quand même', () => {
+    const { jeu, canvas } = lancer({ fenetre: fausseFenetre({ tactile: true }), sansPage: true });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 500 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, pointerType: 'touch', clientX: 100, clientY: 400 }));
+    expect(jeu.etat.joystick.y).toBeLessThan(0);
+  });
+
+  it('propose le gyroscope quand l’appareil en a un', async () => {
+    const { jeu, fenetre } = lancer({ fenetre: fausseFenetre({ tactile: true, gyroscope: true }) });
+    const gyro = document.querySelector('#gyro');
+    expect(gyro.hidden).toBe(false);
+    gyro.dispatchEvent(new MouseEvent('click'));
+    await vi.waitFor(() => expect(gyro.getAttribute('aria-pressed')).toBe('true'));
+    const tourner = (alpha) => fenetre.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha, beta: 90, gamma: 0 }));
+    tourner(10);
+    const yaw = jeu.etat.yaw;
+    tourner(20);
+    expect(jeu.etat.yaw - yaw).toBeCloseTo(THREE.MathUtils.degToRad(10), 3);
+  });
+
+  // chaque clic sur le bouton appelle activerGyroscope, qui ajoute un écouteur de plus :
+  // au second clic, chaque mouvement du téléphone tourne le regard deux fois
+  it('un second clic sur le bouton du gyroscope ne double pas la rotation', async () => {
+    const { jeu, fenetre } = lancer({ fenetre: fausseFenetre({ tactile: true, gyroscope: true }) });
+    const gyro = document.querySelector('#gyro');
+    gyro.dispatchEvent(new MouseEvent('click'));
+    await vi.waitFor(() => expect(gyro.getAttribute('aria-pressed')).toBe('true'));
+    gyro.dispatchEvent(new MouseEvent('click'));
+    await new Promise((ok) => setTimeout(ok, 0));
+    const tourner = (alpha) => fenetre.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha, beta: 90, gamma: 0 }));
+    tourner(10);
+    const yaw = jeu.etat.yaw;
+    tourner(20);
+    expect(Math.abs(jeu.etat.yaw - yaw)).toBeLessThanOrEqual(THREE.MathUtils.degToRad(10) + 1e-6);
+  });
+
+  it('cache le bouton du gyroscope sans capteur', () => {
+    lancer({ fenetre: fausseFenetre({ tactile: true }) });
+    expect(document.querySelector('#gyro').hidden).toBe(true);
+  });
+});

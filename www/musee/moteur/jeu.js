@@ -67,10 +67,10 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
       if (!souris.isLocked) souris.lock();
     });
     const aide = doc.querySelector('#aide');
-    const majAide = () => aide?.classList.toggle('visible', !souris.isLocked);
-    souris.addEventListener('lock', majAide);
-    souris.addEventListener('unlock', majAide);
-    majAide();
+    // PointerLockControls émet lock et unlock avant de changer isLocked : on suit l'événement, pas l'état
+    souris.addEventListener('lock', () => aide?.classList.remove('visible'));
+    souris.addEventListener('unlock', () => aide?.classList.add('visible'));
+    aide?.classList.toggle('visible', !souris.isLocked);
   } else {
     const joy = doc.querySelector('#joystick');
     const bouton = joy?.querySelector('span');
@@ -89,9 +89,17 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
     const gyro = doc.querySelector('#gyro');
     if (gyro && fenetre.DeviceOrientationEvent) {
       gyro.hidden = false;
+      // une vraie bascule : un second clic détache l'écoute au lieu d'en ajouter une
+      let detacher = null;
       gyro.addEventListener('click', async () => {
-        const ok = await activerGyroscope(etat, fenetre);
-        gyro.setAttribute('aria-pressed', String(Boolean(ok)));
+        if (detacher) {
+          detacher();
+          detacher = null;
+        } else {
+          const r = await activerGyroscope(etat, fenetre);
+          detacher = typeof r === 'function' ? r : null;
+        }
+        gyro.setAttribute('aria-pressed', String(Boolean(detacher)));
       });
     }
   }

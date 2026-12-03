@@ -216,29 +216,36 @@ export function creerMoteur({
     const enRetard = lireRetard();
     retard.images++;
     if (enRetard) retard.enRetard++;
-    // GPU en retard : la file se contente d'un seul travail
-    file.executer(enRetard ? 1 : undefined);
+    // GPU en retard : la file se contente d'un seul travail (budget nul : un travail, puis on s'arrête)
+    file.executer(enRetard ? 0 : undefined);
     parImage?.(dt, now / 1000);
     rendre();
     poserBarriere();
     if (perf.pretMs !== null) lentes.image(ecart, paliers.cadence30);
     if (perf.premiereImageMs === null) perf.premiereImageMs = Math.round(performance.now() - T0);
-    cumul += dt;
+    // la mesure suit le vrai temps (dt est borné pour l'animation, pas pour compter les images)
+    cumul += ecart / 1000;
     nb++;
     if (cumul >= 1) seconde(now);
   }
 
+  // voulu : la boucle doit tourner (demarrer) ; actif : elle tourne (pas d'onglet caché)
+  let voulu = false;
   const marche = () => {
-    if (actif) return;
+    if (actif || !voulu) return;
     actif = true;
     prec = 0;
     renderer.setAnimationLoop(image);
   };
-  const arret = () => {
+  const pause = () => {
     actif = false;
     renderer.setAnimationLoop(null);
   };
-  fenetre.document?.addEventListener('visibilitychange', () => (fenetre.document.hidden ? arret() : marche()));
+  const arret = () => {
+    voulu = false;
+    pause();
+  };
+  fenetre.document?.addEventListener('visibilitychange', () => (fenetre.document.hidden ? pause() : marche()));
 
   const taille = new THREE.Vector2();
   perf.resume = () => {
@@ -291,6 +298,7 @@ export function creerMoteur({
     palierActif: (nom) => paliers.actif(nom),
     demarrer(f) {
       parImage = f;
+      voulu = true;
       marche();
     },
     arreter: arret,

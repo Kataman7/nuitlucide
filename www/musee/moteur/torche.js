@@ -192,9 +192,9 @@ export function installerTorche(materiau, torche, { eveil = null, flou = 2.5, br
 export function creerFaisceau(torche, { longueur = 7.5 } = {}) {
   const rayon = Math.tan(CONE_EXT * 0.92) * longueur;
   const geo = new THREE.ConeGeometry(rayon, longueur, 32, 1, true);
-  // sommet à l'origine, ouverture vers -z
+  // sommet à l'origine, ouverture vers -z (la base passe de y = -longueur à z = -longueur)
   geo.translate(0, -longueur / 2, 0);
-  geo.rotateX(-Math.PI / 2);
+  geo.rotateX(Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     uniforms: { uLum: torche.uniforms.uTorcheLum, uLong: { value: longueur }, uForce: { value: 0.05 } },
     vertexShader: /* glsl */ `
