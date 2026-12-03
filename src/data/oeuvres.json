@@ -115,9 +115,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/pansement-bleu-2031",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un pansement ambré posé sur un plateau émaillé, un coin teinté de bleu, à côté d’un flacon de pigment violet."
   },
   {
     "id": "test-goutte-2032",
@@ -155,9 +155,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/antivenin-poche-2038",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Une sacoche de toile ouverte d’où dépassent un sachet et une ampoule de poudre, à côté d’une mue de serpent."
   },
   {
     "id": "accord-paris-2015",
@@ -275,9 +275,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/pave-orage-2030",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Deux pavés de terre cuite criblés de trous et de coquilles broyées, l’un coupé en deux pour montrer ses pores."
   },
   {
     "id": "tuile-mer-2034",
@@ -315,9 +315,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/recif-terre-cuite-2041",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans un bac d’eau claire, une tuile hexagonale de terre cuite couverte de jeunes coraux roses et orangés."
   },
   {
     "id": "ondes-gravitationnelles-2015",
@@ -436,9 +436,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/oreille-sahel-2037",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Une vieille antenne parabolique repeinte de grands aplats de couleurs vives, un petit récepteur fixé à son bras."
   },
   {
     "id": "potager-lunaire-2039",
@@ -476,9 +476,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/filet-orbital-2043",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une haute vitrine, un grand filet de corde blanche noué à la main, un éclat de métal pris dans ses mailles."
   },
   {
     "id": "wcag-2008",
@@ -596,9 +596,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/plage-braille-2028",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sous verre, une réglette de laiton et de bois hérissée d’une rangée de petits picots, des outils d’horloger à côté."
   },
   {
     "id": "bibliotheque-pedales-2033",
@@ -616,9 +616,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/bibliotheque-pedales-2033",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Un vieux vélo de facteur portant sur son porte-bagages une caisse en bois reliée à la dynamo de la roue."
   },
   {
     "id": "bibliotheque-adn-2036",
@@ -736,9 +736,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/jetons-temps-2027",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Une coupelle de bois pleine de jetons de terre cuite, chacun marqué d’un petit cadran d’horloge sans chiffres."
   },
   {
     "id": "grande-reparation-2029",
@@ -776,9 +776,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/sirene-voisins-2035",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Un vieux téléphone fêlé scellé dans un pot de terre cuite muni d’une grille de haut-parleur, fixé dans un pan de mur."
   },
   {
     "id": "carnet-canicule-2045",
@@ -796,8 +796,8 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
-    "visuel": null,
-    "credit": null,
-    "alt": null
+    "visuel": "/assets/oeuvres/carnet-canicule-2045",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Un carnet d’écolier pendu à un clou par une ficelle, un crayon attaché, à côté d’une cruche de céramique."
   }
 ]
