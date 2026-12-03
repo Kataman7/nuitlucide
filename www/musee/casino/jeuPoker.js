@@ -1,7 +1,8 @@
 // La table de poker en jeu : le visiteur s'assoit face aux trois automates, apporte des jetons de
 // sa caisse (sa cave), et joue des mains de Texas Hold'em. Les automates réfléchissent, parlent,
 // bluffent ; le conseil chiffré dit au visiteur ses chances. En se levant, il remporte son tapis.
-import { HAUTEUR_TABLE, posesBoard, posesCartes, potPoker } from './disposition.js';
+import { posesBoard, posesCartes, potPoker } from './disposition.js';
+import { creerDonne } from './donne.js';
 import { pluriel } from './interface.js';
 import { gagnerDans, miserDans, valeurPile } from './jeuTable.js';
 import { montantRelance } from './regles/automates.js';
@@ -10,8 +11,6 @@ import { TRANCHES } from './salle3d.js';
 
 const [C0, C1] = TRANCHES.poker.cartes;
 const [J0, J1] = TRANCHES.poker.jetons;
-export const DUREE_CARTE = 0.28;
-export const ECART_CARTES = 0.12;
 
 // La ligne d'état : le pot, les tapis, qui parle.
 export function lignePoker(vue) {
@@ -24,53 +23,25 @@ export function lignePoker(vue) {
 export function creerJeuPoker({ salle, table, places, croupier = null, caisse, voix, sons, ui, creerPartie }) {
   let partie = null;
   let vue = null;
-  let cibles = [];
-  let liste = [];
   let t = 0;
   let enMouvement = false;
-  const centre = { x: table.x, z: table.z };
+  // les cartes partent du centre de la table
+  const donne = creerDonne({ salle, debut: C0, fin: C1, depart: { x: table.x, z: table.z }, ecart: 0.12, quandPosee: () => sons?.carte() });
 
   function recalculer() {
-    const anciennes = new Map(cibles.map((c) => [c.cle, c]));
-    const nouvelles = [];
-    let retard = 0;
-    const ajouter = (cle, carte, pose) => {
-      const a = anciennes.get(cle);
-      nouvelles.push({ cle, carte, ...pose, t0: a ? a.t0 : t + retard++ * ECART_CARTES, posee: Boolean(a?.posee) });
-    };
+    const entrees = [];
     vue.joueurs.forEach((j, i) => {
       if (!j?.cartes.length || j.etat === 'couche') return;
-      posesCartes(places[i].cartes, places[i].angle, j.cartes.length).forEach((p, k) => ajouter(`j${vue.main}-${i}-${k}`, j.cartes[k], p));
+      posesCartes(places[i].cartes, places[i].angle, j.cartes.length).forEach((p, k) => entrees.push({ cle: `j${vue.main}-${i}-${k}`, carte: j.cartes[k], ...p }));
     });
-    posesBoard(table, vue.board.length).forEach((p, k) => ajouter(`b${vue.main}-${k}`, vue.board[k], p));
-    cibles = nouvelles;
-    liste = cibles.map((c) => ({ carte: c.carte, x: c.x, y: c.y, z: c.z, rot: c.rot }));
+    posesBoard(table, vue.board.length).forEach((p, k) => entrees.push({ cle: `b${vue.main}-${k}`, carte: vue.board[k], ...p }));
+    donne.viser(entrees, t);
     const piles = vue.joueurs.flatMap((j, i) => (j?.mise > 0 ? [{ x: places[i].jetons.x, z: places[i].jetons.z, n: Math.min(j.mise, 10), valeur: valeurPile(j.mise) }] : []));
     const enJeu = vue.pot - vue.joueurs.reduce((s, j) => s + (j?.mise ?? 0), 0);
     if (enJeu > 0) piles.push({ ...potPoker(table), n: Math.min(enJeu, 16), valeur: valeurPile(enJeu) });
     salle.poserJetons(piles, J0, J1);
     enMouvement = true;
     menu();
-  }
-
-  function poserCartes() {
-    let bouge = false;
-    for (let k = 0; k < cibles.length; k += 1) {
-      const c = cibles[k];
-      const l = liste[k];
-      const p = Math.min(1, Math.max(0, (t - c.t0) / DUREE_CARTE));
-      if (p > 0 && !c.posee) {
-        c.posee = true;
-        sons?.carte();
-      }
-      const e = 1 - (1 - p) * (1 - p);
-      l.x = centre.x + (c.x - centre.x) * e;
-      l.z = centre.z + (c.z - centre.z) * e;
-      l.y = p < 1 ? HAUTEUR_TABLE + 0.03 + 0.05 * Math.sin(p * Math.PI) : c.y;
-      if (p < 1) bouge = true;
-    }
-    salle.poserCartes(liste, C0, C1);
-    return bouge;
   }
 
   function choisir(id) {
@@ -154,9 +125,7 @@ export function creerJeuPoker({ salle, table, places, croupier = null, caisse, v
       if (partie) gagnerDans(caisse, partie.tapis, 'poker');
       partie = null;
       vue = null;
-      cibles = [];
-      liste = [];
-      salle.poserCartes(liste, C0, C1);
+      donne.vider();
       salle.poserJetons([], J0, J1);
     },
     maj(dt, temps) {
@@ -173,7 +142,7 @@ export function creerJeuPoker({ salle, table, places, croupier = null, caisse, v
         }
       }
       if (enMouvement) {
-        enMouvement = poserCartes();
+        enMouvement = donne.poser(t);
         bouge = true;
       }
       return bouge;

@@ -2,7 +2,8 @@
 // contre le croupier automate (ou avec d'autres visiteurs quand le serveur des tables répond).
 // Les cartes glissent du sabot à leur place, le croupier tourne la tête vers qui joue, parle, et
 // conseille sur demande (stratégie de base et risque chiffré de sauter).
-import { HAUTEUR_TABLE, posesCartes } from './disposition.js';
+import { posesCartes } from './disposition.js';
+import { creerDonne } from './donne.js';
 import { TRANCHES } from './salle3d.js';
 import { pluriel } from './interface.js';
 import { NOMS_RARETE } from '../../machine.js';
@@ -13,8 +14,6 @@ export const MISES = [1, 2, 5, 10];
 // la tranche des cartes et des jetons partagés qui revient au blackjack
 const [C0, C1] = TRANCHES.blackjack.cartes;
 const [J0, J1] = TRANCHES.blackjack.jetons;
-export const DUREE_CARTE = 0.3;
-export const ECART_CARTES = 0.18;
 export const LIBELLES = { tirer: 'Tirer une carte', rester: 'Rester', doubler: 'Doubler', conseil: 'Conseil du croupier', rejouer: 'Rejouer', changer: 'Changer de mise' };
 
 // Prend n jetons dans la caisse, d'un coup ou pas du tout ; le motif va dans l'historique de la caisse.
@@ -46,14 +45,21 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
   let source = null;
   let place = -1;
   let vue = null;
-  let cibles = [];
-  let liste = [];
   let piles = [];
   let t = 0;
   let enMouvement = false;
-
-  const sabot = poseCroupier.sabot;
   let numero = 0;
+  // les cartes partent du sabot ; à chacune, le croupier tend le bras
+  const donne = creerDonne({
+    salle,
+    debut: C0,
+    fin: C1,
+    depart: poseCroupier.sabot,
+    quandPosee: () => {
+      croupier.distribuer();
+      sons?.carte();
+    },
+  });
 
   // Une main gagnée fait découvrir un souvenir du musée, rangé dans l'album et commenté par le guide.
   async function offrirSouvenir(resultat) {
@@ -75,48 +81,19 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
   }
 
   function recalculer() {
-    const anciennes = new Map(cibles.map((c) => [c.cle, c]));
-    const nouvelles = [];
-    let retard = 0;
-    const ajouter = (cle, carte, pose) => {
-      const a = anciennes.get(cle);
-      nouvelles.push({ cle, carte, ...pose, t0: a ? a.t0 : t + retard++ * ECART_CARTES, posee: Boolean(a?.posee) });
-    };
+    const entrees = [];
     vue.places.forEach((p, i) => {
       if (!p?.cartes.length) return;
-      posesCartes(places[i].cartes, places[i].angle, p.cartes.length).forEach((pose, k) => ajouter(`p${i}-${k}`, p.cartes[k], pose));
+      posesCartes(places[i].cartes, places[i].angle, p.cartes.length).forEach((pose, k) => entrees.push({ cle: `p${i}-${k}`, carte: p.cartes[k], ...pose }));
     });
-    posesCartes(poseCroupier.cartes, 0, vue.croupier.cartes.length).forEach((pose, k) => ajouter(`c-${k}`, vue.croupier.cartes[k], pose));
-    cibles = nouvelles;
-    liste = cibles.map((c) => ({ carte: c.carte, x: c.x, y: c.y, z: c.z, rot: c.rot }));
+    posesCartes(poseCroupier.cartes, 0, vue.croupier.cartes.length).forEach((pose, k) => entrees.push({ cle: `c-${k}`, carte: vue.croupier.cartes[k], ...pose }));
+    donne.viser(entrees, t);
     piles = vue.places.flatMap((p, i) => (p?.mise > 0 ? [{ x: places[i].jetons.x, z: places[i].jetons.z, n: Math.min(p.mise, 10), valeur: valeurPile(p.mise) }] : []));
     salle.poserJetons(piles, J0, J1);
     const actif = vue.tour >= 0 ? vue.tour : place;
     if (places[actif]) croupier.regarder(places[actif].tabouret.x, places[actif].tabouret.z);
     enMouvement = true;
     menu();
-  }
-
-  // Les cartes en route : du sabot à leur place, en DUREE_CARTE secondes, l'une après l'autre.
-  function poserCartes() {
-    let bouge = false;
-    for (let k = 0; k < cibles.length; k += 1) {
-      const c = cibles[k];
-      const l = liste[k];
-      const p = Math.min(1, Math.max(0, (t - c.t0) / DUREE_CARTE));
-      if (p > 0 && !c.posee) {
-        c.posee = true;
-        croupier.distribuer();
-        sons?.carte();
-      }
-      const e = 1 - (1 - p) * (1 - p);
-      l.x = sabot.x + (c.x - sabot.x) * e;
-      l.z = sabot.z + (c.z - sabot.z) * e;
-      l.y = p < 1 ? HAUTEUR_TABLE + 0.03 + 0.05 * Math.sin(p * Math.PI) : c.y;
-      if (p < 1) bouge = true;
-    }
-    salle.poserCartes(liste, C0, C1);
-    return bouge;
   }
 
   function conseiller() {
@@ -213,9 +190,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
       source = null;
       vue = null;
       place = -1;
-      cibles = [];
-      liste = [];
-      salle.poserCartes(liste, C0, C1);
+      donne.vider();
       salle.poserJetons([], J0, J1);
       voix.dire('au-revoir', t);
     },
@@ -235,7 +210,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
         }
       }
       if (enMouvement) {
-        enMouvement = poserCartes();
+        enMouvement = donne.poser(t);
         bouge = true;
       }
       return bouge;
