@@ -8,6 +8,7 @@
 // - Garde-fous de coût : Haiku 5.5, 1 024 jetons de réponse au plus, questions de 500 caractères,
 //   historique de 6 messages, 12 questions par visiteur toutes les 10 minutes, 300 par jour en tout.
 import Anthropic from '@anthropic-ai/sdk';
+import { chargerMusee } from './musee.js';
 
 export const MODELE = 'claude-haiku-5-5';
 export const BETA_MCP = 'mcp-client-2025-11-20';
@@ -56,6 +57,15 @@ export function reveilDemande(messages) {
   if (DEMANDE_REVEIL.test(question)) return true;
   const avant = messages.at(-2);
   return ACCORD.test(question) && avant?.role === 'assistant' && DEMANDE_REVEIL.test(avant.content);
+}
+
+// Dans le musée 3D, la page joint à l’historique l’œuvre éclairée : { role: 'contexte', oeuvre: id }.
+// Seul un identifiant du musée est retenu ; le titre et la salle viennent de nos données.
+export function lieuDuVisiteur(historique, musee) {
+  const joint = Array.isArray(historique) ? historique.findLast((m) => m?.role === 'contexte') : null;
+  const o = joint ? musee.oeuvres.find((x) => x.id === joint.oeuvre) : null;
+  if (!o) return '';
+  return `Le visiteur se tient devant « ${o.titre} » (identifiant ${o.id}, salle ${musee.nomSalle(o.salle)}) et l’éclaire avec sa lampe : « ça », « cette œuvre » ou « ce souvenir » désignent celle-là. Consulte-la avec raconter_oeuvre avant d’en parler.`;
 }
 
 export const outilsDuGuide = (reveil) => [
@@ -109,6 +119,7 @@ export function creerAssistant({
   quotas = creerQuotas(),
   systeme = SYSTEME,
   logger,
+  musee = chargerMusee({ logger }),
 } = {}) {
   return {
     actif: Boolean(client && urlMcp),
@@ -125,7 +136,7 @@ export function creerAssistant({
           max_tokens: 1024,
           betas: [BETA_MCP],
           output_config: { effort: 'low' },
-          system: systeme,
+          system: [systeme, lieuDuVisiteur(historique, musee)].filter(Boolean).join(' '),
           messages,
           mcp_servers: [{ type: 'url', url: urlMcp, name: SERVEUR }],
           tools: outilsDuGuide(reveilDemande(messages)),

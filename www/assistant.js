@@ -2,9 +2,14 @@
 // outil MCP que Claude a appelé sur notre serveur (route POST /api/assistant). Le compteur collectif
 // des souvenirs réveillés (GET /api/souvenirs) se met à jour quand le guide en réveille un.
 //
-// Usage :
+// Usage, dans une page :
 //   import { monterAssistant } from '/assistant.js';
 //   monterAssistant(document.querySelector('#assistant'));
+// Par-dessus la scène 3D (borne de la salle du guide) :
+//   import { ouvrirGuide } from '/assistant.js';
+//   const guide = ouvrirGuide({ oeuvre, onFermer }); // oeuvre éclairée { id, titre, annee, type }, facultative
+//   guide.fermer();
+// Événements sur window : « guide-ouvert » { oeuvre }, « guide-ferme » et « guide-reveil » { id }.
 // Sans clé côté serveur, le panneau se ferme proprement (« assistant indisponible »).
 
 // Quatre questions qui font appel à quatre outils différents.
@@ -14,6 +19,19 @@ export const SUGGESTIONS = [
   'Prépare-moi une visite sur l’entraide.',
   'Choisis un souvenir du futur dans l’Espace et réveille-le.',
 ];
+
+// Les mêmes gestes, autour de l’œuvre que le visiteur éclaire.
+export const suggestionsPour = ({ titre, type }) => [
+  type === 'futur' ? `Raconte-moi ce souvenir du futur : « ${titre} ».` : `Raconte-moi « ${titre} », avec ta source.`,
+  `Réveille « ${titre} ».`,
+  'Prépare-moi une visite qui prolonge ce souvenir.',
+];
+
+// L’œuvre éclairée vient du jeu : seuls un identifiant et un titre bornés sont gardés.
+export function lireOeuvre(o) {
+  if (typeof o?.id !== 'string' || typeof o.titre !== 'string' || !o.id.trim() || !o.titre.trim()) return null;
+  return { id: o.id.slice(0, 80), titre: o.titre.slice(0, 120), annee: Number.isInteger(o.annee) ? o.annee : null, type: o.type === 'futur' ? 'futur' : 'reelle' };
+}
 
 // Garde invisible contre les robots (Turnstile de Cloudflare, vérifiée à l’edge). Elle ne bloque jamais
 // le visiteur : le script n’est chargé qu’à sa première interaction avec le guide, et sans jeton au bout
@@ -164,16 +182,33 @@ export function monterAssistant(
   const affichage = element.querySelector('.assistant-compteur');
   const historique = [];
   const delai = reduit(fenetre) ? 0 : 280; // les étapes apparaissent une à une : on voit le guide travailler
+  let lieu = null; // l’œuvre éclairée, quand le guide est ouvert dans le musée 3D
 
-  for (const s of suggestions) {
-    const b = doc.createElement('button');
-    b.type = 'button';
-    b.textContent = s;
-    b.addEventListener('click', () => {
-      champ.value = s;
-      formulaire.requestSubmit();
-    });
-    element.querySelector('.assistant-suggestions').append(b);
+  function proposer(liste) {
+    element.querySelector('.assistant-suggestions').replaceChildren(
+      ...liste.map((s) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.textContent = s;
+        b.addEventListener('click', () => {
+          champ.value = s;
+          formulaire.requestSubmit();
+        });
+        return b;
+      }),
+    );
+  }
+  proposer(suggestions);
+
+  function situer(oeuvre) {
+    lieu = lireOeuvre(oeuvre);
+    proposer(lieu ? suggestionsPour(lieu) : suggestions);
+    return lieu;
+  }
+
+  function ajouter(li) {
+    fil.append(li);
+    fil.scrollTop = fil.scrollHeight;
   }
 
   champ.addEventListener('focus', () => void garde?.preparer());
@@ -191,23 +226,29 @@ export function monterAssistant(
     }
   }
 
+  // Un réveil confirmé par le guide s’annonce au musée : la 3D peut allumer l’œuvre.
+  function annoncer(etape) {
+    if (etape.nom !== 'reveiller_souvenir' || etape.entree?.confirmer !== true) return;
+    element.dispatchEvent(new fenetre.CustomEvent('guide-reveil', { bubbles: true, detail: { id: String(etape.entree.id ?? '') } }));
+  }
+
   async function demander(question) {
     if (bouton.disabled) return;
-    fil.append(ligne(doc, 'assistant-question', question));
+    ajouter(ligne(doc, 'assistant-question', question));
     const attente = ligne(doc, 'assistant-attente', 'Le conservateur cherche dans ses réserves…');
-    fil.append(attente);
+    ajouter(attente);
     bouton.disabled = true;
     try {
       const jeton = garde ? await garde.jeton() : null;
       const r = await fetchImpl('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(jeton ? { 'X-Turnstile': jeton } : {}) },
-        body: JSON.stringify({ question, historique }),
+        body: JSON.stringify({ question, historique: lieu ? [...historique, { role: 'contexte', oeuvre: lieu.id }] : historique }),
       });
       const corps = await r.json().catch(() => ({}));
       attente.remove();
       if (!r.ok) {
-        fil.append(ligne(doc, 'assistant-erreur', corps.erreur ?? 'L’assistant ne répond pas.'));
+        ajouter(ligne(doc, 'assistant-erreur', corps.erreur ?? 'L’assistant ne répond pas.'));
         if (r.status === 503) formulaire.hidden = true;
         return;
       }
@@ -215,19 +256,20 @@ export function monterAssistant(
       for (const e of corps.etapes ?? []) {
         if (e.type === 'outil') {
           reveil ||= e.nom === 'reveiller_souvenir';
-          fil.append(ligne(doc, 'assistant-outil', `Outil MCP appelé : ${e.nom}(${resumeEntree(e.entree)})`));
-        } else if (e.type === 'resultat') fil.append(ligne(doc, e.erreur ? 'assistant-erreur' : 'assistant-resultat', `Résultat : ${e.apercu || '(vide)'}`));
+          ajouter(ligne(doc, 'assistant-outil', `Outil MCP appelé : ${e.nom}(${resumeEntree(e.entree)})`));
+          annoncer(e);
+        } else if (e.type === 'resultat') ajouter(ligne(doc, e.erreur ? 'assistant-erreur' : 'assistant-resultat', `Résultat : ${e.apercu || '(vide)'}`));
         else continue;
         await pause(delai);
       }
       const texte = corps.reponse || 'Réponse illisible : réessaie.';
-      fil.append(avecLiens(doc, ligne(doc, 'assistant-reponse', ''), texte));
+      ajouter(avecLiens(doc, ligne(doc, 'assistant-reponse', ''), texte));
       historique.push({ role: 'user', texte: question }, { role: 'assistant', texte });
       historique.splice(0, Math.max(0, historique.length - 6));
       if (reveil && compteur) await actualiserCompteur();
     } catch {
       attente.remove();
-      fil.append(ligne(doc, 'assistant-erreur', 'Connexion perdue. Réessaie.'));
+      ajouter(ligne(doc, 'assistant-erreur', 'Connexion perdue. Réessaie.'));
     } finally {
       bouton.disabled = false;
     }
@@ -243,5 +285,99 @@ export function monterAssistant(
 
   if (compteur) void actualiserCompteur();
 
-  return { demander, historique, actualiserCompteur };
+  return { demander, historique, actualiserCompteur, situer };
+}
+
+// ---------- Le guide par-dessus la scène 3D ----------
+// Une fenêtre modale : tant qu’elle est ouverte, le jeu ne reçoit ni le clavier ni la souris.
+// Couleurs, tailles et traits : les jetons de /styles.css.
+const STYLE_BORNE = `.guide-borne { width: min(40rem, calc(100vw - 2 * var(--e-4))); max-height: calc(100dvh - 2 * var(--e-4)); overflow: auto; padding: var(--e-5); background: var(--nuit-800); color: var(--lune); border: var(--trait) solid var(--nuit-500); border-radius: var(--rayon); }
+.guide-borne::backdrop { background: var(--nuit-voile); }
+.guide-borne-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e-3); }
+.guide-borne-tete h2 { margin: 0; font-size: var(--t-titre-3); }
+.guide-borne-contexte { margin: var(--e-3) 0 0; color: var(--lampe); }
+.guide-borne .assistant-fil { max-height: 40dvh; overflow: auto; }
+.guide-borne .assistant-formulaire { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.guide-borne input { flex: 1 1 14rem; min-width: 0; }`;
+
+// Sans geste du visiteur (touche Échap), le navigateur refuse : un clic sur la scène reprendra la souris.
+function rendreSouris(element) {
+  if (!element) return;
+  Promise.resolve()
+    .then(() => element.requestPointerLock?.())
+    .catch(() => {});
+}
+
+function creerBorne(doc, { fenetre = doc.defaultView, ...options }) {
+  if (!doc.querySelector('#guide-borne-style')) {
+    const style = doc.createElement('style');
+    style.id = 'guide-borne-style';
+    style.textContent = STYLE_BORNE;
+    doc.head.append(style);
+  }
+  const dialogue = doc.createElement('dialog');
+  dialogue.className = 'guide-borne';
+  dialogue.tabIndex = -1;
+  dialogue.setAttribute('aria-labelledby', 'guide-borne-titre');
+  dialogue.innerHTML = `<div class="guide-borne-tete">
+      <h2 id="guide-borne-titre">Le conservateur</h2>
+      <button type="button" class="guide-borne-fermer bouton-second">Retour au musée</button>
+    </div>
+    <p class="guide-borne-contexte" hidden></p>
+    <div class="guide-borne-guide"></div>`;
+  doc.body.append(dialogue);
+  const assistant = monterAssistant(dialogue.querySelector('.guide-borne-guide'), { fenetre, ...options });
+  const contexte = dialogue.querySelector('.guide-borne-contexte');
+  let verrou = null; // l’élément qui tenait la souris avant l’ouverture
+  let suite = null;
+  const emettre = (nom, detail) => fenetre.dispatchEvent(new fenetre.CustomEvent(nom, { detail }));
+
+  function ouvrir(oeuvre, onFermer) {
+    const o = assistant.situer(oeuvre);
+    contexte.hidden = !o;
+    contexte.textContent = o ? `Dans ta lampe : « ${o.titre} »${o.annee ? ` (${o.annee})` : ''}` : '';
+    suite = onFermer ?? null;
+    if (!dialogue.open) {
+      verrou = doc.pointerLockElement ?? null;
+      if (verrou) doc.exitPointerLock?.();
+      fenetre.dispatchEvent(new fenetre.Event('blur')); // les touches tenues sont relâchées : on ne marche plus
+      dialogue.showModal();
+      emettre('guide-ouvert', { oeuvre: o });
+    }
+    // Au doigt, on ne fait pas surgir le clavier : le visiteur choisit d’abord une question.
+    (fenetre.matchMedia?.('(pointer: fine)').matches ? dialogue.querySelector('input') : dialogue).focus();
+  }
+
+  function fermer() {
+    if (dialogue.open) dialogue.close();
+  }
+
+  dialogue.querySelector('.guide-borne-fermer').addEventListener('click', fermer);
+  // Les lettres tapées restent dans la fenêtre : elles ne font pas marcher le visiteur.
+  dialogue.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') e.stopPropagation();
+  });
+  dialogue.addEventListener('close', () => {
+    emettre('guide-ferme');
+    rendreSouris(verrou);
+    verrou = null;
+    const apres = suite;
+    suite = null;
+    apres?.();
+  });
+
+  return { element: dialogue, assistant, ouvrir, fermer };
+}
+
+const bornes = new WeakMap();
+
+// Ouvre (ou remet au premier plan) le guide ; la conversation est gardée d’une ouverture à l’autre.
+export function ouvrirGuide({ oeuvre = null, onFermer, doc = globalThis.document, ...options } = {}) {
+  let borne = bornes.get(doc);
+  if (!borne?.element.isConnected) {
+    borne = creerBorne(doc, options);
+    bornes.set(doc, borne);
+  }
+  borne.ouvrir(oeuvre, onFermer);
+  return { element: borne.element, assistant: borne.assistant, fermer: borne.fermer };
 }
