@@ -487,6 +487,44 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 }
 @keyframes secours { to { opacity: 1; } }
 
+/* ---------- Visite sans 3D (/visite, rendue par src/musee/visite.js) ---------- */
+.page-visite header.visite-entete {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3) var(--e-5);
+  padding: var(--e-2) var(--marge);
+  background: var(--nuit-900);
+  border-bottom: var(--filet);
+}
+.visite-compteur { margin-left: auto; }
+.visite-compteur .compteur-nombre { font-size: var(--t-titre-3); }
+.page-visite main.visite { max-width: none; padding: 0 0 var(--e-8); }
+.visite:focus { outline: none; box-shadow: none; }
+.visite-intro { padding: var(--e-8) var(--marge) var(--e-5); }
+.visite-plan ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-5); padding: 0; margin: var(--e-6) 0 0; }
+.visite-plan a { display: inline-block; min-height: var(--cible); padding-top: var(--e-2); }
+.visite-salle { padding: var(--e-8) var(--marge) 0; scroll-margin-top: var(--e-7); }
+.visite-salle header.visite-salle-entete { display: block; max-width: 52rem; margin: 0; padding: var(--e-5) 0 0; border-top: var(--filet); }
+.visite-salle-compte { color: var(--brume); font-size: var(--t-mention); }
+.visite-oeuvres { list-style: none; padding: 0; margin: var(--e-6) 0 0; display: grid; gap: var(--e-6); }
+.visite-oeuvres .cartel { scroll-margin-top: var(--e-8); }
+@media (min-width: 60rem) {
+  .visite-oeuvres { grid-template-columns: 1fr 1fr; gap: var(--e-7) var(--gouttiere); align-items: start; }
+  .visite-oeuvres > li:nth-child(even) { margin-top: var(--e-8); }
+}
+.visite-editions { list-style: none; padding: 0; margin: var(--e-6) 0; display: grid; gap: var(--gouttiere); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.edition { height: 100%; padding: var(--e-4); background: var(--nuit-700); }
+.edition-annee { font-size: var(--t-titre-3); font-variant-numeric: tabular-nums; margin: 0; }
+.edition-rang { margin: 0 0 var(--e-3); color: var(--brume); font-size: var(--t-mention); }
+.edition-chiffres { color: var(--brume); font-size: var(--t-mention); }
+.visite-guide { max-width: 44rem; margin-top: var(--e-6); }
+.page-visite footer.visite-pied { max-width: none; padding: var(--e-5) var(--marge); }
+
 /* ---------- Planche de style (www/planche.html) ---------- */
 .planche main { max-width: none; padding: 0; }
 .planche .planche-entete {

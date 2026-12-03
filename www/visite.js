@@ -1,0 +1,43 @@
+// Visite sans 3D : la page est déjà complète sans script. Ici, on ajoute la lampe
+// (elle suit le pointeur, le doigt ou le focus), le compteur des souvenirs réveillés,
+// le bouton « Tout éclairer » et le guide dans sa salle.
+import { creerLampe } from './lampe.js';
+
+// Signale le réveil au compteur collectif du musée (sans bloquer la visite).
+export const signaler = (id, envoi = globalThis.fetch) =>
+  envoi?.('/api/souvenirs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })
+    .catch(() => {});
+
+export function brancherVisite(doc = document, { envoyer = signaler, chargerGuide = () => import('./assistant.js') } = {}) {
+  const main = doc.getElementById('visite');
+  const lampe = creerLampe(main, { rayon: 220 });
+  const nombre = doc.getElementById('compteur-nombre');
+  const annonce = doc.getElementById('annonce');
+  let reveilles = 0;
+
+  main.addEventListener('souvenir-reveille', (e) => {
+    reveilles += 1;
+    nombre.textContent = String(reveilles);
+    nombre.setAttribute('data-monte', '');
+    setTimeout(() => nombre.removeAttribute('data-monte'), 0);
+    if (e.detail?.id) envoyer(e.detail.id);
+  });
+
+  doc.getElementById('tout-eclairer').addEventListener('click', () => {
+    lampe.toutEclairer();
+    annonce.textContent = `Tout le musée est éclairé : ${reveilles} souvenirs réveillés.`;
+  });
+
+  // Un lien direct vers une œuvre (/visite#oeuvre-…) l'amène sous la lampe.
+  const cible = doc.location?.hash?.startsWith('#oeuvre-') ? doc.getElementById(doc.location.hash.slice(1)) : null;
+  cible?.focus();
+
+  const guide = doc.getElementById('guide');
+  const guideMonte = guide
+    ? chargerGuide().then((m) => m.monterAssistant(guide)).catch(() => { guide.textContent = 'Le guide dort. Reviens dans un instant.'; })
+    : Promise.resolve();
+
+  return { lampe, guideMonte, get reveilles() { return reveilles; } };
+}
+
+if (globalThis.document?.body?.classList.contains('page-visite')) brancherVisite();

@@ -15,6 +15,8 @@ import { routeurLabo } from './labo/routes.js';
 import { isTerminalClient, sendText } from './render/negotiate.js';
 import { renderPage } from './render/terminal.js';
 import { securite } from './securite.js';
+import { chargerMusee, lireEditions } from './data/musee.js';
+import { renderVisite } from './musee/visite.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(here, '..', 'www');
@@ -32,7 +34,7 @@ export function entetesCache(res, chemin) {
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export function createApp({ store, logger = createLogger(), audience = createAudience(), adminToken = process.env.ADMIN_TOKEN, publicUrl = process.env.PUBLIC_URL ?? 'http://localhost:3000', assistant } = {}) {
+export function createApp({ store, logger = createLogger(), audience = createAudience(), adminToken = process.env.ADMIN_TOKEN, publicUrl = process.env.PUBLIC_URL ?? 'http://localhost:3000', assistant, musee = chargerMusee(), editions = lireEditions() } = {}) {
   assistant ??= creerAssistant({ urlMcp: `${publicUrl.replace(/\/+$/, '')}/mcp`, logger });
   const app = express();
   app.disable('x-powered-by');
@@ -144,7 +146,7 @@ export function createApp({ store, logger = createLogger(), audience = createAud
     res.type('image/svg+xml').set('Cache-Control', 'no-store').send(qrSvg(urlTelephone(publicUrl, code)));
   });
   app.get(['/m', '/m/:code'], (req, res) => {
-    if (!isTerminalClient(req)) return res.set('Cache-Control', 'no-cache').sendFile(path.join(WWW, 'manette.html'));
+    if (!isTerminalClient(req)) return res.set('Cache-Control', 'no-cache').sendFile('manette.html', { root: WWW });
     sendText(res, renderPage({
       titre: 'Manette',
       sections: [
@@ -166,6 +168,11 @@ export function createApp({ store, logger = createLogger(), audience = createAud
 
   mountMcp(app, { store, logger });
   app.use(routeurLabo({ logger, site: publicUrl }));
+
+  // ---------- Le musée : visite sans 3D rendue côté serveur, données pour la 3D et la machine ----------
+  const pageVisite = renderVisite(musee, editions);
+  app.get('/visite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageVisite));
+  app.get('/api/musee', (_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres }));
 
   // Bibliothèques du navigateur servies depuis node_modules : rien de copié dans le
   // dépôt (la couverture Sonar ne compte pas leur code), rien chargé chez un tiers (RGPD).
