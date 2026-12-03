@@ -37,6 +37,8 @@ const enumerer = (oeuvres, n = 4) => {
 export function buildMcpServer({ musee, souvenirs, logger, visiteur = 'inconnu', site = SITE }) {
   const server = new McpServer({ name: NOM_SERVEUR, title: 'Musée Nuit Lucide', version: '1.0.0' }, { instructions: INSTRUCTIONS });
   const lien = (type, id) => `${site}/visite#${type}-${encodeURIComponent(id)}`;
+  // Le labo a sa propre page : le guide y envoie directement.
+  const lienSalle = (id) => (id === 'labo' ? `${site}/labo/` : lien('salle', id));
   const salles = () => musee.salles.map((s) => ({ id: s.id, nom: s.nom }));
   const apercu = (o) => ({ id: o.id, titre: o.titre, annee: o.annee, salle: musee.nomSalle(o.salle), type: o.type, resume: o.resume, ...(o.source ? { source: o.source } : {}), lien: lien('oeuvre', o.id) });
   const inconnue = (id) => refus(`Aucune œuvre « ${id} » dans le musée. Utilise chercher_oeuvre pour trouver son identifiant.`);
@@ -74,7 +76,7 @@ export function buildMcpServer({ musee, souvenirs, logger, visiteur = 'inconnu',
     },
     async ({ salle }) => {
       if (!salle) {
-        const plan = musee.salles.map((s) => ({ id: s.id, nom: s.nom, description: s.description, oeuvres: musee.dansSalle(s.id).length, lien: lien('salle', s.id) }));
+        const plan = musee.salles.map((s) => ({ id: s.id, nom: s.nom, description: s.description, oeuvres: musee.dansSalle(s.id).length, lien: lienSalle(s.id) }));
         return reponse(`Le musée compte ${plan.length} salle(s) et ${musee.oeuvres.length} œuvre(s) : ${plan.map((s) => s.nom).join(', ')}.`, { salles: plan });
       }
       const s = musee.salle(salle);
@@ -84,7 +86,7 @@ export function buildMcpServer({ musee, souvenirs, logger, visiteur = 'inconnu',
         id: s.id,
         nom: s.nom,
         description: s.description,
-        lien: lien('salle', s.id),
+        lien: lienSalle(s.id),
         oeuvres: oeuvres.map(apercu),
       });
     },
@@ -107,7 +109,9 @@ export function buildMcpServer({ musee, souvenirs, logger, visiteur = 'inconnu',
         ...apercu(o),
         cartel: o.texte,
         qui: o.qui || undefined,
-        ...(futur ? { avertissement: 'Souvenir du futur : imaginé pour le musée, il n’est pas encore arrivé.' } : { sourceDate: o.sourceDate ?? undefined }),
+        lieu: o.lieu ?? undefined,
+        inventaire: o.inventaire ?? undefined,
+        ...(futur ? { avertissement: 'Souvenir du futur : imaginé pour le musée, il n’est pas encore arrivé.' } : { sourceNom: o.sourceNom ?? undefined, sourceDate: o.sourceDate ?? undefined }),
         rarete: o.rarete,
         visuel: o.visuel?.startsWith('/') ? `${site}${o.visuel}` : (o.visuel ?? undefined),
         credit: o.credit ?? undefined,
