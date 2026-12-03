@@ -64,42 +64,25 @@ describe('service worker', () => {
     expect(ailleurs.respondWith).not.toHaveBeenCalled();
   });
 
-  it('API : réseau d’abord, copie en cache', async () => {
-    const { handlers, fetchMock, cache } = await chargerSw();
-    const res = { ok: true, clone: () => 'copie' };
+  // API, pages, styles et scripts suivent la même règle : réseau d'abord, copie en cache,
+  // et la version enregistrée seulement hors ligne.
+  it.each(['/api/items', '/styles.css', '/'])('%s : réseau d’abord, copie en cache', async (chemin) => {
+    const { handlers, fetchMock, cache } = await chargerSw({ enCache: 'ancienne-version' });
+    const res = { ok: true, clone: () => `copie ${chemin}` };
     fetchMock.mockResolvedValue(res);
-    const e = evenement(requete('/api/items'));
+    const e = evenement(requete(chemin));
     handlers.fetch(e);
     await expect(e.reponse).resolves.toBe(res);
     await Promise.resolve();
-    expect(cache.put).toHaveBeenCalledWith(e.request, 'copie');
+    expect(cache.put).toHaveBeenCalledWith(e.request, `copie ${chemin}`);
   });
 
-  it('API : cache en secours si le réseau tombe', async () => {
+  it.each(['/api/items', '/'])('%s : la version enregistrée sert hors ligne', async (chemin) => {
     const { handlers, fetchMock } = await chargerSw({ enCache: 'version-enregistree' });
     fetchMock.mockRejectedValue(new Error('hors ligne'));
-    const e = evenement(requete('/api/items'));
+    const e = evenement(requete(chemin));
     handlers.fetch(e);
     await expect(e.reponse).resolves.toBe('version-enregistree');
-  });
-
-  it('pages, styles et scripts : réseau d’abord, pour toujours montrer la dernière version', async () => {
-    const { handlers, fetchMock, cache } = await chargerSw({ enCache: 'ancienne-version' });
-    const res = { ok: true, clone: () => 'copie-page' };
-    fetchMock.mockResolvedValue(res);
-    const e = evenement(requete('/styles.css'));
-    handlers.fetch(e);
-    await expect(e.reponse).resolves.toBe(res);
-    await Promise.resolve();
-    expect(cache.put).toHaveBeenCalledWith(e.request, 'copie-page');
-  });
-
-  it('pages : la version enregistrée sert hors ligne', async () => {
-    const { handlers, fetchMock } = await chargerSw({ enCache: 'page-en-cache' });
-    fetchMock.mockRejectedValue(new Error('hors ligne'));
-    const e = evenement(requete('/'));
-    handlers.fetch(e);
-    await expect(e.reponse).resolves.toBe('page-en-cache');
   });
 
   it('ne garde pas en cache une réponse en erreur', async () => {
