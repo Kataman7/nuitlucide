@@ -488,6 +488,17 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
   text-underline-offset: 0.2em;
 }
 .lien-bouton:hover { color: var(--lampe-coeur); }
+.bande-annonce {
+  width: min(64rem, 92vw);
+  max-width: none;
+  padding: var(--e-5);
+  border: var(--trait) solid var(--filament);
+  background: var(--nuit-900);
+  color: var(--lune);
+}
+.bande-annonce::backdrop { background: var(--nuit-voile); }
+.bande-annonce h2 { font-size: var(--t-chapeau); }
+.bande-video video { display: block; width: 100%; height: auto; margin-bottom: var(--e-4); background: var(--nuit-900); }
 .accueil-hasard-resultat { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin: var(--e-2) 0 0; }
 .accueil-passer {
   position: absolute;

@@ -196,6 +196,46 @@ describe('accueil : un souvenir au hasard', () => {
   });
 });
 
+describe('accueil : la bande-annonce', () => {
+  it('apparaît avec le script, et ne charge rien avant le clic', async () => {
+    await demarrer();
+    expect(document.getElementById('ouvrir-bande').hidden).toBe(false);
+    expect(document.querySelector('video')).toBeNull();
+  });
+
+  it('s’ouvre au clic : contrôles, aucun préchargement, affiche et sous-titres', async () => {
+    await demarrer();
+    const dialogue = document.getElementById('bande-annonce');
+    dialogue.showModal = vi.fn(() => dialogue.setAttribute('open', ''));
+    document.getElementById('ouvrir-bande').click();
+    const video = document.querySelector('#bande-video video');
+    expect(video.controls).toBe(true);
+    expect(video.preload).toBe('none');
+    expect(video.autoplay).toBe(false);
+    expect(video.getAttribute('crossorigin')).toBe('anonymous');
+    expect(video.poster).toMatch(/^https:\/\/medias\.nuitlucide\.fr\//);
+    expect(video.querySelector('track').getAttribute('kind')).toBe('captions');
+    expect(dialogue.showModal).toHaveBeenCalled();
+    document.getElementById('ouvrir-bande').click();
+    expect(document.querySelectorAll('#bande-video video')).toHaveLength(1);
+  });
+
+  it('se ferme et arrête la vidéo, même sans dialogue natif', async () => {
+    const { module } = await demarrer();
+    const dialogue = document.getElementById('bande-annonce');
+    dialogue.showModal = undefined;
+    dialogue.close = undefined;
+    const video = module.ouvrirBandeAnnonce(document);
+    expect(dialogue.hasAttribute('open')).toBe(true);
+    video.pause = vi.fn();
+    document.getElementById('fermer-bande').click();
+    expect(video.pause).toHaveBeenCalled();
+    expect(dialogue.hasAttribute('open')).toBe(false);
+    dialogue.dispatchEvent(new Event('close'));
+    expect(video.pause).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('accueil : langue', () => {
   it('démarre en français et bascule en anglais', async () => {
     await demarrer();

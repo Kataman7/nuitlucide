@@ -5,6 +5,7 @@ import { dateLongue, esc, typo } from './visite.js';
 // Les images du site qui ne sont pas des œuvres.
 export const IMAGES_DU_SITE = [
   { titre: 'Le hall du musée, la nuit', credit: 'Image générée, direction artistique de Nuit Lucide', remarque: 'Accueil et planche de style' },
+  { titre: 'La bande-annonce (vidéo de 47 secondes)', credit: 'Musique et voix générées, direction artistique de Nuit Lucide', remarque: 'Accueil ; plans filmés dans le musée et sur le site' },
 ];
 
 export const POLICES = [
