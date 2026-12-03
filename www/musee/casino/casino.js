@@ -188,7 +188,8 @@ export function creerModuleCasino({
     // Repli clavier tant que le moteur ne route pas les entrées vers le module assis.
     const surTouche = (e) => {
       if (!assis || ctx.assise?.routeEntrees || !(e.key in TOUCHES) || gesteDAssise(e)) return;
-      if (e.target?.closest?.('button, a, input, textarea')) return;
+      // Entrée et Espace sur un bouton ou un lien le cliquent déjà : on les lui laisse ; E et les flèches restent au casino
+      if ((e.key === 'Enter' || e.key === ' ') && e.target?.closest?.('button, a, input, textarea')) return;
       e.preventDefault();
       const sens = TOUCHES[e.key];
       if (sens) ui.deplacer(sens);

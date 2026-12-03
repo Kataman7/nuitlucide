@@ -151,8 +151,13 @@ describe('le geste qui fait asseoir', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', repeat: true }));
     expect(c.machines.etat(0).phase).toBe('repos');
     await new Promise((r) => setTimeout(r, 5));
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
+    // le bouton du menu a le focus : E tire quand même le levier
+    const bouton = ctx.ui.querySelector('.casino-action');
+    expect(document.activeElement).toBe(bouton);
+    bouton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
     expect(c.machines.etat(0).phase).toBe('levier');
+    // Entrée sur le bouton : laissée au bouton (son clic natif), pas de double tirage
+    bouton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     module.demonter();
   });
 });
