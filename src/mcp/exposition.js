@@ -1,6 +1,13 @@
 // L'exposition éphémère « Ton souvenir du futur » : à la borne de la baie, le visiteur choisit un
 // domaine, des porteurs, une réussite et une année dans des listes fermées
 // (src/data/souvenir-futur.json). Aucun texte libre n'entre : seuls des identifiants connus passent.
+// Le guide écrit le cartel (clé côté serveur uniquement) ; sans lui, un cartel est composé à partir
+// des mêmes choix.
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+import { compterMots } from '../data/musee.js';
+import { MODELE } from './assistant.js';
 
 // Les identifiants envoyés → les choix du musée, ou null si l'un d'eux est inconnu. La réussite doit
 // appartenir au domaine choisi.
@@ -41,5 +48,54 @@ export function cartelDeSecours({ domaine, porteurs, reussite, annee }) {
   return {
     titre,
     texte: `En ${annee}, ${minuscule(accorder(porteurs.libelle, reussite.libelle))}. Au début, personne n’y croyait vraiment, pas même le gardien de nuit. Il a fallu des saisons de patience, quelques ratés et beaucoup de coups de main. Dans la vitrine, ${objet}.`,
+  };
+}
+
+const CARTEL = z.object({ titre: z.string(), texte: z.string() });
+const MOTS = [30, 90];
+const INTERDIT = /https?:|www\.|[<>{}*#`|]/;
+
+// Un texte écrit par le guide n'est affiché que s'il a la forme d'un cartel.
+export function cartelAcceptable(brut) {
+  const propre = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+  const titre = propre(brut?.titre);
+  const texte = propre(brut?.texte);
+  const mots = compterMots(texte);
+  if (titre.length < 3 || titre.length > 60 || mots < MOTS[0] || mots > MOTS[1]) return null;
+  return INTERDIT.test(`${titre} ${texte}`) ? null : { titre, texte };
+}
+
+export function consigne(donnees) {
+  return [
+    'Tu es le conservateur de nuit du musée « Nuit Lucide », en 2046.',
+    'Tu écris le cartel d’un souvenir du futur : une réussite imaginée, précise et sensible, à partir des choix d’un visiteur.',
+    'Réponds avec un titre de 50 caractères au plus et un texte de 45 à 65 mots, en français, en un seul paragraphe.',
+    'Termine par l’objet exposé dans la vitrine, avec un détail concret.',
+    'N’invente ni personne nommée, ni marque, ni chiffre présenté comme officiel. Pas de liste ni d’adresse web.',
+    donnees.amorces?.[0] ? `Voici le ton, d’après un autre cartel du musée : ${donnees.amorces[0].texte}` : '',
+  ].filter(Boolean).join(' ');
+}
+
+export function creerRedacteur({ donnees, cle = process.env.ANTHROPIC_API_KEY, client = cle ? new Anthropic({ apiKey: cle, maxRetries: 0, timeout: 12_000 }) : null, logger } = {}) {
+  const systeme = consigne(donnees);
+  return async (c) => {
+    if (client) {
+      try {
+        const demande = `Domaine : ${c.domaine.libelle}. Réussite : ${accorder(c.porteurs.libelle, c.reussite.libelle)}. Année : ${c.annee}.`;
+        const r = await client.messages.parse({
+          model: MODELE,
+          max_tokens: 2000,
+          output_config: { effort: 'low', format: zodOutputFormat(CARTEL) },
+          system: systeme,
+          messages: [{ role: 'user', content: demande }],
+        });
+        const cartel = r.stop_reason === 'refusal' ? null : cartelAcceptable(r.parsed_output);
+        if (cartel) return { ...cartel, par: 'guide' };
+        logger?.warn('exposition', 'Cartel du guide écarté', { arret: r.stop_reason });
+      } catch (e) {
+        logger?.error('exposition', String(e?.message ?? e).slice(0, 300), { statut: e?.status });
+      }
+    }
+    return { ...cartelDeSecours(c), par: 'secours' };
   };
 }
