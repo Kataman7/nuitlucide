@@ -69,3 +69,18 @@ D'où la consigne inscrite dans le skill : classer les cas confirmés par fréqu
 ## 5. Déclenchement
 
 Skill installé dans le dossier de skills du projet, l'assistant reçoit seulement la phrase « Réduis la consommation de www/lampe.js. » (sans nommer le skill) : il invoque `greenskill-analyser` de lui-même (71 382 tokens, diagnostic sans modification). L'essai a révélé une limite : lancé sur ce seul fichier, le détecteur ne voyait pas que la lampe tourne à chaque image, car sa boucle est planifiée depuis un autre fichier. D'où l'option `--seulement` : tout le code est lu pour le contexte, seule la portion demandée est rapportée (0 cas sur le fichier seul, 4 avec `src www --seulement www/lampe.js`).
+
+## 6. Repasse sur le code de la soirée (3 décembre, 21h50)
+
+Le musée a grandi pendant la nuit : moteur 3D, service en Europe (`edge/`), machine à souvenirs, serveur MCP à six outils. Commande : `node greenskill/skills/greenskill-analyser/scripts/detecter.mjs src www edge`. 81 fichiers, 69 signalements : 15 graves, 27 moyens, 27 faibles. Chaque grave a été relu dans son contexte.
+
+| Signalement | Fréquence réelle | Verdict |
+|---|---|---|
+| `edge/construire.js`, `edge/medias.js` : lectures de fichiers synchrones (5) | une fois, à la construction ou à l'envoi des médias | faux positif : outils en ligne de commande |
+| `www/musee/moteur/moteur.js:51-67` : allocations et ressources GPU (5) | une fois, à la création de la passe d'anticrénelage | faux positif : la fonction n'est pas appelée par la boucle de rendu |
+| `moteur.js:129` et `:215` : `setPixelRatio` | au redimensionnement, ou quand le régulateur change de palier (au plus une fois par seconde, et seulement si la valeur change) | faux positif : la règle vise l'appel à chaque image, déjà évité |
+| `edge/site.js:174` : lecture d'un fichier statique dans une boucle | un ou deux essais par requête, filtrés par la liste écrite au build | borné, déjà optimisé |
+| `edge/site.js:210` : appel d'instance dans une boucle | à l'ouverture d'un salon partagé, 4 instances au plus | borné, rare |
+| `src/mcp/stockage.js:22` : `readFileSync` à chaque lecture du stockage | à chaque requête du compteur et des parcours | confirmé, mais quelques kilo-octets lus et analysés : gain inférieur à la milliseconde, signalé sans correction |
+
+Parmi les moyens, une piste réelle : 4 photographies d'œuvres de plus de 200 Ko (`www/assets/oeuvres/`). `moteur.js:302`, une minuterie sans arrêt, n'existe qu'avec `?perf=1` et se tait quand l'onglet est caché (faux positif). Les trois `variable-css-animee` de la lampe et de la planche sont déjà neutralisés par `@property … inherits: false` (§ 3). Bilan : le code écrit cette nuit suit déjà les règles du skill ; aucune correction ne rembourserait ses tokens.
