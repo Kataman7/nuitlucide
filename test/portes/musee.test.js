@@ -57,17 +57,26 @@ describe('recherche', () => {
     expect(m.salle('cave')).toBeNull();
   });
 
-  it('cherche par mots, sans accents ni pluriels, et filtre par salle et époque', () => {
+  it('cherche par mots, sans accents ni pluriels, et filtre par salle et années', () => {
     expect(normaliser('L’Œuvre d’été !')).toBe('l oeuvre d ete');
     expect(m.chercher({ texte: 'vaccin' }).resultats[0].id).toBe('vaccins-arn');
     expect(m.chercher({ texte: 'montre-moi les trous noirs' }).resultats.map((o) => o.id)).toEqual(['image-trou-noir']);
-    expect(m.chercher({ salle: 'espace', epoque: 'futur' }).resultats.map((o) => o.id)).toEqual(['jardin-orbital']);
-    expect(m.chercher({ epoque: 'reelle', limite: 2 })).toMatchObject({ total: 5, resultats: [{ id: 'cartographes-haiti' }, { id: 'philae' }] });
+    expect(m.chercher({ salle: 'espace', depuis: 2030 }).resultats.map((o) => o.id)).toEqual(['jardin-orbital']);
+    expect(m.chercher({ jusqua: 2026, limite: 2 })).toMatchObject({ total: 5, resultats: [{ id: 'cartographes-haiti' }, { id: 'philae' }] });
+    // Une source vérifiable : la sienne, ou celle de la racine dont le souvenir est né.
+    expect(m.chercher({ avecSource: true }).total).toBe(6);
     // Aucun cartel ne contient les deux mots : on rend ceux qui en contiennent un.
     expect(m.chercher({ texte: 'comète tomate' }).total).toBe(2);
     expect(m.chercher({ texte: 'dinosaure' })).toEqual({ total: 0, resultats: [] });
     expect(m.chercher({ salle: 'cave' })).toMatchObject({ total: 0, salleInconnue: true });
     expect(m.chercher().total).toBe(7);
+  });
+
+  it('mène à un souvenir par la réussite réelle dont il est né', () => {
+    expect(m.chercher({ texte: 'salade' }).resultats.map((o) => o.id)).toEqual(['jardin-orbital']);
+    expect(m.oeuvre('jardin-orbital').racine).toMatchObject({ annee: 2015, sourceNom: 'NASA', texte: '' });
+    const sansType = creerMusee({ oeuvres: [{ id: 'z', titre: 'Z', annee: 2026, racine: { titre: 'Fait', source: 'non' } }, { id: 'w', titre: 'W', racine: {} }] });
+    expect(sansType.oeuvres.map((o) => [o.type, o.racine?.source ?? null])).toEqual([['futur', null], ['reelle', null]]);
   });
 
   it('compose une visite chronologique, avec une part de futur', () => {

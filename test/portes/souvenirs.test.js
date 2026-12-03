@@ -30,6 +30,15 @@ describe('compteur des réveils', () => {
     expect(s.etat().plusReveilles.map((x) => x.id)).toEqual(['a', 'b']);
   });
 
+  it('ne cite plus une œuvre sortie des collections, sans toucher au total', () => {
+    const s = creerSouvenirs({ fichier: null });
+    s.reveiller(oeuvre);
+    s.reveiller({ id: 'retiree', titre: 'Ancienne' });
+    const etat = s.etat((id) => (id === 'a' ? 'A' : undefined));
+    expect(etat).toMatchObject({ total: 2, dernier: null, plusReveilles: [{ id: 'a', titre: 'A', reveils: 1 }] });
+    expect(s.etat((id) => id).dernier.id).toBe('retiree');
+  });
+
   it('s’ouvre au site par une route JSON validée', async () => {
     const { app, logger } = appMcp({ souvenirs: creerSouvenirs({ fichier: null, parVisiteur: 3 }) });
     for (const corps of [{}, { id: '' }, { id: { $gt: '' } }, { id: 'x'.repeat(81) }]) {

@@ -41,10 +41,13 @@ describe('composer_visite_guidee', () => {
     expect(page.text).toContain(`href="/musee/?visite=${donnees.code}"`);
     expect(page.text).toContain('href="/visite#oeuvre-jardin-orbital"');
     expect(page.text).toContain('2041, souvenir du futur');
+    expect(page.text.replace(/\u00a0|\u202f/g, ' ')).toContain('Né d’un fait réel : La salade cultivée dans la station spatiale (2015)');
+    expect(page.text).toContain('href="https://science.nasa.gov/mission/station/"');
 
     const terminal = await request(app).get(`/parcours/${donnees.code}`).set('User-Agent', 'curl/8.5.0').set('Accept', '*/*');
     expect(terminal.headers['content-type']).toContain('text/plain');
     expect(terminal.text).toContain('Philae se pose sur une comète');
+    expect(terminal.text.replace(/\s+/g, ' ')).toContain('Né d’un fait réel : La salade');
     expect(terminal.text).toContain(`https://musee.test/musee/?visite=${donnees.code}`);
     expect(Math.max(...terminal.text.split('\n').map((l) => [...l].length))).toBeLessThanOrEqual(80);
   });
@@ -58,6 +61,13 @@ describe('composer_visite_guidee', () => {
     expect([page.status, page.text.includes('Visite introuvable')]).toEqual([404, true]);
     const terminal = await request(app).get('/parcours/%3Cscript%3E').set('Accept', '*/*');
     expect([terminal.status, terminal.text]).toEqual([404, 'Aucune visite ne porte ce code.\n']);
+  });
+
+  it('tient pour inconnue une visite dont toutes les œuvres ont quitté les collections', async () => {
+    const { app, visites } = appAvec();
+    const { visite } = visites.composer({ ids: ['retiree', 'disparue'] });
+    expect((await request(app).get(`/api/visites/${visite.code}`)).status).toBe(404);
+    expect((await request(app).get(`/parcours/${visite.code}`).set('Accept', 'text/html')).status).toBe(404);
   });
 
   it.each([
