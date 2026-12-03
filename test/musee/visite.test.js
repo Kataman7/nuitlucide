@@ -101,6 +101,10 @@ describe('rendu de la visite', () => {
     expect(html).toContain('Voir la Terre depuis la baie, dans le musée en 3D');
   });
 
+  it('mène à la page de sobriété depuis son pied de page', () => {
+    expect(renderVisite(musee, editions)).toContain('<a href="/sobriete">Sobriété</a>');
+  });
+
   it('ouvre la salle de jeu des souvenirs, avec la machine à portée de main', () => {
     const html = renderVisite(musee, editions);
     expect(html).toContain('id="salle-casino"');
