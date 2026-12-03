@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiguiller, cachePour, candidats, cleSecours, clientTerminal, gardableEnSecours, originEnPanne } from '../../edge/aiguillage.js';
+import { aiguiller, cachePour, candidats, cleSecours, clientTerminal, dureeCacheEdge, gardableEnSecours, originEnPanne } from '../../edge/aiguillage.js';
 
 const NAVIGATEUR = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8', 'user-agent': 'Mozilla/5.0 Chrome/131' };
 const route = (adresse, { methode = 'GET', entetes = NAVIGATEUR, manetteEdge = true } = {}) =>
@@ -74,6 +74,17 @@ describe('cache navigateur', () => {
     expect(cachePour('/vendor/three/three.module.js')).toBe('public, max-age=604800');
     expect(cachePour('/assets/hall.webp')).toMatch(/max-age=604800/);
     expect(cachePour('/musee/3d/salle.glb')).toMatch(/max-age=604800/);
+  });
+});
+
+describe('cache court à l’edge', () => {
+  it('ne vise que les lectures calculées au démarrage du serveur, sans paramètres', () => {
+    const u = (c) => new URL(`https://nuitlucide.fr${c}`);
+    expect(dureeCacheEdge('GET', u('/api/musee'))).toBe(60);
+    expect(dureeCacheEdge('GET', u('/visite'))).toBe(60);
+    expect(dureeCacheEdge('GET', u('/api/musee?x=1'))).toBe(0);
+    expect(dureeCacheEdge('POST', u('/api/musee'))).toBe(0);
+    expect(dureeCacheEdge('GET', u('/api/souvenirs'))).toBe(0);
   });
 });
 

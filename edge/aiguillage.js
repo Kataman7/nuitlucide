@@ -85,4 +85,13 @@ export function cleSecours(url, terminal) {
   return cle.toString();
 }
 
+// Réponses du serveur calculées une fois au démarrage (données du musée, pages rendues) :
+// gardées quelques secondes dans le cache du datacenter, le navigateur revalide toujours.
+const COURTES = new Map([
+  ['/api/musee', 60],
+  ['/visite', 60],
+  ['/credits', 60],
+]);
+export const dureeCacheEdge = (methode, url) => (methode === 'GET' && !url.search ? (COURTES.get(url.pathname) ?? 0) : 0);
+
 export const MESSAGE_PANNE = 'Le serveur du musée ne répond pas pour le moment. La visite 3D continue ; le guide et le labo reviennent bientôt.';
