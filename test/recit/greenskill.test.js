@@ -160,6 +160,12 @@ describe('règles JavaScript et 3D', () => {
     expect(regles(boucleRendu("console.log('image');"))).toContain('console-rendu');
   });
 
+  it('repère la compilation des shaders interrogée à chaque image et laissée vérifiée', () => {
+    expect(regles(boucleRendu('if (renderer.isReady(scene, camera)) pret();'))).toContain('etat-shader-rendu');
+    expect(regles('const renderer = new THREE.WebGLRenderer();')).toEqual(['verification-shaders']);
+    expect(regles('const r = new WebGLRenderer();\nr.debug.checkShaderErrors = false;')).toEqual([]);
+  });
+
   it('repère une boucle de rendu inline passée à setAnimationLoop', () => {
     const code = 'renderer.setAnimationLoop(() => {\n  const q = new Quaternion();\n  renderer.render(s, c);\n});';
     expect(regles(code)).toEqual(expect.arrayContaining(['alloc-rendu', 'rendu-hors-ecran']));

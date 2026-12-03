@@ -70,6 +70,16 @@ export const REGLES_LIGNE = [
     correctif: 'Chaque lumière ponctuelle s’ajoute au calcul de chaque pixel éclairé : cuire l’éclairage dans une texture, ou garder 1 à 3 lumières.',
   },
   {
+    id: 'etat-shader-rendu',
+    titre: 'État de compilation des shaders lu à chaque image',
+    ressource: 'GPU',
+    gravite: 'haute',
+    langages: JS,
+    contexte: 'rendu',
+    motif: /\.(?:isReady|getProgramParameter|getShaderParameter|getProgramInfoLog)\s*\(/,
+    correctif: 'Ne jamais interroger la compilation dans la boucle : le pilote termine alors la compilation sur-le-champ (0,3 à 1,8 s mesurées sous ANGLE). Compiler à l’avance (renderer.compileAsync) et attendre la promesse hors de la boucle.',
+  },
+  {
     id: 'mise-en-page-rendu',
     titre: 'Mise en page forcée à chaque image',
     ressource: 'CPU',
@@ -287,6 +297,19 @@ export const REGLES_FICHIER = [
       const lignes = [];
       analyse.lignesMasquees.forEach((l, i) => { if (motif.test(l)) lignes.push(i + 1); motif.lastIndex = 0; });
       return lignes.length > 3 ? [lignes[3]] : [];
+    },
+  },
+  {
+    id: 'verification-shaders',
+    titre: 'Vérification des shaders laissée active en production',
+    ressource: 'GPU',
+    gravite: 'basse',
+    langages: JS,
+    correctif: 'renderer.debug.checkShaderErrors = false hors développement : la vérification relit le résultat de chaque compilation et la rend bloquante.',
+    verifier(analyse) {
+      if (analyse.masque.includes('checkShaderErrors')) return [];
+      const n = analyse.lignesMasquees.findIndex((l) => /\bnew\s+(?:THREE\.)?WebGLRenderer\s*\(/.test(l));
+      return n === -1 ? [] : [n + 1];
     },
   },
   {

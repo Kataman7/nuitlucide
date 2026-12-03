@@ -78,6 +78,19 @@ Une boucle de rendu tourne 60 à 120 fois par seconde. Tout ce qui y est fait se
 - Coût évité : le coût de chaque pixel éclairé croît avec le nombre de lumières, et chaque changement de nombre recompile les shaders.
 - Mesure : temps d'image et nombre de programmes de shader (`renderer.info.programs.length`).
 
+### `etat-shader-rendu` : état de compilation des shaders lu à chaque image
+- Ressource : GPU (compilation forcée, image bloquée). Gravité haute. Contexte : image. Langage : JS.
+- Fautif : `if (renderer.isReady?.(scene, camera)) afficher();` ou `gl.getProgramParameter(p, gl.LINK_STATUS)` dans la boucle.
+- Correctif : compiler à l'avance, hors de la boucle : `await renderer.compileAsync(scene, camera);` puis démarrer l'animation.
+- Coût évité : le pilote doit finir la compilation sur-le-champ ; sous ANGLE (Chrome sous Windows), nous avons mesuré 0,3 à 1,8 s bloquées par image au premier rendu.
+- Mesure : nombre d'images de plus de 100 ms pendant les 5 premières secondes.
+
+### `verification-shaders` : vérification des shaders laissée active en production
+- Ressource : GPU. Gravité basse. Contexte : fichier qui crée un `WebGLRenderer`. Langage : JS.
+- Correctif : `renderer.debug.checkShaderErrors = false;` en production (le garder en développement).
+- Coût évité : chaque compilation devient bloquante, car le résultat est relu aussitôt.
+- Mesure : durée du premier rendu complet.
+
 ### `mise-en-page-rendu` : mise en page forcée à chaque image
 - Ressource : CPU. Gravité moyenne. Contexte : image. Langage : JS.
 - Fautif : `const h = conteneur.offsetHeight;` ou `getBoundingClientRect()` dans la boucle.
