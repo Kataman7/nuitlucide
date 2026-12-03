@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aEnvoyer, direction, oeuvreVisee, torchesProches } from '../../www/musee/multi/calcul.js';
+import { aEnvoyer, direction, oeuvreVisee, pointAuBord, torchesProches } from '../../www/musee/multi/calcul.js';
 import { creerTampon, melanger } from '../../www/musee/multi/lissage.js';
 
 const proche = (a, b) => expect(a).toBeCloseTo(b, 5);
@@ -42,6 +42,22 @@ describe('calculs du musée partagé', () => {
     expect(t[0].force).toBe(1);
     proche(t[0].y, 1.42);
     proche(t[0].dz, -1);
+  });
+
+  it('place le repère d’un visiteur hors champ sur le bord, dans sa direction', () => {
+    const droite = pointAuBord(3, 0, false, 800, 600);
+    expect(droite).toMatchObject({ x: 772, y: 300 });
+    proche(droite.angle, 0);
+    const haut = pointAuBord(0, 5, false, 800, 600);
+    expect(haut.x).toBe(400);
+    proche(haut.y, 28);
+    // dans le dos, à droite de l'écran une fois projeté : le repère passe à gauche
+    expect(pointAuBord(0.5, 0, true, 800, 600).x).toBe(28);
+    // pile derrière : en bas
+    proche(pointAuBord(0, 0, true, 800, 600).y, 572);
+    const coin = pointAuBord(2, 2, false, 800, 600);
+    expect(coin.x).toBeLessThanOrEqual(772);
+    expect(coin.y).toBeGreaterThanOrEqual(28);
   });
 
   it('n’envoie qu’à plusieurs, au rythme demandé, et seulement si on a bougé', () => {

@@ -1,7 +1,7 @@
 // Le musée partagé : les autres visiteurs, leurs lampes, leurs signes et le réveil commun.
 // Branché par le moteur (www/musee/moteur/jeu.js) avec ?multi=1 ; ?multi=12 simule 11 visiteurs
 // sans réseau, pour mesurer la fluidité. Seul, ou si le serveur ne répond pas, rien ne change.
-import { aEnvoyer, oeuvreVisee, torchesProches } from './calcul.js';
+import { aEnvoyer, oeuvreVisee, pointAuBord, torchesProches } from './calcul.js';
 import { monterCalque } from './calque.js';
 import { creerTampon } from './lissage.js';
 import { lirePosition } from './protocole.js';
@@ -10,6 +10,8 @@ import { creerSilhouettes } from './silhouettes.js';
 
 const VISEE_MS = 200;
 const DUREE_SIGNE = 2500;
+const DUREE_SUIVRE = 10000; // « Suis-moi » reste affiché le temps de se retrouver
+const PORTEE_REPERES = 30; // au-delà, pas de repère au bord de l'écran
 
 const couleurCss = (doc, nom, defaut) => {
   const v = doc.defaultView?.getComputedStyle?.(doc.documentElement).getPropertyValue(nom).trim();
@@ -89,7 +91,7 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     } else if (m.t === 'p') {
       const v = lirePosition(m.v);
       if (v) ajouter(m.i, undefined, v, t);
-    } else if (m.t === 'e' && autres.has(m.i)) autres.get(m.i).signe = { e: m.e, jusqua: t + DUREE_SIGNE };
+    } else if (m.t === 'e' && autres.has(m.i)) autres.get(m.i).signe = { e: m.e, jusqua: t + (m.e === 'suivre' ? DUREE_SUIVRE : DUREE_SIGNE) };
     else if (m.t === 'hz') moi.hz = Math.min(m.hz, moi.hz);
     else if (m.t === 'commun' && Array.isArray(m.i)) reveilCommun(m);
   }
@@ -120,10 +122,14 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     calque.placer(
       liste.map((a) => {
         ecran.set(a.v[0], a.v[1] + 0.35, a.v[2]);
-        const nettete = netteteNom(ecran.distanceTo(camera.position));
+        const distance = ecran.distanceTo(camera.position);
+        const nettete = netteteNom(distance);
         ecran.project(camera);
-        const visible = nettete > 0 && ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
-        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible, nettete } };
+        const dansChamp = ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
+        const visible = nettete > 0 && dansChamp;
+        // hors champ mais pas trop loin : un repère au bord de l'écran, dans sa direction
+        const bord = !dansChamp && distance <= PORTEE_REPERES ? pointAuBord(ecran.x, ecran.y, ecran.z > 1, largeur, hauteur) : null;
+        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible, nettete, bord } };
       }),
     );
     torchesAutres?.definir(torchesProches(camera.position, liste));
