@@ -168,6 +168,20 @@ export function creerSite({
   }
 
   // ---------- Manette ----------
+  // ---------- Musée partagé ----------
+  // Remplit instance-1, puis instance-2… (409 = pleine). Au-delà, 503 : le visiteur reste en solo.
+  async function multiSocket(requete, url, env) {
+    if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
+    if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
+    const max = env.INSTANCES ? Number(env.MULTI_INSTANCES ?? 4) : 0;
+    for (let k = 1; k <= max; k++) {
+      const instance = env.INSTANCES.get(env.INSTANCES.idFromName(`instance-${k}`));
+      const reponse = await instance.fetch(new Request('https://instance/', requete));
+      if (reponse.status !== 409) return reponse;
+    }
+    return new Response('musée partagé complet', { status: 503 });
+  }
+
   async function manetteSocket(requete, url, env) {
     if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
     if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
@@ -232,6 +246,8 @@ export function creerSite({
         return statique(requete, url, env, ctx);
       case 'manette-socket':
         return manetteSocket(requete, url, env);
+      case 'multi-socket':
+        return multiSocket(requete, url, env);
       case 'manette-qr':
         return manetteQr(url, env);
       case 'manette-page':

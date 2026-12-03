@@ -1,12 +1,14 @@
 // Aiguillage à l'edge : ce qui se sert depuis les fichiers déployés près du visiteur,
 // et ce qui part au serveur d'origine. Logique pure, sans dépendance au runtime.
 import { isTerminalClient } from '../src/render/negotiate.js';
+import { CHEMIN as CHEMIN_MULTI } from '../www/musee/multi/protocole.js';
 
 // Toujours vivantes : jamais servies depuis les fichiers statiques.
 const VIVANTES = /^\/(api|mcp|admin)(\/|$)|^\/sante$/;
 const MANETTE_SOCKET = '/manette/ws';
 const MANETTE_QR = '/manette/qr.svg';
 const PAGE_MANETTE = /^\/m(\/[^/]+)?\/?$/;
+const MULTI_SOCKET = CHEMIN_MULTI;
 
 // Le même test que le serveur (src/render/negotiate.js), appliqué aux en-têtes d'une Request.
 export function clientTerminal(url, entetes) {
@@ -25,6 +27,7 @@ export function aiguiller({ methode, url, entetes, manetteEdge = true }) {
   const lecture = methode === 'GET' || methode === 'HEAD';
   const terminal = clientTerminal(url, entetes);
   if (manetteEdge && url.pathname === MANETTE_SOCKET) return { type: 'manette-socket' };
+  if (url.pathname === MULTI_SOCKET) return { type: 'multi-socket' };
   // Un navigateur venu en http repart en https ; curl reçoit le contenu tel quel.
   if (lecture && !terminal && url.protocol === 'http:') return { type: 'redirection', vers: `https://${url.host}${url.pathname}${url.search}` };
   const manette = url.pathname.startsWith('/manette/') || PAGE_MANETTE.test(url.pathname);
