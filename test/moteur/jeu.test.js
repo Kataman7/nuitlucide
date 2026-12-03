@@ -64,6 +64,7 @@ function preparerPage() {
     <aside id="cartel"><h2 data-cartel="titre"></h2><p data-cartel="annee"></p><p data-cartel="resume"></p></aside>
     <p><strong id="compteur-nombre"></strong> <span id="compteur"></span></p>
     <div id="joystick"><span></span></div>
+    <button id="borne" hidden></button>
     <button id="gyro" hidden aria-pressed="false"></button>`;
   const canvas = document.querySelector('#scene');
   canvas.requestPointerLock = vi.fn();
@@ -71,10 +72,10 @@ function preparerPage() {
 }
 
 // lance le jeu et rend une boucle pilotable
-function lancer({ fenetre = fausseFenetre(), params, sansPage = false } = {}) {
+function lancer({ fenetre = fausseFenetre(), params, sansPage = false, importerModule = async () => ({ default: null }) } = {}) {
   ici.renderer = fauxRenderer();
   const canvas = sansPage ? document.createElement('canvas') : preparerPage();
-  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
+  const jeu = lancerJeu({ canvas, doc: document, fenetre, importerJetons: jetonsFactices, importerModule, ...(params === undefined ? {} : { params: new URLSearchParams(params) }) });
   let now = 1000;
   const images = (n, ecart = 1000 / 60) => {
     for (let i = 0; i < n; i++) {
@@ -402,5 +403,74 @@ describe('lancerJeu : variantes', () => {
   it('cache le bouton du gyroscope sans capteur', () => {
     lancer({ fenetre: fausseFenetre({ tactile: true }) });
     expect(document.querySelector('#gyro').hidden).toBe(true);
+  });
+});
+
+describe('lancerJeu : modules', () => {
+  const attendre = () => new Promise((r) => setTimeout(r, 0));
+
+  it('monte un module dès le hall, montre son invite, assoit le visiteur et le relève avec Échap', async () => {
+    const surImage = vi.fn();
+    const module = {
+      nom: 'monde',
+      zones: ['hall'],
+      monter(c) {
+        c.interactions.ajouter({
+          id: 'banc',
+          position: { x: 0, z: 7.2 },
+          rayon: 2,
+          libelle: 's’asseoir',
+          action: () => c.assise.prendre({ position: { x: 1, y: 1.2, z: 6 }, regard: { yaw: 0, pitch: 0 } }),
+        });
+      },
+      surImage,
+    };
+    const importerModule = vi.fn(async (url) => (url.includes('monde') ? { default: () => module } : { default: null }));
+    const { jeu, fenetre, images } = lancer({ importerModule });
+    images(6);
+    await attendre();
+    await attendre();
+    images(2);
+    expect(importerModule).toHaveBeenCalledWith('/musee/monde/monde.js');
+    expect(surImage).toHaveBeenCalled();
+    expect(document.querySelector('.calque-modules')).not.toBeNull();
+    const bouton = document.querySelector('#borne');
+    expect(bouton.hidden).toBe(false);
+    expect(bouton.textContent).toBe('E : s’asseoir');
+    clavier(fenetre, 'keydown', 'KeyE');
+    expect(jeu.modules.assise.assis).toBe(true);
+    images(2);
+    expect(jeu.moteur.camera.position.y).toBeCloseTo(1.2, 6);
+    expect(bouton.hidden).toBe(true);
+    // assis, on ne marche pas
+    clavier(fenetre, 'keydown', 'KeyW');
+    images(20);
+    clavier(fenetre, 'keyup', 'KeyW');
+    expect(jeu.moteur.camera.position.z).toBeCloseTo(6, 6);
+    clavier(fenetre, 'keydown', 'Escape');
+    expect(jeu.modules.assise.assis).toBe(false);
+    // la salle de jeu n'est pas vue : elle n'est pas chargée
+    expect(importerModule).not.toHaveBeenCalledWith('/musee/casino/casino.js');
+    expect(typeof jeu.brancher).toBe('function');
+    // le bouton (téléphone) et le A de la manette passent aussi par l'invite
+    images(2);
+    bouton.click();
+    expect(jeu.modules.assise.assis).toBe(true);
+    clavier(fenetre, 'keydown', 'Escape');
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    expect(jeu.modules.assise.assis).toBe(true);
+  });
+
+  it('?modules=0 ne branche aucun module, et un module absent est écarté sans bruit', async () => {
+    const importerModule = vi.fn(async () => ({ default: null }));
+    const sans = lancer({ importerModule, params: 'modules=0' });
+    sans.images(8);
+    await attendre();
+    expect(importerModule).not.toHaveBeenCalled();
+    const avec = lancer({ importerModule });
+    avec.images(8);
+    await attendre();
+    await attendre();
+    expect(avec.jeu.erreursModules.map((e) => e.nom)).toEqual(['monde']);
   });
 });
