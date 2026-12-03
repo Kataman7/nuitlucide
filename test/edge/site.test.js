@@ -116,6 +116,13 @@ describe('site à l’edge : fichiers statiques', () => {
     expect(new URL(versOrigine.mock.calls[0][0].url).pathname).toBe('/visite');
   });
 
+  it('lit directement l’accueil et les fichiers à extension, sans attendre la liste', async () => {
+    const { demander, assets } = monter({ fichiers: { '/_fichiers.json': JSON.stringify(['/index.html']) } });
+    await demander('/');
+    await demander('/styles.css');
+    expect(assets.vus).toEqual(['/index.html', '/styles.css']);
+  });
+
   it('avec la liste des fichiers construite, n’essaie que les fichiers qui existent', async () => {
     const { demander, assets, versOrigine } = monter({ fichiers: { '/_fichiers.json': JSON.stringify(['/index.html', '/credits.html']) } });
     await demander('/visite');
