@@ -1,0 +1,61 @@
+/* Le monde : sous-titres du conservateur et panneau de la borne « Ton souvenir du futur ».
+   Mise en page seulement : couleurs, polices et tailles viennent des jetons de /styles.css. */
+
+.monde-sous-titre {
+  position: fixed;
+  left: 50%;
+  bottom: var(--e-7);
+  transform: translateX(-50%);
+  max-width: min(var(--mesure), calc(100vw - 2 * var(--marge)));
+  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  background: var(--nuit-voile);
+  color: var(--lune);
+  font-family: var(--police-texte);
+  font-size: var(--t-texte);
+  line-height: var(--interligne);
+  pointer-events: none;
+  z-index: 30;
+}
+.monde-sous-titre[hidden] { display: none; }
+.monde-sous-titre-qui {
+  display: block;
+  color: var(--brume);
+  font-size: var(--t-mention);
+  font-weight: var(--graisse-forte);
+}
+
+.monde-borne {
+  position: fixed;
+  top: 50%;
+  right: var(--marge);
+  transform: translateY(-50%);
+  width: min(var(--largeur-cartel), calc(100vw - 2 * var(--marge)));
+  max-height: calc(100vh - 2 * var(--e-6));
+  overflow-y: auto;
+  padding: var(--e-6);
+  background: var(--nuit-700);
+  color: var(--lune);
+  font-family: var(--police-texte);
+  font-size: var(--t-texte);
+  line-height: var(--interligne);
+  z-index: 40;
+}
+.monde-borne-titre {
+  margin: 0 0 var(--e-4);
+  font-family: var(--police-titre);
+  font-size: var(--t-titre-3);
+  font-weight: var(--graisse-reveillee);
+  font-variation-settings: 'FLAR' var(--flair-reveille);
+  line-height: var(--interligne-titre);
+  color: var(--lampe);
+}
+.monde-borne-intro, .monde-borne-etape { margin: 0 0 var(--e-4); color: var(--brume); }
+.monde-borne-phrase { margin: 0 0 var(--e-5); font-size: var(--t-chapeau); }
+.monde-borne-question { margin: 0 0 var(--e-5); padding: 0; border: 0; }
+.monde-borne-question legend { margin: 0 0 var(--e-3); padding: 0; font-size: var(--t-chapeau); }
+.monde-borne-choix { display: grid; gap: var(--e-2); }
+.monde-borne-option { width: 100%; min-height: var(--cible); text-align: left; }
+.monde-borne-actions { display: flex; flex-wrap: wrap; gap: var(--e-3); }
+.monde-borne-erreur { margin: 0 0 var(--e-4); color: var(--signal); }
+.monde-borne .cartel { margin: 0 0 var(--e-5); }

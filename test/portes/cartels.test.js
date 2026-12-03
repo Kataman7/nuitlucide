@@ -2,7 +2,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { chargerMusee, creerMusee } from '../../src/mcp/musee.js';
-import { pageOeuvre, pageSalle } from '../../src/render/cartels.js';
+import { pageOeuvre, pageSalle, pageVisite } from '../../src/render/cartels.js';
 import { displayWidth, WIDTH } from '../../src/render/terminal.js';
 import { appMcp, musee } from './outils.js';
 
@@ -10,6 +10,37 @@ const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' };
 const SITE = 'https://nuitlucide.fr';
 const aPlat = (texte) => texte.replace(/\s+/g, ' ');
 const tropLarges = (texte) => texte.split('\n').filter((l) => displayWidth(l) > WIDTH);
+
+describe('la visite sans 3D au terminal', () => {
+  const fixtures = musee();
+
+  it('donne pour chaque cartel la commande qui l’ouvre, sur 80 colonnes', async () => {
+    const r = await request(appMcp().app).get('/visite').set(CURL);
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toContain('text/plain');
+    expect(r.headers.vary).toContain('User-Agent');
+    expect(tropLarges(r.text)).toEqual([]);
+    expect(r.text).toContain('LA VISITE, SALLE PAR SALLE');
+    for (const o of fixtures.oeuvres) expect(r.text).toContain(`curl -sL https://musee.test/oeuvre/${o.id}\n`);
+    expect(r.text).toContain('▌ Espace');
+    expect(r.text).not.toContain('▌ Savoir et numérique'); // salle sans cartel
+  });
+
+  it('laisse la page au navigateur et aux demandes sans en-tête', async () => {
+    const { app } = appMcp();
+    app.get('/visite', (_req, res) => res.type('html').send('<h1>La visite</h1>'));
+    const navigateur = await request(app).get('/visite').set('Accept', 'text/html');
+    expect(navigateur.headers['content-type']).toContain('text/html');
+    expect((await request(app).get('/visite')).headers['content-type']).toContain('text/html');
+    expect((await request(app).get('/visite?format=text')).headers['content-type']).toContain('text/plain');
+  });
+
+  it('le dit quand les collections sont vides', () => {
+    const page = pageVisite({ musee: creerMusee(), site: SITE });
+    expect(page).toContain('Aucun cartel à lire pour le moment.');
+    expect(page).not.toContain('/oeuvre/');
+  });
+});
 
 describe('les cartels au terminal', () => {
   it('raconte une œuvre avec sa racine et sa source, sur 80 colonnes', async () => {

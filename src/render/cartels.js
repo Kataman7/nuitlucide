@@ -1,7 +1,7 @@
-// Les salles et les cartels pour le terminal : « curl -sL nuitlucide.fr/salle/espace », puis
-// « curl -sL nuitlucide.fr/oeuvre/… ». Un navigateur est renvoyé au même endroit de la visite.
+// La visite, les salles et les cartels pour le terminal : « curl -sL nuitlucide.fr/visite », puis
+// /salle/espace ou /oeuvre/…. Un navigateur est renvoyé au même endroit de la visite.
 import { isTerminalClient, sendText } from './negotiate.js';
-import { renderPage } from './terminal.js';
+import { renderPage, WIDTH, wrap } from './terminal.js';
 
 const REFERENCE_MAX = 80;
 
@@ -55,6 +55,29 @@ export function pageSalle(s, { musee, site }) {
   });
 }
 
+// La visite sans 3D au terminal : salle par salle, chaque cartel et la commande qui l'ouvre.
+export function pageVisite({ musee, site }) {
+  const commande = (o) => `    curl -sL ${site}/oeuvre/${encodeURIComponent(o.id)}`;
+  const entree = (o) => [...wrap(avecAnnee(o), WIDTH - 2).map((l) => `  ${l}`), commande(o)];
+  const salles = musee.salles
+    .map((s) => ({ titre: s.nom, brut: musee.dansSalle(s.id).flatMap(entree) }))
+    .filter((s) => s.brut.length);
+  const n = musee.oeuvres.length;
+  return renderPage({
+    titre: 'La visite, salle par salle',
+    sousTitre: `${n} cartel${n > 1 ? 's' : ''}. Sous chaque titre, la commande qui l’ouvre avec sa source.`,
+    sections: salles.length ? salles : [{ texte: 'Aucun cartel à lire pour le moment.' }],
+    liens: [
+      { label: 'La visite dans un navigateur', url: `${site}/visite` },
+      { label: 'Tout le musée au terminal', url: site },
+    ],
+  });
+}
+
+// La page de la visite répond aussi aux demandes sans aucun en-tête : le texte n'est rendu qu'à un
+// client qui se présente, ou qui le demande.
+const veutLeTexte = (req) => isTerminalClient(req) && (req.query.format === 'text' || Boolean(req.headers['user-agent']));
+
 // Au terminal, une adresse qui ne mène à rien rend le plan : chaque salle et sa commande.
 export function pageInconnue({ musee, site }) {
   return renderPage({
@@ -68,6 +91,7 @@ export function pageInconnue({ musee, site }) {
 }
 
 export function routesCartels(app, { musee, site }) {
+  app.get('/visite', (req, res, next) => (veutLeTexte(req) ? sendText(res, pageVisite({ musee, site })) : next()));
   const montrer = (nature, trouver, page) => app.get(`/${nature}/:ref`, (req, res, next) => {
     const fiche = req.params.ref.length <= REFERENCE_MAX && trouver(req.params.ref);
     // La référence saisie n'est jamais recopiée dans la réponse.

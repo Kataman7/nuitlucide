@@ -5,12 +5,14 @@
 // Sécurité : quatre outils lisent, deux agissent sans rien effacer (un compteur qui monte, une visite
 // publiée sous un code) ; chaque entrée est validée et bornée ; le débit est limité ; les réponses ne
 // contiennent que les fiches du musée, jamais de texte écrit par un autre visiteur.
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { completable } from '@modelcontextprotocol/sdk/server/completable.js';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
-import { routesCartels } from '../render/cartels.js';
-import { chargerMusee } from './musee.js';
+import { pageOeuvre, routesCartels } from '../render/cartels.js';
+import { chargerMusee, normaliser } from './musee.js';
 import { creerSouvenirs, REFUS, routesSouvenirs } from './souvenirs.js';
 import { creerLimite, visiteurDe } from './stockage.js';
 import { AMBIANCES, creerVisites, ETAPES, REFUS_VISITES, routesVisites, versParcours } from './visites.js';
@@ -230,6 +232,22 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
       messages: [{ role: 'user', content: { type: 'text', text: `Fais-moi visiter le musée Nuit Lucide sur le thème « ${theme} » : lance la visite, compose-la pour que je puisse la suivre dans le musée, raconte l’étape la plus belle avec sa racine réelle et sa source, puis propose-moi de la réveiller.` } }],
     }),
   );
+  // Les salles proposées à la saisie : celles qui mènent à au moins une racine sourcée.
+  const sallesEnracinees = (saisie) => musee.salles
+    .filter((s) => musee.dansSalle(s.id).some((o) => o.racine?.source))
+    .map((s) => s.nom)
+    .filter((nom) => normaliser(nom).startsWith(normaliser(saisie)));
+  server.registerPrompt(
+    'reussite_reelle',
+    {
+      title: 'La réussite bien réelle',
+      description: 'Derrière un souvenir imaginé, le fait réel et sa source',
+      argsSchema: { salle: completable(z.string().max(60), sallesEnracinees) },
+    },
+    ({ salle }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: `Dans la salle « ${salle} » du musée Nuit Lucide, cherche les souvenirs qui mènent à une source, choisis-en un et raconte sa racine : la réussite bien réelle, sa date et sa source. Sépare clairement le fait réel du souvenir imaginé.` } }],
+    }),
+  );
   server.registerPrompt(
     'trois_heures_du_matin',
     { title: '3 h du matin', description: 'Il fait noir, un souvenir du futur s’efface : à toi de le retenir' },
@@ -244,6 +262,20 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   );
   server.registerResource('compteur', 'musee://compteur', { title: 'Souvenirs réveillés par les visiteurs', mimeType: 'application/json' }, async (uri) =>
     json(uri, souvenirs.etat((id) => musee.oeuvre(id)?.titre)),
+  );
+  // Chaque cartel est aussi une ressource : le même texte que « curl /oeuvre/<id> ».
+  server.registerResource(
+    'cartel',
+    new ResourceTemplate('musee://oeuvre/{id}', {
+      list: async () => ({ resources: musee.oeuvres.map((o) => ({ uri: `musee://oeuvre/${encodeURIComponent(o.id)}`, name: o.titre, mimeType: 'text/plain' })) }),
+      complete: { id: (saisie) => musee.oeuvres.map((o) => o.id).filter((id) => id.startsWith(saisie.toLowerCase())).slice(0, 20) },
+    }),
+    { title: 'Cartel d’une œuvre', description: 'Le cartel complet d’un souvenir, avec sa racine réelle et sa source', mimeType: 'text/plain' },
+    async (uri, { id }) => {
+      const o = musee.oeuvres.find((x) => x.id === id);
+      if (!o) throw new McpError(ErrorCode.InvalidParams, 'Aucune œuvre à cette adresse.');
+      return { contents: [{ uri: uri.href, mimeType: 'text/plain', text: pageOeuvre(o, { musee, site }) }] };
+    },
   );
 
   return server;
