@@ -20,7 +20,7 @@ export function padEnd(str, width) {
 }
 
 // En français, « : ; ! ? » restent avec le mot qui précède, et les guillemets avec leur contenu.
-const LIEN = /\s+(?=[:;!?»](?:\s|$))|(?<=«)\s+/g;
+const LIEN = /\s(?=[:;!?»](?:\s|$))|(?<=«)\s/g; // une seule espace, sans retour arrière
 const COLLE = '\u0001';
 
 /** Coupe un texte en lignes de `width` colonnes maximum, sans couper les mots. */
