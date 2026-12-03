@@ -120,6 +120,18 @@ describe('raconter_oeuvre', () => {
   });
 });
 
+describe('une fiche sans année ni résumé', () => {
+  it('se raconte et se liste sans parenthèses vides', async () => {
+    const nue = creerMusee({ oeuvres: [{ id: 'nue', titre: 'La carte sans date', salle: 'reserve', racine: { titre: 'Un relevé ancien' } }] });
+    const { app } = appMcp({ musee: nue });
+    const r = await outil(app, 'raconter_oeuvre', { id: 'nue' });
+    expect(r.phrase).toBe('La carte sans date : cartel ci-dessous. Né d’un fait réel : Un relevé ancien.');
+    expect(r.donnees.qui).toBeUndefined();
+    expect(r.donnees.visuel).toBeUndefined();
+    expect((await outil(app, 'chercher_oeuvre', {})).phrase).toBe('1 œuvre(s) trouvée(s) : La carte sans date');
+  });
+});
+
 describe('lancer_visite', () => {
   it('compose un parcours numéroté', async () => {
     const { app } = appMcp();
