@@ -8,7 +8,7 @@ export const MOTIF = { min: 3, max: 280 };
 
 // Texte d'un visiteur : une seule ligne, sans caractères de contrôle, sans lien (pas de réclame).
 export function nettoyerMotif(motif) {
-  if (typeof motif !== 'string') return { erreur: 'Écrivez le motif de votre décision.' };
+  if (typeof motif !== 'string') return { erreur: 'Écris le motif de ta décision.' };
   const texte = motif.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (texte.length < MOTIF.min || texte.length > MOTIF.max) return { erreur: `Le motif fait entre ${MOTIF.min} et ${MOTIF.max} caractères.` };
   if (/https?:|www\./i.test(texte)) return { erreur: 'Pas de lien dans le motif.' };
@@ -38,10 +38,10 @@ export function creerDecisions({
         .reverse();
     },
     ajouter({ cas, choix, motif }, visiteur = 'inconnu') {
-      if (!Object.hasOwn(CHOIX, choix)) return { statut: 400, erreur: 'Choisissez « accepter » ou « verifier ».' };
+      if (!Object.hasOwn(CHOIX, choix)) return { statut: 400, erreur: 'Choisis « accepter » ou « verifier ».' };
       const net = nettoyerMotif(motif);
       if (net.erreur) return { statut: 400, erreur: net.erreur };
-      if (!rythme(visiteur) || !journee('tous')) return { statut: 429, erreur: 'Beaucoup de décisions d’un coup : réessayez plus tard.' };
+      if (!rythme(visiteur) || !journee('tous')) return { statut: 429, erreur: 'Beaucoup de décisions d’un coup : réessaie plus tard.' };
       const { dernier, decisions } = stockage.lire();
       const mesure = cas.mesures[0];
       const decision = {
