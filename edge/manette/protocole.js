@@ -19,6 +19,7 @@ export function tirerCode(tirer = hasard) {
 const CHAMPS = {
   o: { a: [0, 360], b: [-180, 180], g: [-90, 90] }, // orientation en degrés
   p: { x: [-1, 1], y: [-1, 1] }, // pavé tactile
+  j: { x: [-1, 1], y: [-1, 1] }, // joystick : x vers la droite, y vers le bas de l'écran du téléphone
 };
 const BOUTON = /^[a-z0-9-]{1,20}$/;
 
