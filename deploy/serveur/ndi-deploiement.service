@@ -1,0 +1,9 @@
+[Unit]
+Description=Nuit de l'Info 2026 - met en ligne origin/main
+
+[Service]
+Type=oneshot
+ExecStart=%h/bin/ndi-deployer
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=300

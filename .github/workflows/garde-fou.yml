@@ -1,0 +1,32 @@
+# Jidoka sur chaque pull request : tests, couverture ≥ 80 % et dépendances saines.
+# Contrôle obligatoire de la protection de main : une PR rouge ne peut pas être fusionnée.
+# Le workflow d'appel Toyota (appeler-tps-challenge.yml) tourne, lui, sur main ; on n'y touche jamais.
+name: Garde-fou
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garde-fou-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests et couverture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests et couverture (src/ et www/)
+        run: npx vitest run --coverage --coverage.thresholds.lines=80 --coverage.thresholds.statements=80 --coverage.thresholds.functions=80
+      - name: Aucune faille haute ou critique
+        run: npm audit --audit-level=high

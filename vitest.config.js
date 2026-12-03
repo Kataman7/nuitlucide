@@ -1,0 +1,18 @@
+import { defineConfig } from 'vitest/config';
+
+// Pas de seuil de couverture ici : le CI Toyota lance `npm test` avec cette
+// config, et un seuil raté y ferait échouer les tests. Les seuils sont
+// vérifiés avant chaque push par test/outils/garde-fou.mjs.
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['test/**/*.test.js'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+      // Même périmètre que SonarCloud : tout le code exécutable hors tests,
+      // front compris (www/). Un fichier absent du rapport compte comme non couvert.
+      include: ['src/**/*.js', 'www/**/*.js'],
+    },
+  },
+});

@@ -1,0 +1,10 @@
+[Unit]
+Description=Nuit de l'Info 2026 - regarde origin/main chaque minute
+
+[Timer]
+# À la 30e seconde : décalé des tâches du serveur qui tournent en début de minute.
+OnCalendar=*-*-* *:*:30
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

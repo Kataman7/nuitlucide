@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Sur le VPS : met en ligne origin/main, puis vérifie /sante. Si le site ne répond
+# pas, revient tout seul à la version d'avant.
+#   ndi-deployer          ce que lance le minuteur chaque minute : ne fait rien si
+#                         origin/main a déjà été tenté
+#   ndi-deployer <sha>    déploiement forcé de ce commit (deploy/deployer.sh)
+# Installé dans ~/bin par deploy/installer-serveur.sh. Le serveur n'est jamais
+# modifié à la main : ~/app est un clone du dépôt public.
+set -euo pipefail
+export PATH="$HOME/.local/node/bin:$PATH" XDG_RUNTIME_DIR="/run/user/$(id -u)"
+TENTE="$HOME/.ndi-deploye"
+JOURNAL="$HOME/logs/deploiements.log"
+
+exec 9>"$HOME/.ndi-deployer.lock"
+flock -n 9 || { echo "Un déploiement est déjà en cours."; exit 0; }
+
+cd ~/app
+if ! git fetch -q origin main 2>/dev/null; then
+  echo "origin/main introuvable (dépôt encore vide ?) : rien à faire."
+  exit 0
+fi
+CIBLE="$(git rev-parse "${1:-origin/main}")"
+if [ $# -eq 0 ] && [ "$CIBLE" = "$(cat "$TENTE" 2>/dev/null || true)" ]; then
+  exit 0
+fi
+AVANT="$(git rev-parse HEAD)"
+
+note() { printf '%s %s\n' "$(date '+%F %T')" "$*" | tee -a "$JOURNAL"; }
+installer() {
+  git checkout -q --force --detach "$1" \
+    && npm ci --omit=dev --no-audit --no-fund --loglevel=error \
+    && systemctl --user restart ndi-app.service
+}
+repond() {
+  for _ in $(seq 1 30); do
+    curl -fs http://127.0.0.1:3000/sante >/dev/null && return 0
+    sleep 0.5
+  done
+  return 1
+}
+
+# La version tentée est notée d'abord : une version cassée n'est pas retentée chaque minute.
+echo "$CIBLE" > "$TENTE"
+note "Déploiement de ${CIBLE:0:7} : $(git log -1 --format=%s "$CIBLE")"
+if installer "$CIBLE" && repond; then
+  note "✅ ${CIBLE:0:7} en ligne"
+  exit 0
+fi
+note "❌ ${CIBLE:0:7} : le site ne répond pas, retour à ${AVANT:0:7}"
+if installer "$AVANT" && repond; then
+  note "↩️  ${AVANT:0:7} rétabli"
+else
+  note "🚨 ${AVANT:0:7} ne répond pas non plus : intervention nécessaire"
+fi
+exit 1
