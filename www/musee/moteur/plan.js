@@ -11,6 +11,8 @@ export const HALL = { id: 'hall', x0: -7, x1: 7, z0: -9, z1: 9, hauteur: 6.5 };
 export const GALERIE = { id: 'galerie', nom: 'La grande galerie', x0: -3, x1: 3, z0: -57, z1: -9, hauteur: 5.2 };
 const SALLE = { profondeur: 14, longueur: 11, pas: 12, hauteur: 5 };
 const FINALE = { x0: -8, x1: 8, z0: -73, z1: -57, hauteur: 6 };
+// la baie d'observation (id « baie ») : au-delà de la salle des 20 ans, même largeur, on y entre par son mur nord
+export const BAIE = { profondeur: 16, hauteur: 6 };
 // œuvres exposées dans le hall (et nulle part ailleurs)
 export const PHARES_DU_HALL = ['tuile-mer-2034', 'atelier-vaccins-2031', 'courbe-redescend-2033'];
 // les trois œuvres du hall, une par place : celles que les fiches marquent phare (champ `phare` : 1, 2, 3), sinon
@@ -35,6 +37,7 @@ export const AMBIANCES = {
   savoir: { mur: 0x6b3a35, sol: 0xa89a86 },
   entraide: { mur: 0x7a5040, sol: 0xb3a690 },
   'nuit-info': { mur: 0x2c4a4e, sol: 0x8f8a80 },
+  baie: { mur: 0x1d2430, sol: 0x6f727a, etoiles: true },
   guide: { mur: 0x5e5850, sol: 0xa89a86 },
   machine: { mur: 0x5a2c2c, sol: 0x8f8a80 },
   labo: { mur: 0x3f4a52, sol: 0x9a968e },
@@ -72,7 +75,8 @@ const rect = (r) => ({ ...r, cx: (r.x0 + r.x1) / 2, cz: (r.z0 + r.z1) / 2 });
 export function placerSalles(salles) {
   const autres = salles.filter((s) => s.id !== 'hall').sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99));
   const finale = autres.find((s) => s.id === 'nuit-info') ?? null;
-  const cotes = autres.filter((s) => s !== finale);
+  const baie = autres.find((s) => s.id === 'baie') ?? null;
+  const cotes = autres.filter((s) => s !== finale && s !== baie);
   const places = [];
   cotes.forEach((s, k) => {
     const cote = k % 2 === 0 ? 'ouest' : 'est';
@@ -84,9 +88,19 @@ export function placerSalles(salles) {
     const xPorte = cote === 'ouest' ? GALERIE.x0 : GALERIE.x1;
     places.push({ ...r, id: s.id, nom: s.nom, type: s.type, cote, porte: { x: xPorte, z: r.cz, axe: 'z', largeur: LARGEUR_PORTE } });
   });
+  let fond = { id: 'galerie', ...GALERIE, x0: FINALE.x0, x1: FINALE.x1 };
   if (finale) {
     const r = appliquerDisposition(rect({ ...FINALE }), finale.disposition);
-    places.push({ ...r, id: finale.id, nom: finale.nom, type: finale.type, cote: 'nord', porte: { x: 0, z: GALERIE.z0, axe: 'x', largeur: LARGEUR_PORTE } });
+    fond = { ...r, id: finale.id, nom: finale.nom, type: finale.type, cote: 'nord', porte: { x: 0, z: GALERIE.z0, axe: 'x', largeur: LARGEUR_PORTE } };
+    places.push(fond);
+  }
+  if (baie) {
+    // la baie prolonge le musée au nord : son mur sud est le mur nord de la salle qu'elle prolonge, percé d'une porte
+    const r = rect({ x0: fond.x0, x1: fond.x1, z0: fond.z0 - BAIE.profondeur, z1: fond.z0, hauteur: finale ? fond.hauteur : BAIE.hauteur });
+    const porte = { x: (r.x0 + r.x1) / 2, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE };
+    // sans salle des 20 ans, la baie ferme la galerie à sa place (côté nord, avec son propre mur d'entrée)
+    places.push({ ...r, id: baie.id, nom: baie.nom, type: baie.type, cote: finale ? 'fond' : 'nord', via: fond.id, annexe: true, porte });
+    if (finale) fond.portesFond = [porte];
   }
   return places;
 }
@@ -108,10 +122,12 @@ function mursDeSalle(s) {
     ajouter(s.x0, s.z0, s.x1, s.z0);
     ajouter(s.x0, s.z1, s.x1, s.z1);
   } else {
-    ajouter(s.x0, s.z0, s.x1, s.z0);
+    // mur du fond, percé s'il donne sur une salle plus loin (la baie)
+    for (const morceau of couperAuxPortes(s.x0, s.x1, (s.portesFond ?? []).map((p) => ({ centre: p.x, largeur: p.largeur })))) ajouter(morceau.debut, s.z0, morceau.fin, s.z0);
     ajouter(s.x0, s.z0, s.x0, s.z1);
     ajouter(s.x1, s.z0, s.x1, s.z1);
-    for (const morceau of couperAuxPortes(s.x0, s.x1, [{ centre: s.porte.x, largeur: s.porte.largeur }])) ajouter(morceau.debut, s.z1, morceau.fin, s.z1);
+    // côté entrée : le mur percé de la porte, sauf pour la baie (c'est le mur du fond de la salle qu'elle prolonge)
+    if (s.cote === 'nord') for (const morceau of couperAuxPortes(s.x0, s.x1, [{ centre: s.porte.x, largeur: s.porte.largeur }])) ajouter(morceau.debut, s.z1, morceau.fin, s.z1);
   }
   return m;
 }
@@ -202,7 +218,8 @@ export function devant(place, recul = 2.4) {
 export function placerLucioles(places, annees, imposees = []) {
   const parAnnee = new Map(imposees.map((l) => [String(l.annee), l]));
   const coins = [];
-  places.forEach((s, i) => {
+  // les annexes (la baie) n'ont pas de luciole : celles des autres salles ne bougent pas quand on en ajoute une
+  places.filter((s) => !s.annexe).forEach((s, i) => {
     const h = hacher(i + 1);
     coins.push([s.x0 + 0.7, 0.35 + h * 0.4, s.z0 + 0.7], [s.x1 - 0.7, s.hauteur - 0.7 - h * 0.6, s.z1 - 0.7]);
   });

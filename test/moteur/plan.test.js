@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BAIE,
   BORNES,
   couperAuxPortes,
   devant,
@@ -152,6 +153,36 @@ describe('le plan du musée', () => {
     expect(ids).not.toContain('atelier-vaccins-2031');
     const objet = plan.exposition.flatMap((e) => e.oeuvres).find((o) => o.id === 'objet-2040');
     expect(objet).toMatchObject({ forme: 'visuel', support: 'socle' });
+  });
+
+  it('ajoute la baie au-delà de la salle des 20 ans, sans rien déplacer d’autre', () => {
+    const avec = [...SALLES, { id: 'baie', nom: 'La baie d’observation', type: 'special', ordre: 10 }];
+    const sans = planMusee(SALLES, OEUVRES);
+    const plan = planMusee(avec, OEUVRES);
+    const finale = plan.places.find((p) => p.id === 'nuit-info');
+    const baie = plan.places.find((p) => p.id === 'baie');
+    expect(baie).toMatchObject({ x0: finale.x0, x1: finale.x1, z1: finale.z0, z0: finale.z0 - BAIE.profondeur, cote: 'fond', via: 'nuit-info', annexe: true });
+    expect(baie.porte).toMatchObject({ x: 0, z: finale.z0, axe: 'x' });
+    // les autres salles, leurs œuvres et les lucioles ne bougent pas
+    const lieux = (p) => p.places.filter((s) => s.id !== 'baie').map(({ id, x0, x1, z0, z1 }) => ({ id, x0, x1, z0, z1 }));
+    expect(lieux(plan)).toEqual(lieux(sans));
+    expect(plan.lucioles).toEqual(sans.lucioles);
+    expect(plan.exposition.filter((e) => e.salle.id !== 'baie').map((e) => e.oeuvres)).toEqual(sans.exposition.map((e) => e.oeuvres));
+    // le mur nord des 20 ans est percé de la porte, la baie n'a pas de mur d'entrée en double
+    const nordFinale = plan.murs.filter((m) => m.salle === 'nuit-info' && m.z0 === finale.z0 && m.z1 === finale.z0);
+    expect(nordFinale).toHaveLength(2);
+    for (const m of nordFinale) expect(m.x1 <= -1.3 || m.x0 >= 1.3).toBe(true);
+    const mursBaie = plan.murs.filter((m) => m.salle === 'baie');
+    expect(mursBaie).toHaveLength(3);
+    expect(mursBaie.some((m) => m.z0 === finale.z0 && m.z1 === finale.z0)).toBe(false);
+    expect(zoneDe(0, baie.cz, plan.places)).toBe('baie');
+  });
+
+  it('sans salle des 20 ans, la baie ferme la galerie avec son propre mur d’entrée', () => {
+    const plan = planMusee([...SALLES.filter((s) => s.id !== 'nuit-info'), { id: 'baie', nom: 'Baie', ordre: 10 }], OEUVRES);
+    const baie = plan.places.find((p) => p.id === 'baie');
+    expect(baie).toMatchObject({ z1: GALERIE.z0, cote: 'nord', via: 'galerie' });
+    expect(plan.murs.filter((m) => m.salle === 'baie')).toHaveLength(5);
   });
 
   it('assemble le plan : murs, exposition sans doublon, bornes des défis, zones', () => {
