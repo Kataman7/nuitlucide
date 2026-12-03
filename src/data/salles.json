@@ -428,5 +428,12 @@
     "type": "special",
     "ordre": 10,
     "description": "Derrière la vitre, la Terre de 2046 : des cicatrices de feux, des côtes qui ont changé, et partout des forêts qui repoussent."
+  },
+  {
+    "id": "casino",
+    "nom": "La salle de jeu des souvenirs",
+    "type": "special",
+    "ordre": 11,
+    "description": "Des machines à sous où l’on s’assoit, une table de blackjack tenue par un croupier automate, des automates qui bluffent au poker. On n’y mise que des jetons gagnés en visitant, et chaque gain fait découvrir un souvenir."
   }
 ]
