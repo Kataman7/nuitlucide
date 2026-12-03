@@ -20,6 +20,8 @@ import {
 import { codeValide, origineAcceptee, tirerCode } from './manette/protocole.js';
 
 const MARQUE = 'X-Nuitlucide-Edge';
+// Qui a servi, et quel commit de main est en ligne à l'edge (passé par edge/deployer.sh).
+const marque = (env, qui) => ({ [MARQUE]: qui, 'X-Nuitlucide-Version': env.VERSION_SITE ?? 'locale' });
 const ESSAIS_CODE = 5;
 
 function avecEntetes(reponse, entetes) {
@@ -100,8 +102,8 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
     const cle = cleSecours(url, terminal);
     if (originEnPanne(reponse)) {
       const copie = requete.method === 'GET' ? await copieDeSecours(env, url, terminal, cle) : undefined;
-      if (copie) return avecEntetes(copie, { [MARQUE]: 'secours', 'Cache-Control': 'no-cache' });
-      return avecEntetes(horsLigne(url, terminal), { ...ENTETES_SECURITE, [MARQUE]: 'hors-ligne' });
+      if (copie) return avecEntetes(copie, { ...marque(env, 'secours'), 'Cache-Control': 'no-cache' });
+      return avecEntetes(horsLigne(url, terminal), { ...ENTETES_SECURITE, ...marque(env, 'hors-ligne') });
     }
     if (gardableEnSecours(requete.method, url, reponse)) {
       const copie = new Response(reponse.clone().body, {
@@ -135,7 +137,7 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
       if (requete.method === 'GET' && reponse.status === 200 && page) compterVue(requete, url, env, ctx);
       // Une page a aussi une version texte pour curl, à la même adresse.
       const negociation = page ? { Vary: 'Accept, User-Agent' } : {};
-      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), [MARQUE]: 'statique' });
+      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique') });
     }
     return origine(requete, url, env, ctx); // pas de fichier : peut-être une route du serveur
   }
@@ -175,16 +177,16 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
     return new Response('aucun salon libre', { status: 503 });
   }
 
-  function manetteQr(url) {
+  function manetteQr(url, env) {
     const demande = String(url.searchParams.get('code') ?? '').toUpperCase();
     if (!codeValide(demande)) return Response.json({ erreur: 'code invalide' }, { status: 400, headers: ENTETES_SECURITE });
     const svg = qr(`${url.origin}/m/${demande}`, { border: 2, pixelSize: 8, ecc: 'M' });
-    return new Response(svg, { headers: { ...ENTETES_SECURITE, 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', [MARQUE]: 'manette' } });
+    return new Response(svg, { headers: { ...ENTETES_SECURITE, 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', ...marque(env, 'manette') } });
   }
 
   async function manettePage(requete, url, env) {
     const reponse = await env.ASSETS.fetch(new Request(new URL('/manette.html', url), { method: requete.method, headers: requete.headers }));
-    return avecEntetes(reponse, { ...ENTETES_SECURITE, 'Cache-Control': 'no-cache', [MARQUE]: 'manette' });
+    return avecEntetes(reponse, { ...ENTETES_SECURITE, 'Cache-Control': 'no-cache', ...marque(env, 'manette') });
   }
 
   // ---------- Point d'entrée ----------
@@ -199,7 +201,7 @@ export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSeco
       case 'manette-socket':
         return manetteSocket(requete, url, env);
       case 'manette-qr':
-        return manetteQr(url);
+        return manetteQr(url, env);
       case 'manette-page':
         return manettePage(requete, url, env);
       default:

@@ -18,8 +18,10 @@ fi
 WRANGLER="${WRANGLER:-npx --yes wrangler@4.170.0}"
 
 node edge/construire.js
+# Le commit en ligne se lit ensuite dans l'en-tête X-Nuitlucide-Version de chaque page.
+VERSION_SITE="$(git rev-parse --short=7 HEAD 2>/dev/null || echo inconnue)"
 if [ "${1:-}" = "preprod" ]; then
-  $WRANGLER deploy -c edge/wrangler.jsonc --env preprod
+  $WRANGLER deploy -c edge/wrangler.jsonc --env preprod --var "VERSION_SITE:$VERSION_SITE"
 else
-  $WRANGLER deploy -c edge/wrangler.jsonc
+  $WRANGLER deploy -c edge/wrangler.jsonc --var "VERSION_SITE:$VERSION_SITE"
 fi
