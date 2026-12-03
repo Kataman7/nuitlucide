@@ -1,0 +1,160 @@
+// Le site servi depuis l'edge. Les fichiers statiques (www/ et /vendor/) partent du
+// datacenter le plus proche ; le reste (API, MCP, rendu texte pour curl…) va au serveur
+// d'origine. Si l'origine tombe, le musée reste jouable : seules les parties vivantes
+// s'éteignent, et les dernières lectures publiques sont resservies depuis l'edge.
+import { renderSVG } from 'uqr';
+import {
+  ENTETES_SECURITE,
+  MESSAGE_PANNE,
+  aiguiller,
+  cachePour,
+  candidats,
+  cleSecours,
+  clientTerminal,
+  gardableEnSecours,
+  originEnPanne,
+} from './aiguillage.js';
+import { codeValide, origineAcceptee, tirerCode } from './manette/protocole.js';
+
+const MARQUE = 'X-Nuitlucide-Edge';
+const ESSAIS_CODE = 5;
+
+function avecEntetes(reponse, entetes) {
+  const copie = new Response(reponse.body, reponse);
+  for (const [nom, valeur] of Object.entries(entetes)) copie.headers.set(nom, valeur);
+  return copie;
+}
+
+const pageHtml = (reponse) => (reponse.headers.get('content-type') ?? '').includes('text/html');
+
+/**
+ * @param {object} deps
+ * @param {(req: Request) => Promise<Response>} [deps.versOrigine] fetch vers le serveur d'origine
+ * @param {() => Cache} [deps.cacheSecours] cache de l'edge (caches.default)
+ */
+export function creerSite({ versOrigine = (r) => fetch(r), cacheSecours = () => caches.default, qr = renderSVG, code = tirerCode } = {}) {
+  // ---------- Origine ----------
+  function requeteOrigine(requete, url, env) {
+    const base = env.ORIGINE ? new URL(env.ORIGINE) : url;
+    if (base.host === url.host) return requete;
+    const relayee = new Request(new URL(url.pathname + url.search, base), requete);
+    // En préproduction l'origine a un autre nom : la page vient bien du site, on le dit à l'origine.
+    if (relayee.headers.get('origin') === url.origin) relayee.headers.set('origin', base.origin);
+    return relayee;
+  }
+
+  function horsLigne(url, terminal) {
+    if (url.pathname.startsWith('/api/')) {
+      return Response.json({ erreur: MESSAGE_PANNE, horsLigne: true }, { status: 503, headers: { 'Retry-After': '30' } });
+    }
+    if (terminal) return new Response(`${MESSAGE_PANNE}\n`, { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '30' } });
+    const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nuit Lucide</title><link rel="stylesheet" href="/styles.css"><main><h1>Un instant…</h1><p>${MESSAGE_PANNE}</p><p><a href="/musee/">Entrer dans le musée</a></p></main></html>`;
+    return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '30' } });
+  }
+
+  async function origine(requete, url, env, ctx) {
+    const terminal = clientTerminal(url, requete.headers);
+    let reponse = null;
+    try {
+      reponse = await versOrigine(requeteOrigine(requete, url, env));
+    } catch {
+      reponse = null;
+    }
+    const cle = cleSecours(url, terminal);
+    if (originEnPanne(reponse)) {
+      const copie = requete.method === 'GET' ? await cacheSecours().match(cle).catch(() => undefined) : undefined;
+      if (copie) return avecEntetes(copie, { [MARQUE]: 'secours', 'Cache-Control': 'no-cache' });
+      return avecEntetes(horsLigne(url, terminal), { ...ENTETES_SECURITE, [MARQUE]: 'hors-ligne' });
+    }
+    if (gardableEnSecours(requete.method, url, reponse)) {
+      const copie = new Response(reponse.clone().body, {
+        status: 200,
+        headers: { 'Content-Type': reponse.headers.get('content-type') ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=604800' },
+      });
+      ctx.waitUntil(cacheSecours().put(cle, copie).catch(() => undefined));
+    }
+    return reponse;
+  }
+
+  // ---------- Fichiers statiques ----------
+  async function statique(requete, url, env, ctx) {
+    for (const { fichier, rediriger } of candidats(url.pathname)) {
+      const reponse = await env.ASSETS.fetch(new Request(new URL(fichier, url), { method: requete.method, headers: requete.headers }));
+      if (reponse.status === 404) continue;
+      if (rediriger) return Response.redirect(new URL(rediriger + url.search, url).toString(), 301);
+      const page = pageHtml(reponse);
+      if (requete.method === 'GET' && reponse.status === 200 && page) compterVue(requete, url, env, ctx);
+      // Une page a aussi une version texte pour curl, à la même adresse.
+      const negociation = page ? { Vary: 'Accept, User-Agent' } : {};
+      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), [MARQUE]: 'statique' });
+    }
+    return origine(requete, url, env, ctx); // pas de fichier : peut-être une route du serveur
+  }
+
+  // L'audience sans cookie est comptée par le serveur : on lui signale la page vue,
+  // en tâche de fond (un octet demandé), sans retarder le visiteur.
+  function compterVue(requete, url, env, ctx) {
+    const entetes = new Headers({ accept: 'text/html', range: 'bytes=0-0' });
+    for (const nom of ['user-agent', 'dnt']) if (requete.headers.has(nom)) entetes.set(nom, requete.headers.get(nom));
+    const signal = requeteOrigine(new Request(url, { headers: entetes }), url, env);
+    ctx.waitUntil(
+      Promise.resolve()
+        .then(() => versOrigine(signal))
+        .then((r) => r.body?.cancel())
+        .catch(() => undefined),
+    );
+  }
+
+  // ---------- Manette ----------
+  async function manetteSocket(requete, url, env) {
+    if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
+    if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
+    const role = url.searchParams.get('role');
+    const salon = (nom, params) => {
+      const stub = env.SALONS.get(env.SALONS.idFromName(nom));
+      return stub.fetch(new Request(`https://salon/?${new URLSearchParams(params)}`, requete));
+    };
+    if (role !== 'ecran') {
+      const demande = String(url.searchParams.get('code') ?? '').toUpperCase();
+      return salon(codeValide(demande) ? demande : '-', { role: role ?? '', code: demande });
+    }
+    for (let essai = 0; essai < ESSAIS_CODE; essai++) {
+      const nouveau = code();
+      const reponse = await salon(nouveau, { role: 'ecran', code: nouveau });
+      if (reponse.status !== 409) return reponse;
+    }
+    return new Response('aucun salon libre', { status: 503 });
+  }
+
+  function manetteQr(url) {
+    const demande = String(url.searchParams.get('code') ?? '').toUpperCase();
+    if (!codeValide(demande)) return Response.json({ erreur: 'code invalide' }, { status: 400, headers: ENTETES_SECURITE });
+    const svg = qr(`${url.origin}/m/${demande}`, { border: 2, pixelSize: 8, ecc: 'M' });
+    return new Response(svg, { headers: { ...ENTETES_SECURITE, 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', [MARQUE]: 'manette' } });
+  }
+
+  async function manettePage(requete, url, env) {
+    const reponse = await env.ASSETS.fetch(new Request(new URL('/manette.html', url), { method: requete.method, headers: requete.headers }));
+    return avecEntetes(reponse, { ...ENTETES_SECURITE, 'Cache-Control': 'no-cache', [MARQUE]: 'manette' });
+  }
+
+  // ---------- Point d'entrée ----------
+  return async function servir(requete, env, ctx) {
+    const url = new URL(requete.url);
+    const route = aiguiller({ methode: requete.method, url, entetes: requete.headers, manetteEdge: env.MANETTE !== 'origine' });
+    switch (route.type) {
+      case 'redirection':
+        return Response.redirect(route.vers, 301);
+      case 'statique':
+        return statique(requete, url, env, ctx);
+      case 'manette-socket':
+        return manetteSocket(requete, url, env);
+      case 'manette-qr':
+        return manetteQr(url);
+      case 'manette-page':
+        return manettePage(requete, url, env);
+      default:
+        return origine(requete, url, env, ctx);
+    }
+  };
+}

@@ -12,7 +12,9 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       // Même périmètre que SonarCloud : tout le code exécutable hors tests,
       // front compris (www/). Un fichier absent du rapport compte comme non couvert.
-      include: ['src/**/*.js', 'www/**/*.js'],
+      include: ['src/**/*.js', 'www/**/*.js', 'edge/**/*.js'],
+      // Copies construites pour l'edge (edge/construire.js) : pas du code à nous.
+      exclude: ['edge/dist/**', 'edge/.wrangler/**'],
     },
   },
 });
