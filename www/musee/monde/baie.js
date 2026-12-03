@@ -66,7 +66,9 @@ export function amenagerBaie(b = BAIE_DEFAUT) {
     largeur: Math.min(11, R.profondeur * 0.6),
     hauteur: 2.6,
   };
-  return { bancs, borne, mur, repere: R };
+  // le cartel de la Terre, devant la vitre, entre deux bancs, tourné vers la salle
+  const cartel = { ...R.point(2.2, -3), orientation: orientationVers(-ax, -az) };
+  return { bancs, borne, mur, cartel, repere: R };
 }
 
 // deux bancs dans l'axe de la galerie, entre les portes : assis, on lève les yeux vers la voûte

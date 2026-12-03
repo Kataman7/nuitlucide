@@ -201,6 +201,28 @@ export function creerSite({
   // ---------- Manette ----------
   // ---------- Musée partagé ----------
   // Remplit instance-1, puis instance-2… (409 = pleine). Au-delà, 503 : le visiteur reste en solo.
+  // Compteur en direct : lucioles connectées au musée partagé, toutes instances confondues.
+  // Gardé 15 s dans le cache du datacenter : au plus une tournée des instances par 15 s.
+  async function lucioles(url, env, ctx) {
+    const cle = `${url.origin}/__edge/lucioles`;
+    const garde = await cacheSecours().match(cle).catch(() => undefined);
+    if (garde) return avecEntetes(garde, { ...marque(env, 'lucioles') });
+    const max = env.INSTANCES ? Number(env.MULTI_INSTANCES ?? 4) : 0;
+    const comptes = await Promise.all(
+      Array.from({ length: max }, (_, k) =>
+        env.INSTANCES.get(env.INSTANCES.idFromName(`instance-${k + 1}`))
+          .fetch(new Request('https://instance/compte'))
+          .then((r) => r.json())
+          .then((c) => c.n ?? 0)
+          .catch(() => 0),
+      ),
+    );
+    const corps = { lucioles: comptes.reduce((a, b) => a + b, 0), depuis: new Date(horloge()).toISOString() };
+    const reponse = Response.json(corps, { headers: { 'Cache-Control': 'public, max-age=15' } });
+    ctx.waitUntil(cacheSecours().put(cle, reponse.clone()).catch(() => undefined));
+    return avecEntetes(reponse, { ...ENTETES_SECURITE, ...marque(env, 'lucioles') });
+  }
+
   async function multiSocket(requete, url, env) {
     if (requete.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
     if (!origineAcceptee(requete.headers.get('origin'), url.host)) return new Response('origine refusée', { status: 403 });
@@ -296,6 +318,8 @@ export function creerSite({
         return manetteSocket(requete, url, env);
       case 'casino-socket':
         return casinoSocket(requete, url, env);
+      case 'lucioles':
+        return lucioles(url, env, ctx);
       case 'multi-socket':
         return multiSocket(requete, url, env);
       case 'manette-qr':
