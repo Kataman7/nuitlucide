@@ -6,6 +6,10 @@
 /* L'axe « flair » de Commissioner s'anime : enregistré pour pouvoir passer en transition. */
 @property --flair { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --lr { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --lx { syntax: '<length-percentage>'; inherits: false; initial-value: 50%; }
+@property --ly { syntax: '<length-percentage>'; inherits: false; initial-value: 50%; }
+/* Héritage explicite limité aux deux calques qui lisent la position de la lampe. */
+.eclairage > .eclairage-jour, .eclairage::before { --lx: inherit; --ly: inherit; }
 
 :root {
   color-scheme: dark;
