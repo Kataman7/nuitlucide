@@ -161,7 +161,8 @@ describe('le plan du musée', () => {
     const plan = planMusee(avec, OEUVRES);
     const finale = plan.places.find((p) => p.id === 'nuit-info');
     const baie = plan.places.find((p) => p.id === 'baie');
-    expect(baie).toMatchObject({ x0: finale.x0, x1: finale.x1, z1: finale.z0, z0: finale.z0 - BAIE.profondeur, cote: 'fond', via: 'nuit-info', annexe: true });
+    // les mesures attendues par le module monde : 22 × 20 m, 8 m sous plafond, la vitre au nord
+    expect(baie).toMatchObject({ x0: -11, x1: 11, z0: -93, z1: -73, hauteur: BAIE.hauteur, cote: 'fond', via: 'nuit-info', annexe: true, vitre: 'nord' });
     expect(baie.porte).toMatchObject({ x: 0, z: finale.z0, axe: 'x' });
     // les autres salles, leurs œuvres et les lucioles ne bougent pas
     const lieux = (p) => p.places.filter((s) => s.id !== 'baie').map(({ id, x0, x1, z0, z1 }) => ({ id, x0, x1, z0, z1 }));
@@ -172,9 +173,17 @@ describe('le plan du musée', () => {
     const nordFinale = plan.murs.filter((m) => m.salle === 'nuit-info' && m.z0 === finale.z0 && m.z1 === finale.z0);
     expect(nordFinale).toHaveLength(2);
     for (const m of nordFinale) expect(m.x1 <= -1.3 || m.x0 >= 1.3).toBe(true);
+    // il monte jusqu'au plafond de la baie
+    for (const m of nordFinale) expect(m.hauteur).toBe(BAIE.hauteur);
     const mursBaie = plan.murs.filter((m) => m.salle === 'baie');
-    expect(mursBaie).toHaveLength(3);
-    expect(mursBaie.some((m) => m.z0 === finale.z0 && m.z1 === finale.z0)).toBe(false);
+    // deux piliers et l'allège de la vitre, deux côtés, et les deux bouts de mur d'entrée qui dépassent des 20 ans
+    expect(mursBaie).toHaveLength(7);
+    expect(mursBaie.filter((m) => m.z0 === baie.z0 && m.z1 === baie.z0).map((m) => m.hauteur)).toEqual([BAIE.hauteur, BAIE.hauteur, BAIE.allege]);
+    const entree = mursBaie.filter((m) => m.z0 === finale.z0 && m.z1 === finale.z0);
+    expect(entree.map((m) => [m.x0, m.x1])).toEqual([
+      [-11, -8],
+      [8, 11],
+    ]);
     expect(zoneDe(0, baie.cz, plan.places)).toBe('baie');
   });
 
@@ -182,7 +191,7 @@ describe('le plan du musée', () => {
     const plan = planMusee([...SALLES.filter((s) => s.id !== 'nuit-info'), { id: 'baie', nom: 'Baie', ordre: 10 }], OEUVRES);
     const baie = plan.places.find((p) => p.id === 'baie');
     expect(baie).toMatchObject({ z1: GALERIE.z0, cote: 'nord', via: 'galerie' });
-    expect(plan.murs.filter((m) => m.salle === 'baie')).toHaveLength(5);
+    expect(plan.murs.filter((m) => m.salle === 'baie')).toHaveLength(7);
   });
 
   it('assemble le plan : murs, exposition sans doublon, bornes des défis, zones', () => {

@@ -75,6 +75,10 @@ describe('les salles autour du hall', () => {
     expect(salles.zones.get('galerie').portails.map((p) => p.vers)).not.toContain('baie');
     salles.construire(baie);
     expect(baie.groupe.children.length).toBeGreaterThan(1);
+    // la vitre au nord : du verre, pas un mur
+    const verre = baie.groupe.getObjectByName('vitre');
+    expect(verre.material).toBe(monde.kit.verre);
+    expect(verre.userData.coque).toBe(true);
   });
 
   it('écarte les plaques du mur du fond de la porte de la baie', () => {

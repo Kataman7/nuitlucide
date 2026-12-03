@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boiteCentree, boiteDuMur } from './collisions.js';
 import { dessinerEnseigne, dessinerVerriere, OEUVRES, poserOeuvre, toile } from './hall.js';
-import { AMBIANCES, EPAISSEUR, GALERIE, HALL, HAUTEUR_PORTE, planMusee, zoneDe } from './plan.js';
+import { AMBIANCES, BAIE, EPAISSEUR, GALERIE, HALL, HAUTEUR_PORTE, planMusee, zoneDe } from './plan.js';
 
 // couleur des objets en volume (forme et couleur définies avec les œuvres du hall)
 const COULEURS = new Map(OEUVRES.map((o) => [o.id, o.couleur]));
@@ -135,6 +135,18 @@ function porte(kit, s, hauteurMur, matMur) {
   return g;
 }
 
+// la vitre de la baie : un verre additif entre les piliers, au-dessus de l'allège ; derrière, le ciel du module monde
+export function vitre(kit, s) {
+  const largeur = s.x1 - s.x0 - 2 * BAIE.pilier;
+  const hauteur = s.hauteur - BAIE.allege;
+  const geo = new THREE.PlaneGeometry(largeur, hauteur).translate((s.x0 + s.x1) / 2, BAIE.allege + hauteur / 2, s.z0 + EPAISSEUR / 2 + 0.01);
+  const verre = new THREE.Mesh(geo, kit.verre);
+  verre.name = 'vitre';
+  verre.renderOrder = 6;
+  verre.userData.coque = true;
+  return verre;
+}
+
 // la galerie : sol, plafond à verrières, bancs, et ses murs percés des portes
 function galerie(kit, murs) {
   const r = { ...GALERIE, cx: (GALERIE.x0 + GALERIE.x1) / 2, cz: (GALERIE.z0 + GALERIE.z1) / 2 };
@@ -188,6 +200,7 @@ export function construireSalles({ salles, fiches, kit, hall = null, boites = []
       const matMur = kit.tm({ color: amb.mur, map: kit.texMur });
       z.groupe.add(coque(kit, s, plan.murs.filter((m) => m.salle === s.id), amb, { etoiles: amb.etoiles }));
       z.groupe.add(porte(kit, s, s.cote === 'ouest' || s.cote === 'est' ? GALERIE.hauteur : s.hauteur, matMur));
+      if (s.vitre === 'nord') z.groupe.add(vitre(kit, s));
       for (const place of places) {
         const fiche = parId.get(place.id) ?? { id: place.id };
         const o = { ...fiche, ...place, couleur: COULEURS.get(place.id) ?? 0xd9d2c3 };

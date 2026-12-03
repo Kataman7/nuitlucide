@@ -11,8 +11,9 @@ export const HALL = { id: 'hall', x0: -7, x1: 7, z0: -9, z1: 9, hauteur: 6.5 };
 export const GALERIE = { id: 'galerie', nom: 'La grande galerie', x0: -3, x1: 3, z0: -57, z1: -9, hauteur: 5.2 };
 const SALLE = { profondeur: 14, longueur: 11, pas: 12, hauteur: 5 };
 const FINALE = { x0: -8, x1: 8, z0: -73, z1: -57, hauteur: 6 };
-// la baie d'observation (id « baie ») : au-delà de la salle des 20 ans, même largeur, on y entre par son mur nord
-export const BAIE = { profondeur: 16, hauteur: 6 };
+// la baie d'observation (id « baie ») : au-delà de la salle des 20 ans, centrée sur elle, on y entre par son mur nord ;
+// au nord, une vitre de toute la largeur (entre deux piliers, au-dessus d'une allège) donne sur la Terre
+export const BAIE = { largeur: 22, profondeur: 20, hauteur: 8, pilier: 1.5, allege: 0.9 };
 // œuvres exposées dans le hall (et nulle part ailleurs)
 export const PHARES_DU_HALL = ['tuile-mer-2034', 'atelier-vaccins-2031', 'courbe-redescend-2033'];
 // les trois œuvres du hall, une par place : celles que les fiches marquent phare (champ `phare` : 1, 2, 3), sinon
@@ -37,7 +38,7 @@ export const AMBIANCES = {
   savoir: { mur: 0x6b3a35, sol: 0xa89a86 },
   entraide: { mur: 0x7a5040, sol: 0xb3a690 },
   'nuit-info': { mur: 0x2c4a4e, sol: 0x8f8a80 },
-  baie: { mur: 0x1d2430, sol: 0x6f727a, etoiles: true },
+  baie: { mur: 0x1d2430, sol: 0x6f727a },
   guide: { mur: 0x5e5850, sol: 0xa89a86 },
   machine: { mur: 0x5a2c2c, sol: 0x8f8a80 },
   labo: { mur: 0x3f4a52, sol: 0x9a968e },
@@ -96,11 +97,16 @@ export function placerSalles(salles) {
   }
   if (baie) {
     // la baie prolonge le musée au nord : son mur sud est le mur nord de la salle qu'elle prolonge, percé d'une porte
-    const r = rect({ x0: fond.x0, x1: fond.x1, z0: fond.z0 - BAIE.profondeur, z1: fond.z0, hauteur: finale ? fond.hauteur : BAIE.hauteur });
-    const porte = { x: (r.x0 + r.x1) / 2, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE };
+    const cx = (fond.x0 + fond.x1) / 2;
+    const r = rect({ x0: cx - BAIE.largeur / 2, x1: cx + BAIE.largeur / 2, z0: fond.z0 - BAIE.profondeur, z1: fond.z0, hauteur: BAIE.hauteur });
+    const porte = { x: cx, z: r.z1, axe: 'x', largeur: LARGEUR_PORTE };
     // sans salle des 20 ans, la baie ferme la galerie à sa place (côté nord, avec son propre mur d'entrée)
-    places.push({ ...r, id: baie.id, nom: baie.nom, type: baie.type, cote: finale ? 'fond' : 'nord', via: fond.id, annexe: true, porte });
-    if (finale) fond.portesFond = [porte];
+    places.push({ ...r, id: baie.id, nom: baie.nom, type: baie.type, cote: finale ? 'fond' : 'nord', via: fond.id, annexe: true, porte, vitre: 'nord', entree: { x0: fond.x0, x1: fond.x1 } });
+    if (finale) {
+      fond.portesFond = [porte];
+      // le mur percé monte jusqu'au plafond de la baie (caché au-dessus du plafond des 20 ans)
+      fond.hauteurFond = Math.max(fond.hauteur, BAIE.hauteur);
+    }
   }
   return places;
 }
@@ -122,12 +128,24 @@ function mursDeSalle(s) {
     ajouter(s.x0, s.z0, s.x1, s.z0);
     ajouter(s.x0, s.z1, s.x1, s.z1);
   } else {
-    // mur du fond, percé s'il donne sur une salle plus loin (la baie)
-    for (const morceau of couperAuxPortes(s.x0, s.x1, (s.portesFond ?? []).map((p) => ({ centre: p.x, largeur: p.largeur })))) ajouter(morceau.debut, s.z0, morceau.fin, s.z0);
+    if (s.vitre === 'nord') {
+      // la vitre : deux piliers pleins, et une allège basse entre eux (le verre est posé par salles3d)
+      ajouter(s.x0, s.z0, s.x0 + BAIE.pilier, s.z0);
+      ajouter(s.x1 - BAIE.pilier, s.z0, s.x1, s.z0);
+      m.push({ x0: s.x0 + BAIE.pilier, z0: s.z0, x1: s.x1 - BAIE.pilier, z1: s.z0, salle: s.id, hauteur: BAIE.allege });
+    } else {
+      // mur du fond, percé s'il donne sur une salle plus loin (la baie)
+      const h = s.hauteurFond ?? s.hauteur;
+      for (const morceau of couperAuxPortes(s.x0, s.x1, (s.portesFond ?? []).map((p) => ({ centre: p.x, largeur: p.largeur })))) m.push({ x0: morceau.debut, z0: s.z0, x1: morceau.fin, z1: s.z0, salle: s.id, hauteur: h });
+    }
     ajouter(s.x0, s.z0, s.x0, s.z1);
     ajouter(s.x1, s.z0, s.x1, s.z1);
-    // côté entrée : le mur percé de la porte, sauf pour la baie (c'est le mur du fond de la salle qu'elle prolonge)
+    // côté entrée : le mur percé de la porte ; pour la baie, seulement ce qui dépasse de la salle qu'elle prolonge
     if (s.cote === 'nord') for (const morceau of couperAuxPortes(s.x0, s.x1, [{ centre: s.porte.x, largeur: s.porte.largeur }])) ajouter(morceau.debut, s.z1, morceau.fin, s.z1);
+    else if (s.entree) {
+      if (s.entree.x0 > s.x0) ajouter(s.x0, s.z1, s.entree.x0, s.z1);
+      if (s.entree.x1 < s.x1) ajouter(s.entree.x1, s.z1, s.x1, s.z1);
+    }
   }
   return m;
 }
