@@ -16,6 +16,9 @@ const couleurCss = (doc, nom, defaut) => {
   return v || defaut;
 };
 
+// Le nom d'une luciole s'estompe avec la distance : net jusqu'à 4 m, effacé à 16 m.
+export const netteteNom = (distance, pres = 4, loin = 16) => Math.max(0, Math.min(1, (loin - distance) / (loin - pres)));
+
 // Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée.
 const CENTRE_SIMULATION = { x: 0, z: 2 };
 export function simulerAutres(n, t, centre = CENTRE_SIMULATION) {
@@ -117,10 +120,10 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     calque.placer(
       liste.map((a) => {
         ecran.set(a.v[0], a.v[1] + 0.35, a.v[2]);
-        const loin = ecran.distanceTo(camera.position) > 16;
+        const nettete = netteteNom(ecran.distanceTo(camera.position));
         ecran.project(camera);
-        const visible = !loin && ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
-        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible } };
+        const visible = nettete > 0 && ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
+        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible, nettete } };
       }),
     );
     torchesAutres?.definir(torchesProches(camera.position, liste));
