@@ -1,0 +1,270 @@
+// Le module « monde » : le musée est une station en orbite, en 2046. Il se branche par l'API des modules du moteur
+// (jeu.brancher) : le ciel par la verrière du hall et la vitre de la baie, la Terre de 2046 qui guérit à mesure que
+// l'on réveille des souvenirs, les bancs où l'on s'assoit pour écouter le conservateur, la borne et le mur de
+// l'exposition éphémère « Ton souvenir du futur », et des événements rares (aurore, cargo).
+// Rien n'est alloué dans surImage. ?monde=aurore | vaisseau | lever | guerie : pour les essais et les captures.
+import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
+import { creerCiel } from './ciel.js';
+import { creerBancs, creerBorneSouvenir, creerMurSouvenirs } from './mobilier.js';
+import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
+import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
+import { chargerChoix, chargerSouvenirs, monterBorne } from './souvenir.js';
+
+export const HAUTEUR_YEUX = 1.62;
+export const TOTAL_SOUVENIRS = 40;
+const FERMEE = { id: 'monde-borne-fermee', texte: 'L’exposition ouvre dans un instant. Le conservateur range encore les cartels.' };
+const TRANSCODEUR = '/vendor/three/addons/libs/basis/';
+
+// les textures de l'atelier pour le monde (clé `monde` du manifeste) : chargées une fois, à l'approche de la baie
+export async function chargerTexturesMonde(renderer, entree, importer = (s) => import(/* @vite-ignore */ s)) {
+  if (!renderer || !entree?.jour || !entree?.masques) return null;
+  const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
+  const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODEUR).setWorkerLimit(1).detectSupport(renderer);
+  const [jour, masques, ciel] = await Promise.all([entree.jour, entree.masques, entree.ciel].map((u) => (u ? ktx2.loadAsync(u) : null)));
+  jour.colorSpace = 'srgb';
+  if (ciel) ciel.colorSpace = 'srgb';
+  // KTX2 : la première ligne est le nord, sans retournement
+  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices) };
+}
+
+export function creerModuleMonde({
+  envoyer = globalThis.fetch?.bind(globalThis),
+  fenetre = globalThis.window,
+  doc = globalThis.document,
+  alea = null,
+  importer,
+  feuille = new URL('./monde.css', import.meta.url).href,
+} = {}) {
+  let st = null;
+
+  function dire(r) {
+    if (!r || !st) return;
+    st.sousTitre.montrer(r);
+    st.voix.jouer(r);
+  }
+
+  function asseoir(ctx, banc) {
+    if (!ctx.assise?.prendre || st.assis) return false;
+    st.assis = banc;
+    ctx.assise.prendre({
+      position: placeAssise(banc),
+      regard: banc.regard,
+      surQuitter: () => {
+        if (!st) return;
+        st.assis = null;
+        st.sousTitre.cacher();
+        st.voix.arreter();
+      },
+    });
+    dire(st.suite.suivante(banc.zone === 'baie' ? 'baie' : 'galerie'));
+    return true;
+  }
+
+  async function ouvrirBorne(ctx) {
+    if (st.panneau || st.ouverture) return st.panneau;
+    st.ouverture = true;
+    st.choix ??= await chargerChoix(envoyer);
+    st.ouverture = false;
+    if (!st.choix) {
+      dire(FERMEE);
+      return null;
+    }
+    const { borne } = st.amenagement;
+    const avant = [Math.sin(borne.orientation), Math.cos(borne.orientation)];
+    st.assis = { zone: 'borne' };
+    ctx.assise?.prendre?.({
+      position: { x: borne.x + avant[0] * 0.95, y: HAUTEUR_YEUX, z: borne.z + avant[1] * 0.95 },
+      regard: { yaw: capVers(-avant[0], -avant[1]), pitch: -0.42 },
+      surQuitter: () => {
+        if (!st) return;
+        st.assis = null;
+        st.panneau?.fermer();
+      },
+    });
+    doc.exitPointerLock?.();
+    dire(st.suite.suivante('souvenir-futur'));
+    st.panneau = monterBorne(st.calque, {
+      ...st.choix,
+      envoyer,
+      doc,
+      surDepot: (s) => {
+        st.mur.afficher([s, ...st.mur.souvenirs.filter((x) => x.id !== s.id)]);
+        dire(st.suite.suivante('souvenir-futur-merci'));
+      },
+      surFermer: () => {
+        st.panneau = null;
+        if (st.assis?.zone === 'borne') {
+          st.assis = null;
+          ctx.assise?.rendre?.();
+        }
+      },
+    });
+    return st.panneau;
+  }
+
+  function rafraichirMur() {
+    return chargerSouvenirs(envoyer).then((liste) => {
+      if (st && liste.length) st.mur.afficher(liste);
+      return liste;
+    });
+  }
+
+  // la clé `monde` du manifeste de l'atelier, s'il la publie
+  async function textures(ctx) {
+    try {
+      const mf = await ctx.manifeste;
+      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde, importer);
+      if (t && st) st.ciel.textures(t);
+      return t;
+    } catch {
+      // pas de textures : la Terre procédurale reste
+      return null;
+    }
+  }
+
+  return {
+    nom: 'monde',
+    zones: ['hall', 'galerie', 'baie'],
+    get etat() {
+      return st;
+    },
+
+    monter(ctx) {
+      const params = new URLSearchParams(fenetre?.location?.search ?? '');
+      const calme = ctx.calme ?? Boolean(fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      const orbite = creerOrbite({ calme });
+      const ciel = creerCiel();
+      const evenements = creerEvenements({
+        alea: alea ?? aleaCrypto(),
+        calme,
+        // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit
+        propice: (nom) => nom !== 'aurore' || ciel.poleVisibleDeNuit(),
+      });
+      if (ctx.environnement?.ciel) ctx.environnement.ciel(ciel.groupe);
+      else ctx.scene.add(ciel.groupe);
+      ciel.pixels(ctx.renderer?.getPixelRatio?.() ?? 1);
+
+      const baie = trouverBaie(ctx.plan);
+      const amenagement = amenagerBaie(baie);
+      const racine = (zone) => ctx.zones?.racine?.(zone) ?? ctx.scene;
+      const bancsGalerie = bancsDeGalerie();
+      const objets = [
+        [racine('baie'), creerBancs(amenagement.bancs, ctx.torche)],
+        [racine('galerie'), creerBancs(bancsGalerie, ctx.torche)],
+      ];
+      const borne = creerBorneSouvenir(amenagement.borne, ctx.torche, { doc });
+      const mur = creerMurSouvenirs(amenagement.mur, ctx.torche, { doc });
+      objets.push([racine('baie'), borne.groupe], [racine('baie'), mur.objet]);
+      for (const [parent, o] of objets) parent.add(o);
+
+      const calque = ctx.ui ?? doc.body;
+      const css = doc.createElement('link');
+      css.rel = 'stylesheet';
+      css.dataset.monde = '';
+      if (feuille) {
+        css.href = feuille;
+        doc.head?.append(css);
+      }
+
+      st = {
+        ctx,
+        orbite,
+        ciel,
+        evenements,
+        baie,
+        amenagement,
+        mur,
+        borne,
+        objets,
+        calque,
+        css,
+        sousTitre: creerSousTitre(calque, { doc }),
+        voix: creerVoix({ sons: ctx.sons }),
+        suite: creerSuite(indexerRepliques(null)),
+        assis: null,
+        panneau: null,
+        choix: null,
+        ouverture: false,
+        temps: 0,
+        cible: guerison(0, TOTAL_SOUVENIRS),
+        dejaVenu: false,
+        texturesDemandees: false,
+        dernierEvenement: null,
+        evenementDit: null,
+      };
+      ciel.etat.guerison = st.cible;
+
+      for (const b of [...amenagement.bancs, ...bancsGalerie]) {
+        ctx.collisions?.ajouter?.(boiteBanc(b));
+        ctx.interactions?.ajouter?.({ id: `monde:banc:${b.id}`, position: { x: b.x, y: 0.45, z: b.z }, rayon: 1.7, libelle: 's’asseoir', action: () => asseoir(ctx, b) });
+      }
+      const pb = amenagement.borne;
+      ctx.interactions?.ajouter?.({ id: 'monde:borne', position: { x: pb.x, y: 1.1, z: pb.z }, rayon: 1.8, libelle: 'composer ton souvenir du futur', action: () => ouvrirBorne(ctx) });
+
+      st.surReveil = (e) => {
+        if (st) st.cible = guerison(Number(e?.detail?.trouvees) || 0, TOTAL_SOUVENIRS);
+      };
+      doc.addEventListener('souvenir-reveille', st.surReveil);
+      void chargerRepliques(envoyer).then((index) => {
+        if (st) st.suite = creerSuite(index);
+      });
+      void rafraichirMur();
+
+      // essais et captures
+      const essai = params.get('monde');
+      if (essai === 'aurore' || essai === 'vaisseau') evenements.declencher(essai);
+      if (essai === 'lever') orbite.recaler(6);
+      if (essai === 'guerie') st.cible = ciel.etat.guerison = 1;
+      if (fenetre) fenetre.__monde = { orbite, ciel, evenements, module: this };
+      return st;
+    },
+
+    surImage(dt, ctx) {
+      if (!st) return;
+      st.temps += dt;
+      const o = st.orbite.maj(dt);
+      const ev = st.evenements.maj(dt);
+      const pos = ctx.joueur?.position ?? ctx.camera.position;
+      const visibleBaie = ctx.zones?.visible?.('baie');
+      st.ciel.etat.terreVisible = visibleBaie ?? procheDeLaBaie(pos, st.baie, 40);
+      st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
+      st.ciel.maj(o, ctx.camera, ev, st.temps);
+      // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
+      if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
+        st.dejaVenu = true;
+        st.orbite.recaler(8);
+      }
+      // les textures lourdes de la Terre, à l'approche seulement
+      if (!st.texturesDemandees && procheDeLaBaie(pos, st.baie, 45)) {
+        st.texturesDemandees = true;
+        void textures(ctx);
+      }
+      // assis dans la baie quand un événement commence : le conservateur le commente, une fois
+      if (ev && ev !== st.dernierEvenement && st.assis?.zone === 'baie') dire(st.suite.suivante(ev.nom));
+      st.dernierEvenement = ev;
+    },
+
+    demonter() {
+      if (!st) return;
+      const { ctx } = st;
+      st.panneau?.fermer();
+      st.voix.arreter();
+      st.sousTitre.element.remove();
+      st.css.remove();
+      doc.removeEventListener('souvenir-reveille', st.surReveil);
+      st.ciel.groupe.removeFromParent();
+      st.ciel.jeter();
+      for (const [, o] of st.objets) o.removeFromParent();
+      for (const id of ['monde:borne', ...[...st.amenagement.bancs, ...bancsDeGalerie()].map((b) => `monde:banc:${b.id}`)]) ctx.interactions?.retirer?.(id);
+      if (fenetre?.__monde) delete fenetre.__monde;
+      st = null;
+    },
+
+    // pour les essais : s'asseoir sur un banc, ouvrir la borne, rafraîchir le mur
+    asseoir: (banc) => asseoir(st.ctx, banc),
+    ouvrirBorne: () => ouvrirBorne(st.ctx),
+    rafraichirMur,
+  };
+}
+
+export default creerModuleMonde;
