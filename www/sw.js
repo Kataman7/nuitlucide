@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
       .then((res) => {
         if (res.ok) {
           const copie = res.clone();
-          caches.open(CACHE).then((c) => c.put(request, copie));
+          void caches.open(CACHE).then((c) => c.put(request, copie));
         }
         return res;
       })
