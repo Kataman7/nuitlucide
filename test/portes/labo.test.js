@@ -1,4 +1,5 @@
 // Labo Data Detective : le résultat, les cas rejoués sur les vraies données, les décisions gardées.
+import { writeFileSync } from 'node:fs';
 import express from 'express';
 import path from 'node:path';
 import request from 'supertest';
@@ -42,6 +43,17 @@ describe('le résultat', () => {
     expect(logger.list({ component: 'labo' })).toHaveLength(1);
     expect(resultat([])).toBeNull();
     expect(cas([{ annee: 2007, close: true, participants: 202 }])).toEqual([]);
+  });
+
+  it('ne lit rien dans un fichier qui n’est pas une liste, et dit pourquoi un fichier est illisible', () => {
+    const dossier = dossierTemporaire();
+    const fichier = path.join(dossier, 'editions.json');
+    writeFileSync(fichier, '{"annee": 2007}');
+    expect(lireEditions(fichier)).toEqual([]);
+    writeFileSync(fichier, '[{');
+    const logger = createLogger();
+    expect(lireEditions(fichier, logger)).toEqual([]);
+    expect(logger.list({ component: 'labo' })[0].message).toMatch(/^Éditions illisibles : .*JSON/);
   });
 });
 
@@ -96,6 +108,14 @@ describe('les incohérences rejouées', () => {
     expect(lignes[1].notes).toEqual(['défis non renseignés']);
     expect(lignes[2]).toMatchObject({ participants: 50, equipes: null, close: false, notes: ['édition en cours'], cas: 'en-cours-2003' });
     expect(lignes[3].participants).toBeNull();
+  });
+
+  it('cite la page des statistiques à côté de l’archive quand elle existe', () => {
+    const jeu = [
+      { annee: 2001, close: true, participants: 100, equipes: 4, source: 'https://x/1', statistiques: 'https://x/stats', sites: null, detailSites: { sites: 3, participants: 100, equipes: 4 } },
+      { annee: 2002, close: true, participants: 120, equipes: 5, source: 'https://x/2', sites: 4 },
+    ];
+    expect(cas(jeu).find((c) => c.id === 'manque-2001').sources).toEqual(['https://x/1', 'https://x/stats']);
   });
 
   it('signale ligne par ligne dans le tableau des données', () => {
