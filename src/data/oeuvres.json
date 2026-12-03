@@ -15,6 +15,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/drepanocytose-une-visite-2033",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine de verre sur un socle de chêne, un ballon de football usé et un peu dégonflé, couvert de gribouillis de feutre de couleur, posé sur un coussin de velours rouge.",
     "objet3d": "Ballon de football en cuir usé, un peu dégonflé, couvert de gribouillis de feutre, posé sur un petit coussin de velours rouge.",
     "racine": {
       "titre": "Les ciseaux génétiques CRISPR-Cas9",
@@ -48,6 +51,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/moto-dix-jours-2030",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur une estrade de bois, une moto tout-terrain rouge couverte de boue séchée, une caisse isotherme blanche sanglée sur le porte-bagages.",
     "objet3d": "Moto tout-terrain rouge couverte de boue séchée, avec une caisse isotherme blanche sanglée sur le porte-bagages.",
     "racine": {
       "titre": "Le vaccin contre Ebola",
@@ -81,6 +87,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/atelier-vaccins-2031",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, un petit caisson d’acier brossé à hublot rond, où l’on voit deux rangées de flacons à capsule bleue, une clé plate posée dessus.",
     "objet3d": "Petit conteneur d’acier brossé de la taille d’un four à pain, avec une fenêtre ronde, des rangées de flacons à capsule bleue et une clé plate posée dessus.",
     "racine": {
       "titre": "Les vaccins à ARN messager",
@@ -114,6 +123,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/remedes-maladies-rares-2036",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, un coffret de chêne clair ouvert, garni de feutre vert, avec douze petits flacons de verre ambré aux étiquettes vierges.",
     "objet3d": "Coffret de bois clair ouvert, garni de feutre vert, avec douze petits flacons de verre ambré aux étiquettes blanches vierges.",
     "racine": {
       "titre": "AlphaFold et la forme des protéines",
@@ -147,6 +159,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/moustiquaire-musee-2041",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un tabouret de bois sculpté, une moustiquaire blanche pliée en carré et nouée d’un ruban bleu.",
     "objet3d": "Moustiquaire blanche soigneusement pliée en carré, attachée d’un ruban bleu, posée sur un tabouret de bois sculpté.",
     "racine": {
       "titre": "Le premier vaccin contre le paludisme",
@@ -243,6 +258,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/courbe-redescend-2033",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un pupitre de chêne, une plaque de laiton patinée gravée d’une courbe qui monte longtemps puis redescend.",
     "objet3d": "Plaque de laiton gravée d’une courbe qui monte longtemps puis redescend, posée sur un pupitre de chêne.",
     "racine": {
       "titre": "L’Accord de Paris",
@@ -277,6 +295,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/batterie-sel-2030",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, une grosse cellule de batterie au boîtier transparent, aux couches grises et blanches, entourée de gros sel.",
     "objet3d": "Grosse cellule de batterie cylindrique au boîtier transparent, couches grises et blanches visibles, posée sur un petit tas de gros sel gris.",
     "racine": {
       "titre": "La batterie lithium-ion",
@@ -310,6 +331,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/panneau-imprime-2032",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur le marbre d’une vieille presse en fonte, un rouleau de film solaire sombre et irisé, à moitié déroulé.",
     "objet3d": "Rouleau de film solaire sombre et irisé, à moitié déroulé sur le marbre d’une vieille presse d’imprimerie en fonte.",
     "racine": {
       "titre": "Le soleil, nouveau roi de l’électricité",
