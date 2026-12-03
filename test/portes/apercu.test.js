@@ -44,3 +44,17 @@ describe('l’accueil vu par un robot d’aperçu', () => {
     expect(r.text).toContain('property="og:image"');
   });
 });
+
+describe('la carte du labo', () => {
+  it('annonce son titre, sa question et une image que le site sert vraiment', async () => {
+    const app = createApp();
+    const r = await request(app).get('/labo/').set('User-Agent', ROBOTS[1][1]).set('Accept', '*/*');
+    expect(r.headers['content-type']).toContain('text/html');
+    const carte = Object.fromEntries([...r.text.matchAll(/<meta property="og:(\w+)" content="([^"]+)">/g)].map((m) => [m[1], m[2]]));
+    expect(carte.title).toBe('Le labo de vérification · Nuit Lucide');
+    expect(carte.url).toBe('https://nuitlucide.fr/labo/');
+    const image = new URL(carte.image);
+    expect(image.origin).toBe('https://nuitlucide.fr');
+    expect((await request(app).get(image.pathname)).headers['content-type']).toBe('image/webp');
+  });
+});
