@@ -147,23 +147,19 @@ describe('journal admin', () => {
 });
 
 describe('MCP', () => {
+  // De bout en bout, sur la route montée par l’application ; le détail de chaque outil est dans test/portes/.
   const rpc = (app, body) =>
     request(app).post('/mcp').set('Accept', 'application/json, text/event-stream').set('Content-Type', 'application/json').send(body);
-  it('initialise, liste et appelle les outils', async () => {
+  it('initialise, liste les cinq outils du musée et en appelle un', async () => {
     const { app } = make();
     const init = await rpc(app, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
     expect(init.status).toBe(200);
-    expect(init.body.result.serverInfo.name).toBe('ndi-2026-app');
+    expect(init.body.result.serverInfo.name).toBe('nuit-lucide');
     const tools = await rpc(app, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-    expect(tools.body.result.tools.map((t) => t.name)).toEqual(expect.arrayContaining(['rechercher', 'consulter', 'ajouter']));
-    const call = await rpc(app, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'rechercher', arguments: { requete: 'velo' } } });
-    expect(call.body.result.content[0].text).toContain('Vélo');
-    const miss = await rpc(app, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'consulter', arguments: { id: 42 } } });
-    expect(miss.body.result.isError).toBe(true);
-    const add = await rpc(app, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'ajouter', arguments: { titre: 'Kayak' } } });
-    expect(add.body.result.content[0].text).toContain('Kayak');
-    const res = await rpc(app, { jsonrpc: '2.0', id: 6, method: 'resources/read', params: { uri: 'app://statistiques' } });
-    expect(res.body.result.contents[0].text).toContain('elements');
+    expect(tools.body.result.tools.map((t) => t.name)).toEqual(['chercher_oeuvre', 'decrire_salle', 'raconter_oeuvre', 'lancer_visite', 'reveiller_souvenir']);
+    const plan = await rpc(app, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'decrire_salle', arguments: { salle: 'Espace' } } });
+    expect(plan.body.result.isError).toBeFalsy();
+    expect(plan.body.result.content[0].text).toContain('Salle « Espace »');
     expect((await request(app).get('/mcp')).status).toBe(405);
   });
 });
