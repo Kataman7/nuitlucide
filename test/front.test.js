@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Tests du front (www/app.js). SonarCloud compte le JS du navigateur dans la
-// couverture : chaque module de www/ doit avoir ses tests ici.
+// Tests de l'accueil (www/index.html + www/app.js). SonarCloud compte le JS du
+// navigateur dans la couverture : chaque module de www/ a ses tests.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,27 +8,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(ici, '..', 'www', 'index.html'), 'utf8');
-const body = html.match(/<body>([\s\S]*)<\/body>/)[1].replaceAll(/<script[\s\S]*?<\/script>/g, '');
+const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)[1].replaceAll(/<script[\s\S]*?<\/script>/g, '');
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-const reponse = (data) => Promise.resolve({ json: () => Promise.resolve(data) });
+// Vide la file des microtâches sans minuterie (compatible avec les minuteries simulées).
+const flush = async () => {
+  for (let i = 0; i < 5; i += 1) await Promise.resolve();
+};
 
 function definir(nom, valeur) {
   Object.defineProperty(navigator, nom, { configurable: true, value: valeur });
 }
 
-async function demarrer({ items = [], liens = [], lang, theme, sombre = false, enLigne = true, avecSw = true } = {}) {
+async function demarrer({ lang, enLigne = true, avecSw = true, reduit = true, introVue = false } = {}) {
   vi.resetModules();
   document.documentElement.lang = 'fr';
-  delete document.documentElement.dataset.theme;
   document.body.innerHTML = body;
   localStorage.clear();
+  sessionStorage.clear();
   if (lang) localStorage.setItem('lang', lang);
-  if (theme) localStorage.setItem('theme', theme);
-
-  const fetchMock = vi.fn((url) => reponse(String(url).startsWith('/api/partage') ? liens : items));
-  vi.stubGlobal('fetch', fetchMock);
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: sombre })));
+  if (introVue) sessionStorage.setItem('nl-intro', 'vue');
+  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: reduit })));
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => enLigne });
   const beacon = vi.fn(() => true);
   definir('sendBeacon', beacon);
@@ -38,76 +39,166 @@ async function demarrer({ items = [], liens = [], lang, theme, sombre = false, e
 
   const module = await import('../www/app.js');
   await flush();
-  return { module, fetchMock, beacon, register };
+  return { module, beacon, register, info, hall: document.getElementById('hall') };
 }
+
+const touche = (key) => document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-describe('front : données', () => {
-  it('affiche les éléments de l’API en texte brut (aucune injection HTML)', async () => {
-    await demarrer({ items: [{ id: 7, titre: '<img src=x onerror=alert(1)>', description: 'Desc' }, { id: 8, titre: 'Sans description' }] });
-    const li = document.querySelectorAll('#elements li');
-    expect(li).toHaveLength(2);
-    expect(li[0].id).toBe('element-7');
-    expect(li[0].querySelector('h3').textContent).toBe('<img src=x onerror=alert(1)>');
-    expect(document.querySelector('#elements img')).toBeNull();
-    expect(li[1].querySelector('p').textContent).toBe('');
+describe('accueil : la page', () => {
+  it('est en français, décrite, et ne charge pas la 3D', () => {
+    expect(html).toMatch(/<html lang="fr">/);
+    expect(html).toMatch(/<meta name="description" content="[^"]{60,}">/);
+    expect(html).not.toMatch(/three|importmap|scene3d/i);
   });
 
-  it('relance la recherche à la saisie, avec une requête encodée', async () => {
-    const { fetchMock } = await demarrer();
-    const champ = document.getElementById('q');
-    champ.value = 'été & co';
-    champ.dispatchEvent(new Event('input', { bubbles: true }));
-    await flush();
-    expect(fetchMock).toHaveBeenCalledWith('/api/items?q=%C3%A9t%C3%A9%20%26%20co');
-  });
-
-  it('affiche les liens de partage sans script tiers', async () => {
-    await demarrer({ liens: [{ reseau: 'LinkedIn', url: 'https://www.linkedin.com/sharing/share-offsite/?url=x' }] });
-    const a = document.querySelector('#partage a');
-    expect(a.textContent).toBe('LinkedIn');
-    expect(a.rel).toBe('noopener');
-    expect(a.target).toBe('_blank');
+  it('ouvre deux portes : le musée en 3D et la visite sans 3D', () => {
+    document.body.innerHTML = body;
+    const liens = [...document.querySelectorAll('#portes a')].map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(liens).toEqual([['Entrer dans le musée', '/musee/'], ['Visite sans 3D', '/visite']]);
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
+    expect(document.getElementById('theme')).toBeNull();
   });
 });
 
-describe('front : langue et thème', () => {
+describe('accueil : l’intro 2046', () => {
+  it('tape 2046, l’efface, puis montre le hall et retient qu’elle a été vue', async () => {
+    const { module, hall } = await demarrer({ introVue: true });
+    hall.dataset.phase = 'debut';
+    const annee = document.getElementById('annee-intro');
+    annee.textContent = '';
+    sessionStorage.clear();
+    const phases = [];
+    const intro = module.creerIntro(hall, { attendre: async () => { phases.push(hall.dataset.phase); } });
+    await intro.jouer();
+    expect(annee.textContent).toBe('2046');
+    expect(annee.hasAttribute('data-efface')).toBe(true);
+    expect(phases).toContain('intro');
+    expect(phases).toContain('efface');
+    expect(hall.dataset.phase).toBe('final');
+    expect(intro.fini).toBe(true);
+    expect(sessionStorage.getItem('nl-intro')).toBe('vue');
+  });
+
+  it('s’arrête net quand on la passe en cours de route', async () => {
+    const { module, hall } = await demarrer({ introVue: true });
+    const annee = document.getElementById('annee-intro');
+    annee.textContent = '';
+    let intro;
+    intro = module.creerIntro(hall, { attendre: async () => { if (annee.textContent === '20') intro.terminer(); } });
+    await intro.jouer();
+    expect(annee.textContent).toBe('20');
+    expect(hall.dataset.phase).toBe('final');
+    intro.terminer();
+    expect(hall.dataset.phase).toBe('final');
+  });
+
+  it('va droit au hall avec le mouvement réduit', async () => {
+    const { hall } = await demarrer({ reduit: true });
+    expect(hall.dataset.phase).toBe('final');
+    expect(document.getElementById('annee-intro').textContent).toBe('');
+  });
+
+  it('se joue au premier passage, avec le mouvement normal', async () => {
+    vi.useFakeTimers();
+    const { hall } = await demarrer({ reduit: false });
+    expect(hall.dataset.phase).toBe('intro');
+    await vi.runAllTimersAsync();
+    expect(hall.dataset.phase).toBe('final');
+    vi.useRealTimers();
+  });
+
+  it('ne se rejoue pas dans la même visite', async () => {
+    const { hall } = await demarrer({ reduit: false, introVue: true });
+    expect(hall.dataset.phase).toBe('final');
+  });
+
+  it('se passe au bouton, à Échap ou en tabulant vers les portes', async () => {
+    vi.useFakeTimers();
+    let r = await demarrer({ reduit: false });
+    document.getElementById('passer').click();
+    expect(r.hall.dataset.phase).toBe('final');
+    expect(document.activeElement.id).toBe('portes');
+
+    r = await demarrer({ reduit: false });
+    touche('Escape');
+    expect(r.hall.dataset.phase).toBe('final');
+
+    r = await demarrer({ reduit: false });
+    document.querySelector('#portes a').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(r.hall.dataset.phase).toBe('final');
+    vi.useRealTimers();
+  });
+});
+
+describe('accueil : secrets', () => {
+  it('taper 1639 allume tout le musée et l’annonce', async () => {
+    const { hall } = await demarrer();
+    ['1', '6', 'a', '1', '6', '3'].forEach(touche);
+    expect(hall.dataset.lampe).not.toBe('plein-feu');
+    touche('9');
+    expect(hall.dataset.lampe).toBe('plein-feu');
+    expect(document.getElementById('annonce').textContent).toBe('Il est 16 h 39 : tout le musée s’allume.');
+  });
+
+  it('écouterCode se détache', async () => {
+    const { module } = await demarrer();
+    const action = vi.fn();
+    const cible = new EventTarget();
+    const arreter = module.ecouterCode(cible, '12', action);
+    cible.dispatchEvent(Object.assign(new Event('keydown'), { key: '1' }));
+    cible.dispatchEvent(Object.assign(new Event('keydown'), { key: '2' }));
+    arreter();
+    cible.dispatchEvent(Object.assign(new Event('keydown'), { key: '1' }));
+    cible.dispatchEvent(Object.assign(new Event('keydown'), { key: '2' }));
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it('laisse un message dans la console', async () => {
+    const { info } = await demarrer();
+    expect(info.mock.calls[0][0]).toContain('adresse mail');
+  });
+});
+
+describe('accueil : langue', () => {
   it('démarre en français et bascule en anglais', async () => {
     await demarrer();
     expect(document.documentElement.lang).toBe('fr');
     document.getElementById('langue').click();
     expect(document.documentElement.lang).toBe('en');
-    expect(document.querySelector('h1').textContent).toBe('National topic title');
+    expect(document.querySelector('[data-i18n="entrer"]').textContent).toBe('Enter the museum');
     expect(document.getElementById('langue').textContent).toBe('Français');
     expect(localStorage.getItem('lang')).toBe('en');
+    touche('1'); touche('6'); touche('3'); touche('9');
+    expect(document.getElementById('annonce').textContent).toBe('It is 4:39 pm: the whole museum lights up.');
     document.getElementById('langue').click();
     expect(document.documentElement.lang).toBe('fr');
   });
 
   it('reprend la langue enregistrée', async () => {
     await demarrer({ lang: 'en' });
-    expect(document.querySelector('[data-i18n="search"]').textContent).toBe('Search');
+    expect(document.querySelector('[data-i18n="visite"]').textContent).toBe('Visit without 3D');
   });
 
-  it('suit la préférence système puis le bouton thème', async () => {
-    await demarrer({ sombre: true });
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    document.getElementById('theme').click();
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.getElementById('theme').getAttribute('aria-pressed')).toBe('false');
-    expect(localStorage.getItem('theme')).toBe('light');
+  it('a les mêmes clés en français et en anglais', async () => {
+    const { module } = await demarrer();
+    expect(Object.keys(module.DICT.en).sort()).toEqual(Object.keys(module.DICT.fr).sort());
   });
 
-  it('reprend le thème enregistré', async () => {
-    await demarrer({ theme: 'dark' });
-    expect(document.getElementById('theme').getAttribute('aria-pressed')).toBe('true');
+  it('se passe d’un stockage bloqué', async () => {
+    const { module } = await demarrer();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqué'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqué'); });
+    expect(() => module.setLang('en')).not.toThrow();
+    expect(() => module.demarrer()).not.toThrow();
   });
 });
 
-describe('front : hors ligne et erreurs', () => {
+describe('accueil : hors ligne et erreurs', () => {
   it('montre la bannière hors ligne et la cache au retour du réseau', async () => {
     await demarrer({ enLigne: false });
     const banniere = document.getElementById('hors-ligne');
@@ -123,8 +214,8 @@ describe('front : hors ligne et erreurs', () => {
   });
 
   it('fonctionne sans service worker', async () => {
-    await demarrer({ avecSw: false });
-    expect(document.querySelectorAll('#elements li')).toHaveLength(0);
+    const { hall } = await demarrer({ avecSw: false });
+    expect(hall.dataset.phase).toBe('final');
   });
 
   it('remonte les erreurs JS et les promesses rejetées au journal', async () => {

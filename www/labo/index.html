@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le labo de vérification · Nuit Lucide</title>
+  <meta name="description" content="Peut-on se fier à ce chiffre ? Ses sources, sa règle de calcul, des incohérences rejouées et les décisions gardées.">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/labo/labo.css">
+</head>
+<body class="page-labo">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header>
+    <a class="marque" href="/">Nuit Lucide</a>
+    <nav aria-label="Navigation"><a href="/visite">Visite sans 3D</a></nav>
+  </header>
+  <main id="contenu">
+    <h1>Le labo de vérification</h1>
+    <p class="chapeau">Un chiffre du musée passe sous la lampe. D’où vient-il ? Que devient-il quand une donnée cloche ? Et toi, que décides-tu ?</p>
+
+    <section class="labo-resultat" aria-labelledby="t-resultat">
+      <h2 id="t-resultat">Le résultat</h2>
+      <p class="compteur">
+        <span class="compteur-nombre" data-labo="facteur">…</span>
+        <span class="compteur-libelle" data-labo="phrase">Le gardien cherche la bonne clé.</span>
+      </p>
+      <dl class="labo-regle">
+        <dt>La règle</dt>
+        <dd data-labo="regle">…</dd>
+        <dt>Le calcul</dt>
+        <dd data-labo="calcul">…</dd>
+        <dt>Les sources</dt>
+        <dd><ul class="inline" data-labo="sources"></ul></dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="t-donnees">
+      <h2 id="t-donnees">Les données</h2>
+      <p>Les vingt Nuits, relevées le 3 décembre 2026 sur les pages d’archives officielles : chaque année du tableau mène à sa page. Les barres allumées entrent dans le calcul, les barres signalées font l’objet d’un cas plus bas.</p>
+      <ol class="labo-barres" data-labo="barres" aria-hidden="true"></ol>
+      <details>
+        <summary>Voir les vingt éditions ligne par ligne</summary>
+        <div class="tableau">
+          <table class="credits">
+            <caption class="labo-legende">Participants, équipes, sites et défis par édition, avec ce que le contrôle signale</caption>
+            <thead><tr><th scope="col">Édition</th><th scope="col">Participants</th><th scope="col">Équipes</th><th scope="col">Sites</th><th scope="col">Défis</th><th scope="col">Contrôle</th></tr></thead>
+            <tbody data-labo="lignes"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section aria-labelledby="t-cas">
+      <h2 id="t-cas">Rejouer une incohérence</h2>
+      <p>Chaque cas part des vraies pages. Rejoue-le, compare le résultat avant et après correction, puis accepte la correction ou laisse l’anomalie à vérifier, avec ton motif.</p>
+      <div data-labo="cas"></div>
+    </section>
+
+    <section aria-labelledby="t-registre">
+      <h2 id="t-registre">Le registre des décisions</h2>
+      <p>Il reste sur le serveur du musée. Il se lit aussi <a href="/api/labo/decisions">en JSON</a>.</p>
+      <ol class="labo-registre" data-labo="registre"></ol>
+    </section>
+    <noscript><p class="etat etat-erreur">Sans JavaScript, le labo se lit en <a href="/api/labo">JSON</a>.</p></noscript>
+  </main>
+  <footer>
+    <p><a href="/">Retour au musée</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/credits">Crédits</a></p>
+  </footer>
+  <script type="module" src="/labo/labo.js"></script>
+</body>
+</html>

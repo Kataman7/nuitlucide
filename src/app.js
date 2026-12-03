@@ -11,6 +11,7 @@ import { explainResult } from './quality/audit.js';
 import { codeValide, qrSvg, qrTexte, urlTelephone } from './manette/manette.js';
 import { creerAssistant, MODELE } from './mcp/assistant.js';
 import { mountMcp } from './mcp/mcp.js';
+import { routeurLabo } from './labo/routes.js';
 import { isTerminalClient, sendText } from './render/negotiate.js';
 import { renderPage } from './render/terminal.js';
 import { securite } from './securite.js';
@@ -22,6 +23,11 @@ const NODE_MODULES = path.join(here, '..', 'node_modules');
 // Compare deux jetons en temps constant (empreintes de même longueur).
 const empreinte = (s) => createHash('sha256').update(String(s)).digest();
 export const jetonValide = (donne, attendu) => timingSafeEqual(empreinte(donne), empreinte(attendu));
+
+export const A_REVALIDER = /\.(html|css|js|mjs|json|webmanifest)$/i;
+export function entetesCache(res, chemin) {
+  if (A_REVALIDER.test(chemin)) res.setHeader('Cache-Control', 'no-cache');
+}
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -159,6 +165,7 @@ export function createApp({ store, logger = createLogger(), audience = createAud
   });
 
   mountMcp(app, { store, logger });
+  app.use(routeurLabo({ logger, site: publicUrl }));
 
   // Bibliothèques du navigateur servies depuis node_modules : rien de copié dans le
   // dépôt (la couverture Sonar ne compte pas leur code), rien chargé chez un tiers (RGPD).
@@ -169,7 +176,10 @@ export function createApp({ store, logger = createLogger(), audience = createAud
   app.use('/vendor/fontsource-variable', vendor('@fontsource-variable'));
   app.use('/vendor/fontsource', vendor('@fontsource'));
 
-  app.use(express.static(WWW, { extensions: ['html'], maxAge: '1h' }));
+  // Pages, styles et scripts : revalidés à chaque visite (ETag, réponse 304 si rien n'a
+  // changé), pour que le jury voie toujours la dernière version, même derrière le CDN.
+  // Images et sons : cache d'une semaine, leur nom change quand leur contenu change.
+  app.use(express.static(WWW, { extensions: ['html'], maxAge: '7d', setHeaders: entetesCache }));
 
   app.use((req, res) => {
     if (isTerminalClient(req)) return sendText(res.status(404), renderPage({ titre: '404 — page introuvable', sections: [{ texte: `Rien à l’adresse ${req.path}. Essayez / ou /api/items.` }] }));

@@ -90,6 +90,9 @@
   --duree-reveil: 900ms;
   --duree-oubli: 4s;
   --duree-effacement: 1.6s;
+  --duree-apparition: 2.4s;
+  --duree-curseur: 1.06s;
+  --duree-secours: 3s;
   --courbe-ui: cubic-bezier(0.2, 0, 0, 1);
   --courbe-reveil: cubic-bezier(0.2, 0.7, 0.2, 1);
   --courbe-oubli: cubic-bezier(0.6, 0, 0.9, 0.4);
@@ -392,6 +395,97 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .assistant-outil, .assistant-resultat { font-size: var(--t-mention); color: var(--brume); }
 .assistant-erreur { color: var(--signal); }
 .assistant-suggestions { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: var(--e-2) 0; }
+
+/* ---------- Accueil (www/index.html) : l'intro 2046, puis le hall et ses deux portes ---------- */
+.page-accueil { background: var(--nuit-900); }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.accueil { min-height: 100svh; display: grid; align-items: end; max-width: none; margin: 0; padding: 0; }
+.accueil > img { position: absolute; inset: 0; transition: opacity var(--duree-apparition) var(--courbe-reveil); }
+.accueil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--nuit-voile), var(--nuit-transparent) 60%);
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  align-content: center;
+  padding: 0 var(--marge);
+  pointer-events: none;
+}
+.intro-annee { margin: 0; display: flex; align-items: baseline; max-width: none; font-size: var(--t-geant); line-height: var(--interligne-geant); }
+.curseur {
+  display: inline-block;
+  width: 0.06em;
+  height: 0.7em;
+  margin-left: 0.04em;
+  background: var(--lampe);
+  animation: clignote var(--duree-curseur) steps(1) infinite;
+}
+@keyframes clignote { 50% { opacity: 0; } }
+.intro-message {
+  margin: var(--e-5) 0 0;
+  font-size: var(--t-chapeau);
+  color: var(--brume);
+  opacity: 0;
+  transition: opacity var(--duree-reveil) var(--courbe-reveil);
+}
+.accueil[data-phase='efface'] .intro-message { opacity: 1; transition-delay: var(--duree-reveil); }
+.accueil[data-phase='efface'] .curseur { animation: none; opacity: 0; }
+.accueil[data-phase='debut'] .intro, .accueil[data-phase='final'] .intro { display: none; }
+
+.accueil-texte {
+  position: relative;
+  z-index: 2;
+  padding: var(--e-8) var(--marge) var(--e-6);
+  max-width: 68rem;
+  transition: opacity var(--duree-apparition) var(--courbe-reveil);
+}
+.accueil-texte h1 { margin-bottom: var(--e-3); }
+.accueil-pitch { color: var(--lune); }
+.accueil-portes { display: flex; flex-wrap: wrap; gap: var(--e-4); margin: var(--e-6) 0 var(--e-4); }
+.accueil-portes:focus { outline: none; box-shadow: none; }
+.accueil-horaires { color: var(--brume); font-size: var(--t-mention); }
+.accueil-passer {
+  position: absolute;
+  z-index: 4;
+  right: var(--marge);
+  bottom: var(--e-5);
+  color: var(--brume);
+  border-color: var(--nuit-500);
+  font-size: var(--t-mention);
+}
+.accueil[data-phase='debut'] .accueil-passer, .accueil[data-phase='final'] .accueil-passer { display: none; }
+.accueil-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-5);
+  max-width: none;
+  margin: 0;
+  padding: var(--e-4) var(--marge);
+  font-size: var(--t-mention);
+  transition: opacity var(--duree-apparition) var(--courbe-reveil);
+}
+.accueil-pied a { color: var(--brume); }
+.accueil-pied button { margin-left: auto; font-size: var(--t-mention); padding: 0 var(--e-3); }
+
+/* Sans script, tout s'affiche d'emblée. Avec script, l'intro garde le hall dans le noir. */
+@media (scripting: enabled) {
+  .accueil:not([data-phase='final']) > img,
+  .accueil:not([data-phase='final']) .accueil-texte,
+  .accueil:not([data-phase='final']) ~ .accueil-pied { opacity: 0; }
+  /* Filet de sécurité : si le script ne démarre pas, le hall s'affiche quand même. */
+  .accueil[data-phase='debut'] > img,
+  .accueil[data-phase='debut'] .accueil-texte,
+  .accueil[data-phase='debut'] ~ .accueil-pied { animation: secours 0s var(--duree-secours) forwards; }
+}
+@keyframes secours { to { opacity: 1; } }
 
 /* ---------- Planche de style (www/planche.html) ---------- */
 .planche main { max-width: none; padding: 0; }

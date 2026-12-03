@@ -1,0 +1,47 @@
+/* Le labo : les jetons de /styles.css, rien en dur. Des plaques, des filets, la lampe pour ce qui compte. */
+.page-labo section { margin-top: var(--e-7); }
+.page-labo h1 { font-size: var(--t-titre-2); }
+.page-labo h2 { font-size: var(--t-titre-3); }
+.page-labo h3 { font-size: var(--t-chapeau); }
+
+.labo-resultat .compteur { row-gap: var(--e-5); }
+.labo-resultat .compteur-nombre { font-size: var(--t-geant); line-height: var(--interligne-titre); color: var(--lampe); }
+.labo-resultat .compteur-libelle { flex: 1 1 16rem; font-size: var(--t-chapeau); line-height: var(--interligne-titre); color: var(--lune); }
+.labo-regle { display: grid; gap: var(--e-2) var(--e-5); margin: var(--e-5) 0 0; border-top: var(--filet); padding-top: var(--e-4); }
+.labo-regle dt { color: var(--brume); }
+.labo-regle dd { margin: 0; max-width: var(--mesure); }
+.labo-regle .inline { margin: 0; }
+@media (min-width: 40rem) { .labo-regle { grid-template-columns: 8rem 1fr; } }
+
+/* Les vingt Nuits en barres : le tableau détaillé les double pour le lecteur d'écran. */
+.labo-barres { list-style: none; display: grid; grid-template-columns: repeat(20, 1fr); gap: var(--e-1); align-items: end; height: 12rem; margin: var(--e-5) 0; padding: 0; }
+.labo-barres li { display: grid; grid-template-rows: 1fr auto; align-items: end; height: 100%; text-align: center; min-width: 0; }
+.labo-barre { display: block; height: calc(var(--part) * 100%); min-height: var(--trait-focus); background: var(--nuit-500); }
+.labo-barres [data-etat='calcul'] .labo-barre { background: var(--lampe); }
+.labo-barres [data-etat='signalee'] .labo-barre { background: var(--filament); }
+.labo-barres [data-etat='en-cours'] .labo-barre { background: transparent; border: var(--trait) dashed var(--brume); }
+.labo-annee { font-size: var(--t-mention); color: var(--brume); font-variant-numeric: tabular-nums; overflow: hidden; }
+
+.labo-legende { text-align: left; color: var(--brume); font-size: var(--t-mention); padding-bottom: var(--e-2); }
+.page-labo summary { cursor: pointer; min-height: var(--cible); color: var(--lampe); }
+.page-labo td { font-variant-numeric: tabular-nums; }
+
+.labo-cas { border-top: var(--filet); padding: var(--e-5) 0; }
+.labo-nature { color: var(--brume); font-size: var(--t-mention); margin-top: calc(var(--e-3) * -1); }
+.labo-derniere { color: var(--brume); font-size: var(--t-mention); }
+.labo-rejeu { background: var(--nuit-700); padding: var(--e-5); margin-top: var(--e-4); }
+.labo-comparaison strong { display: block; font-family: var(--police-titre); font-size: var(--t-chapeau); }
+.labo-comparaison small { display: block; color: var(--brume); font-size: var(--t-mention); }
+.labo-comparaison tr[data-change] td:last-child strong { color: var(--lampe); }
+.labo-avis { color: var(--brume); }
+
+.labo-decision { display: grid; gap: var(--e-3); max-width: var(--largeur-cartel); }
+.labo-decision fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--e-2); }
+.labo-decision legend { font-weight: var(--graisse-forte); padding: 0; margin-bottom: var(--e-2); }
+.labo-choix { display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); }
+.labo-choix input { min-height: 0; accent-color: var(--lampe); }
+.labo-decision textarea { width: 100%; resize: vertical; }
+.labo-decision .bouton { justify-self: start; }
+
+.labo-registre { padding-left: var(--e-5); display: grid; gap: var(--e-3); }
+.labo-registre li { max-width: var(--mesure); overflow-wrap: anywhere; }
