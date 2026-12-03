@@ -68,6 +68,10 @@ export function nettoyer(brut) {
   if (m?.t === 'b' && typeof m.id === 'string' && /^[a-z0-9-]{1,20}$/.test(m.id)) {
     return { t: 'b', id: m.id, appui: m.appui !== false };
   }
+  // le guide (outil MCP) propose une œuvre : le jeu demande au visiteur avant de l'y mener
+  if (m?.t === 'aller' && typeof m.oeuvre === 'string' && /^[a-z0-9-]{1,80}$/.test(m.oeuvre)) {
+    return { t: 'aller', oeuvre: m.oeuvre };
+  }
   return null;
 }
 

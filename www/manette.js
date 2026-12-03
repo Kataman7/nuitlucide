@@ -58,6 +58,9 @@ export function ouvrirEcran({ url = urlSocket(), WebSocketImpl = globalThis.WebS
       emettre({ type: 'joystick', numero: m.n, x: m.x, y: m.y });
     } else if (m.t === 'b') {
       emettre({ type: 'bouton', numero: m.n, id: m.id, appui: m.appui });
+    } else if (m.t === 'aller') {
+      // le guide propose une œuvre : le jeu demandera au visiteur
+      emettre({ type: 'aller', numero: m.n, oeuvre: m.oeuvre });
     }
   });
   ws.addEventListener('close', () => surEtat({ type: 'ferme' }));
