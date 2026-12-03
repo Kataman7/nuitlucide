@@ -159,6 +159,10 @@ describe('creerModuleMonde', () => {
     m.surImage(0.016, ctx);
     expect(m.etat.dejaVenu).toBe(true);
     expect(m.etat.orbite.avantLever()).toBeCloseTo(8, 0);
+    expect(m.etat.sousTitre.element.textContent).toContain('c’est bien elle');
+    // assis ensuite, le conservateur passe à la phrase suivante
+    ctx.interactions.liste.get('monde:banc:baie-1').action();
+    expect(m.etat.sousTitre.element.textContent).toContain('taches brunes');
     m.surImage(9, ctx);
     expect(m.etat.orbite.etat.theta).toBeGreaterThan(RAYON_TERRE);
     m.demonter();

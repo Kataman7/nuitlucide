@@ -89,27 +89,69 @@ describe('accueil : l’intro 2046', () => {
     const annee = document.getElementById('annee-intro');
     annee.textContent = '';
     let intro;
-    intro = module.creerIntro(hall, { attendre: async () => { if (annee.textContent === '20') intro.terminer(); } });
+    intro = module.creerIntro(hall, { attendre: async () => { if (annee.textContent === '2035') intro.terminer(); } });
     await intro.jouer();
-    expect(annee.textContent).toBe('20');
+    expect(annee.textContent).toBe('2035');
     expect(hall.dataset.phase).toBe('final');
     intro.terminer();
     expect(hall.dataset.phase).toBe('final');
   });
 
-  it('va droit au hall avec le mouvement réduit', async () => {
-    const { hall } = await demarrer({ reduit: true });
+  it('traverse les années une à une, de 2026 à 2046', async () => {
+    const { module } = await demarrer({ introVue: true });
+    const annees = module.anneesDuVoyage();
+    expect(annees).toHaveLength(21);
+    expect([annees[0], annees.at(-1)]).toEqual(['2026', '2046']);
+  });
+
+  it('ouvre d’abord le prompt de Pythie, champ prêt à écrire', async () => {
+    const { hall } = await demarrer({ reduit: false });
+    expect(hall.dataset.phase).toBe('prompt');
+    expect(document.activeElement.id).toBe('prompt-question');
+    expect(document.querySelector('label[for="prompt-question"]').textContent).toContain('n’importe laquelle');
+  });
+
+  it('projette en 2046 quelle que soit la question, et le dit', async () => {
+    vi.useFakeTimers();
+    const { hall } = await demarrer({ reduit: false });
+    document.getElementById('prompt-question').value = 'Quel temps fera-t-il demain ?';
+    document.getElementById('prompt-ia').requestSubmit();
+    expect(document.getElementById('prompt-reponse').textContent).toBe('Pythie réfléchit…');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(document.getElementById('prompt-reponse').textContent).toContain('Je t’envoie la chercher en 2046');
+    await vi.runAllTimersAsync();
+    expect(document.getElementById('annee-intro').textContent).toBe('2046');
     expect(hall.dataset.phase).toBe('final');
+    vi.useRealTimers();
+  });
+
+  it('répond même à une question vide, et en anglais', async () => {
+    const { module } = await demarrer({ introVue: true });
+    expect(module.reponsePythie('   ')).toContain('Même une question vide');
+    expect(module.reponsePythie('hello', module.DICT.en)).toContain('find it in 2046');
+  });
+
+  it('avec le mouvement réduit, répond puis va droit au hall, sans faire défiler les années', async () => {
+    const { hall } = await demarrer({ reduit: true });
+    expect(hall.dataset.phase).toBe('prompt');
+    document.getElementById('prompt-ia').requestSubmit();
+    await flush();
+    expect(hall.dataset.phase).toBe('final');
+    expect(document.getElementById('prompt-reponse').textContent).toContain('2046');
     expect(document.getElementById('annee-intro').textContent).toBe('');
   });
 
-  it('se joue au premier passage, avec le mouvement normal', async () => {
-    vi.useFakeTimers();
-    const { hall } = await demarrer({ reduit: false });
-    expect(hall.dataset.phase).toBe('intro');
-    await vi.runAllTimersAsync();
+  it('ne répond qu’une fois, même si l’on renvoie la question', async () => {
+    const { module, hall } = await demarrer({ introVue: true });
+    hall.dataset.phase = 'prompt';
+    const attendre = vi.fn(async () => {});
+    const intro = module.creerIntro(hall, { attendre, reduit: true });
+    await Promise.all([intro.envoyer('a'), intro.envoyer('b')]);
+    expect(intro.fini).toBe(true);
+    await intro.envoyer('c');
+    intro.ouvrir();
     expect(hall.dataset.phase).toBe('final');
-    vi.useRealTimers();
+    expect(attendre).not.toHaveBeenCalled();
   });
 
   it('ne se rejoue pas dans la même visite', async () => {
@@ -287,7 +329,7 @@ describe('accueil : hors ligne et erreurs', () => {
 
   it('fonctionne sans service worker', async () => {
     const { hall } = await demarrer({ avecSw: false });
-    expect(hall.dataset.phase).toBe('final');
+    expect(hall.dataset.phase).toBe('prompt');
   });
 
   it('remonte les erreurs JS et les promesses rejetées au journal', async () => {

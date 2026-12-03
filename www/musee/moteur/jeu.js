@@ -21,6 +21,7 @@ import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
 import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
 import { creerLucioles3D } from './lucioles3d.js';
+import { creerModules } from './modules.js';
 import { creerMoteur } from './moteur.js';
 import { devant, pharesDu } from './plan.js';
 import { chargeurDiffere, construireSalles, ouvertureApparente, zonesVisibles } from './salles3d.js';
@@ -44,6 +45,7 @@ export function lancerJeu({
   params = new URLSearchParams(fenetre.location?.search ?? ''),
   importerJetons = undefined,
   importerGuide = undefined,
+  importerModule = (url) => import(/* @vite-ignore */ url),
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
@@ -74,9 +76,11 @@ export function lancerJeu({
   let assets = null;
   // la borne visée (guide, machine, labo) : E ou clic pour l'ouvrir, bouton sur téléphone
   let visee = null;
+  let invite = null;
+  let vues = new Set(['hall']);
   const boutonBorne = doc.querySelector('#borne');
   const ouvrirVisee = () => (visee ? agirBorne(visee, { fenetre, doc, importer: importerGuide }) : false);
-  boutonBorne?.addEventListener('click', ouvrirVisee);
+  boutonBorne?.addEventListener('click', () => ouvrirVisee() || modules.interagir());
   const reveil = creerReveil({
     surReveil: (id) => {
       emettreReveil(doc, parId.get(id), reveil.trouvees);
@@ -143,10 +147,44 @@ export function lancerJeu({
     return n;
   });
 
+  // ---- modules (jeu.brancher) : un calque DOM pour leur interface ; le ciel et la baie du monde montent dès le hall
+  const calqueModules = doc.createElement('div');
+  calqueModules.className = 'calque-modules';
+  doc.body?.append(calqueModules);
+  const erreursModules = [];
+  const modules = creerModules({
+    scene,
+    camera,
+    renderer: moteur.renderer,
+    torche,
+    doc,
+    fenetre,
+    calme,
+    ui: calqueModules,
+    pos,
+    etat,
+    plan: () => salles?.plan ?? null,
+    zones: () => salles?.zones ?? null,
+    boites: monde.boites,
+    manifeste,
+    signalerMouvement: () => moteur.signalerMouvement?.(),
+    envoyer: monde.kit.envoyer ?? null,
+    compiler: (o) => moteur.garde.compiler(o),
+    surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
+  });
+  if (params.get('modules') !== '0') {
+    modules.brancher({ nom: 'monde', zones: ['hall', 'galerie', 'baie'], charger: () => importerModule('/musee/monde/monde.js') });
+    modules.brancher({ nom: 'casino', zones: ['casino'], charger: () => importerModule('/musee/casino/casino.js') });
+  }
+  // Échap : on se relève
+  fenetre.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') modules.assise.rendre();
+  });
+
   // ---- contrôles
   const action = (a) => {
     if (a === 'lampe') torche.basculer();
-    else if (a === 'interagir') ouvrirVisee();
+    else if (a === 'interagir') ouvrirVisee() || modules.interagir();
   };
   brancherClavier(etat, fenetre, { surAction: action });
   let souris = null;
@@ -214,7 +252,7 @@ export function lancerJeu({
     if (d.type === 'inclinaison') Object.assign(manette, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
     else if (d.type === 'bouton' && d.id === 'b' && d.appui) torche.basculer();
-    else if (d.type === 'bouton' && d.id === 'a' && d.appui) ouvrirVisee();
+    else if (d.type === 'bouton' && d.id === 'a' && d.appui) ouvrirVisee() || modules.interagir();
   });
 
   // ---- boucle
@@ -243,7 +281,8 @@ export function lancerJeu({
     }
     if (souris?.isLocked) lireCamera(camera, etat);
     if (manette.x || manette.y) tourner(etat, manette.x * 900 * dt, manette.y * 600 * dt);
-    const { dx, dz } = avancer(etat, dt);
+    // assis (banc, machine, borne d'un module) : la caméra est posée, on ne marche pas
+    const { dx, dz } = modules.assise.assis ? { dx: 0, dz: 0 } : avancer(etat, dt);
     // champ de vision un peu plus large à la course (sauf mouvement réduit)
     const fov = champDeVision(FOV_BASE, etat, calme);
     if (Math.abs(camera.fov - fov) > 0.05) {
@@ -257,7 +296,7 @@ export function lancerJeu({
       dernierePose.yaw = etat.yaw;
       dernierePose.pitch = etat.pitch;
     }
-    camera.position.set(pos.x, HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
+    camera.position.set(pos.x, modules.assise.hauteur ?? HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);
     camera.updateMatrixWorld();
     camera.getWorldDirection(regard);
@@ -274,6 +313,7 @@ export function lancerJeu({
       vueProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       cadre.setFromProjectionMatrix(vueProj);
       const vis = zonesVisibles(salles.zones, zoneCourante, voit, distanceA, undefined, (b) => ouvertureApparente(b, camera.position));
+      vues = vis;
       for (const z of salles.zones.values()) {
         z.groupe.visible = vis.has(z.id);
         // une salle vue pour la première fois : ses assets cuits arrivent (s'il y en a)
@@ -293,13 +333,17 @@ export function lancerJeu({
       }
     }
     lucioles?.maj(dt, t);
-    // borne visée : l'aide « E pour ouvrir » (ou le bouton sur téléphone)
+    // les modules (ciel et baie, salle de jeu…) : montés quand leur zone est vue, une fois le musée jouable
+    if (pret) modules.maj(dt, vues);
+    // borne visée, sinon l'invite d'un module à portée : l'aide « E : … » (ou le bouton sur téléphone)
     const b = salles ? borneVisee(salles.bornes, camera.position, regard) : null;
-    if (b !== visee) {
+    const inv = b ? null : modules.invite();
+    if (b !== visee || inv !== invite) {
       visee = b;
+      invite = inv;
       if (boutonBorne) {
-        boutonBorne.hidden = !b;
-        boutonBorne.textContent = b ? `${tactile ? 'Ouvrir' : 'E'} : ${b.titre}` : '';
+        boutonBorne.hidden = !b && !inv;
+        boutonBorne.textContent = b ? `${tactile ? 'Ouvrir' : 'E'} : ${b.titre}` : inv ? `${tactile ? '' : 'E : '}${inv.libelle ?? 'interagir'}` : '';
       }
     }
     images++;
@@ -339,5 +383,9 @@ export function lancerJeu({
     get assets() {
       return assets;
     },
+    // l'API des modules : jeu.brancher(module) ou jeu.brancher({ nom, zones, charger })
+    brancher: (m) => modules.brancher(m),
+    modules,
+    erreursModules,
   };
 }

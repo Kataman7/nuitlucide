@@ -12,6 +12,7 @@ import { creerSilhouettes } from './silhouettes.js';
 
 const VISEE_MS = 200;
 const DUREE_SIGNE = 2500;
+export const ARRIERE_PLAN_MS = 60_000;
 const DUREE_SUIVRE = 10000; // « Suis-moi » reste affiché le temps de se retrouver
 const PORTEE_REPERES = 30; // au-delà, pas de repère au bord de l'écran
 
@@ -38,7 +39,16 @@ export function simulerAutres(n, t, centre = CENTRE_SIMULATION) {
   });
 }
 
-export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => globalThis.performance.now(), ajouterJeton = ajouterJetonCaisse } = {}) {
+export function brancherMulti(
+  jeu,
+  {
+    reseau = ouvrirReseau,
+    horloge = () => globalThis.performance.now(),
+    ajouterJeton = ajouterJetonCaisse,
+    minuterie = globalThis.setTimeout?.bind(globalThis),
+    annuler = globalThis.clearTimeout?.bind(globalThis),
+  } = {},
+) {
   const { THREE, scene, camera, doc = globalThis.document, fenetre = globalThis.window, etat, torche, oeuvres = [], reveil, surImage, torchesAutres, tactile = false, calme = false } = jeu;
   // ?multi=12 : 11 visiteurs simulés, sans réseau
   const demandes = Number(new URLSearchParams(fenetre?.location?.search ?? '').get('multi')) || 1;
@@ -110,8 +120,14 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
       Object.assign(moi, { i: m.i, nom: m.nom, hz: Math.min(m.hz ?? 10, moi.hz), precedent: null, vise: null });
       autres.clear();
       for (const a of m.autres ?? []) ajouter(a.i, a.nom, a.v ? lirePosition(a.v) : null, t);
-    } else if (m.t === 'arrive') ajouter(m.i, m.nom, null, t);
-    else if (m.t === 'part') autres.delete(m.i);
+    } else if (m.t === 'arrive') {
+      ajouter(m.i, m.nom, null, t);
+      calque.dire(`${m.nom} entre dans le musée.`);
+    } else if (m.t === 'part') {
+      const nom = autres.get(m.i)?.nom;
+      autres.delete(m.i);
+      if (nom) calque.dire(`${nom} quitte le musée.`);
+    }
     else if (m.t === 'n') {
       moi.n = m.n;
       calque.presence(m.n, moi.nom);
@@ -183,6 +199,23 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     }
   }
 
+  // Onglet caché plus d'une minute : la place dans l'instance est rendue ; on revient au retour.
+  let veille = null;
+  const surVisibilite = () => {
+    if (!liaison) return;
+    if (doc.visibilityState === 'hidden') {
+      veille ??= minuterie(() => {
+        veille = null;
+        liaison.suspendre();
+      }, ARRIERE_PLAN_MS);
+      return;
+    }
+    annuler?.(veille);
+    veille = null;
+    liaison.reprendre();
+  };
+  doc.addEventListener('visibilitychange', surVisibilite);
+
   let rafId = null;
   if (typeof surImage === 'function') surImage(image);
   else {
@@ -203,6 +236,8 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     arreter() {
       if (rafId !== null) fenetre.cancelAnimationFrame?.(rafId);
       liaison?.fermer();
+      doc.removeEventListener('visibilitychange', surVisibilite);
+      annuler?.(veille);
       silhouettes.liberer();
       repere.liberer();
       etincelles.liberer();

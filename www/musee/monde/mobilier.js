@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { creerBorne } from '../moteur/bornes.js';
 import { toile } from '../moteur/hall.js';
 import { installerTorche } from '../moteur/torche.js';
+import { capVers, repere } from './baie.js';
 import { dessinerMur, TOILE_MUR } from './mur.js';
 
 // chêne sombre pour l'assise, laiton patiné pour le piètement (couleurs de sommet : une seule matière)
@@ -83,6 +84,54 @@ export function creerMurSouvenirs(place, torche, { doc = globalThis.document } =
       if (!tex) return false;
       dessinerMur(tex.image.getContext('2d'), l, h, souvenirs);
       tex.needsUpdate = true;
+      return true;
+    },
+  };
+}
+
+// la flaque de soleil sur le sol de la baie : au lever, la lumière entre par la vitre, rasante et orangée,
+// rayée par l'ombre des meneaux ; elle raccourcit à mesure que le Soleil monte (un appel, additif)
+// cotes de la vitre lues sur la salle du moteur (allège, hauteur, piliers), sinon celles de plan.js
+export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.hauteur ?? 8, pilier = b.pilier ?? 1.5, meneaux = 8 } = {}) {
+  const R = repere(b);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uForce: { value: 0 }, uChaud: { value: 0 }, uMeneaux: { value: meneaux } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uForce, uChaud, uMeneaux; varying vec2 vUv;
+      void main() {
+        float bords = smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x) * smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
+        float f = fract(vUv.x * uMeneaux);
+        float ombre = smoothstep(0.012, 0.03, min(f, 1.0 - f));
+        vec3 c = mix(vec3(1.0, 0.5, 0.22), vec3(1.0, 0.84, 0.62), uChaud);
+        gl_FragColor = vec4(c * uForce * bords * ombre * 0.22, 1.0);
+        #include <colorspace_fragment>
+      }`,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+  const objet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m);
+  objet.name = 'monde:flaque-soleil';
+  objet.rotation.y = capVers(R.avant[0], R.avant[1]);
+  objet.visible = false;
+  const largeur = Math.max(1, R.largeur - 2 * pilier);
+  return {
+    objet,
+    // orbite : etat de creerOrbite (Soleil dans le repère de la vitre)
+    maj(orbite) {
+      const e = Math.asin(Math.max(-1, Math.min(1, orbite.soleil[1])));
+      const d0 = e > 0.02 ? allege / Math.tan(e) : Infinity;
+      const d1 = e > 0.02 ? Math.min(haut / Math.tan(e), R.profondeur - 0.3) : 0;
+      objet.visible = orbite.parLaBaie > 0.001 && d1 - d0 > 0.2;
+      if (!objet.visible) return false;
+      const d = (d0 + d1) / 2;
+      objet.position.set(R.origine[0] - R.avant[0] * d, 0.012, R.origine[1] - R.avant[1] * d);
+      objet.scale.set(largeur, 1, d1 - d0);
+      const deg = (e * 180) / Math.PI;
+      m.uniforms.uChaud.value = Math.min(1, Math.max(0, (deg - 25) / 15));
+      m.uniforms.uForce.value = orbite.parLaBaie;
       return true;
     },
   };

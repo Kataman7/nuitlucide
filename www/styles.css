@@ -264,9 +264,11 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .racine-titre { margin: 0 0 var(--e-2); font-weight: var(--graisse-forte); }
 .racine-mot { display: block; font-size: var(--t-mention); font-weight: var(--graisse-texte); }
 .racine-qui { margin: 0 0 var(--e-2); }
-.racine-histoire { margin: 0 0 var(--e-2); }
-.racine-histoire > summary { min-height: var(--cible); display: flex; align-items: center; cursor: pointer; color: var(--lampe); }
-.racine-histoire > p { margin: 0 0 var(--e-2); }
+.racine-histoire, .cartel-falc { margin: 0 0 var(--e-2); }
+.racine-histoire > summary, .cartel-falc > summary { min-height: var(--cible); display: flex; align-items: center; cursor: pointer; color: var(--lampe); }
+.racine-histoire > p, .cartel-falc > p { margin: 0 0 var(--e-2); }
+/* La lecture facile : un corps plus grand et un interligne plus aéré, comme le recommandent les règles FALC. */
+.cartel-falc > p { font-size: var(--t-chapeau); line-height: var(--interligne); color: var(--lune); }
 [data-etat='eclaire'] .cartel, .cartel[data-etat='eclaire'],
 [data-etat='reveille'] .cartel, .cartel[data-etat='reveille'] {
   color: var(--lune);
@@ -474,7 +476,27 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 }
 .accueil[data-phase='efface'] .intro-message { opacity: 1; transition-delay: var(--duree-reveil); }
 .accueil[data-phase='efface'] .curseur { animation: none; opacity: 0; }
-.accueil[data-phase='debut'] .intro, .accueil[data-phase='final'] .intro { display: none; }
+.accueil[data-phase='debut'] .intro, .accueil[data-phase='final'] .intro, .accueil[data-phase='prompt'] .intro { display: none; }
+
+/* Le prompt d'une obscure IA de 2026 : une interface plate et grise, qui détonne dans la nuit du musée. */
+.prompt-ia {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  align-content: center;
+  gap: var(--e-3);
+  padding: 0 var(--marge);
+}
+.accueil[data-phase='prompt'] .prompt-ia { display: grid; }
+.prompt-ia > * { width: 100%; max-width: var(--largeur-cartel); margin: 0; }
+.prompt-marque { font-size: var(--t-mention); color: var(--brume); }
+.prompt-bulle { padding: var(--e-3) var(--e-4); background: var(--nuit-700); border-left: var(--trait-focus) solid var(--nuit-500); color: var(--lune); }
+.prompt-label { color: var(--lune); }
+.prompt-ligne { display: flex; flex-wrap: wrap; gap: var(--e-3); }
+.prompt-champ { flex: 1 1 14rem; min-height: var(--bouton-hauteur); padding: 0 var(--e-4); background: var(--nuit-900); border: var(--trait) solid var(--brume); }
+.prompt-reponse { min-height: var(--bouton-hauteur); color: var(--lampe); font-size: var(--t-chapeau); line-height: var(--interligne-titre); }
+.prompt-note { font-size: var(--t-mention); color: var(--brume); }
 
 .accueil-texte {
   position: relative;

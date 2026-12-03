@@ -63,6 +63,17 @@ ${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="
 </div>`;
 }
 
+// Lecture facile (FALC) : le même souvenir en phrases courtes, à déplier sous le cartel.
+export const AVERTISSEMENT_FALC = 'C’est un souvenir du futur. Il n’est pas encore arrivé.';
+export function renderFalc(o) {
+  if (!o.falc) return '';
+  const debut = o.type === 'futur' ? `<p>${typo(AVERTISSEMENT_FALC)}</p>\n` : '';
+  return `<details class="cartel-falc"><summary>Lecture facile</summary>
+${debut}<p>${typo(o.falc)}</p>
+</details>
+`;
+}
+
 export function renderOeuvre(o) {
   const futur = o.type === 'futur' ? ' cartel-futur' : '';
   return `<li><article id="oeuvre-${esc(o.id)}" class="cartel${futur}" data-reveil="${esc(o.id)}" data-rarete="${esc(o.rarete)}" tabindex="0" aria-labelledby="titre-${esc(o.id)}">
@@ -71,7 +82,7 @@ ${visuel(o)}<h3 id="titre-${esc(o.id)}" class="cartel-titre">${typo(o.titre)}</h
 <p class="cartel-date">${typo(dateCartel(o))}${o.lieu ? `, ${typo(o.lieu)}` : ''}</p>
 <p class="cartel-reveil">${typo(o.resume)}</p>
 <p class="cartel-texte">${typo(o.texte)}</p>
-${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
+${renderFalc(o)}${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
 </article></li>`;
 }
 
@@ -196,6 +207,7 @@ export const FINAL = `<section id="final" class="final" aria-labelledby="titre-f
 <h2 id="titre-final" tabindex="-1">Les vingt Nuits sont retrouvées</h2>
 <p class="chapeau">Il est 16&nbsp;h&nbsp;39, tout le musée s’allume. Merci à Pierre-Alain Muller, Sébastien Mosser et Mireille Blay-Fornarino, qui ont lancé la Nuit de l’Info, et à toutes celles et ceux qui l’ont tenue éveillée depuis 2007.</p>
 <p>Vingt ans de Nuitudiants qui ont codé jusqu’au lever du soleil. Celle-ci est la vingtième.</p>
+<p class="final-retour">L’horloge a sauté vingt ans en arrière. Nous sommes le 3 décembre 2026, quelques minutes avant la 20<sup>e</sup> édition. Tu sais maintenant ce que 2046 garde en mémoire&nbsp;: il ne reste plus qu’à le construire.</p>
 </section>`;
 
 export function renderVisite(musee, editions = []) {

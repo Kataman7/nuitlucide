@@ -70,8 +70,10 @@ export class InstanceMusee {
     return this.budget.recus > BUDGET_JOUR ? 2 : 10;
   }
 
-  async fetch() {
+  async fetch(requete) {
     const membres = this.membres();
+    // compteur en direct : combien de lucioles dans cette instance (aucune socket ouverte)
+    if (requete && new URL(requete.url).pathname === '/compte') return Response.json({ n: membres.length });
     if (membres.length >= PAR_INSTANCE) return new Response('instance pleine', { status: 409 });
     const etats = membres.map((ws) => this.etat(ws));
     const i = numeroLibre(new Set(etats.map((e) => e.i)));
