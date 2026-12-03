@@ -311,7 +311,7 @@ describe('garde invisible du guide', () => {
     expect(element.querySelector('.assistant-reponse').textContent).toBe('R');
   });
 
-  it('ne charge rien de tiers avant la première interaction, puis réessaie après un échec', async () => {
+  it('ne charge rien de tiers avant que le visiteur écrive, puis réessaie à l’envoi après un échec', async () => {
     const ajout = vi.spyOn(document.head, 'append').mockImplementation(() => {});
     const fenetre = { matchMedia: () => ({ matches: true }) };
     const element = document.createElement('div');
@@ -321,18 +321,21 @@ describe('garde invisible du guide', () => {
 
     const champ = element.querySelector('input');
     champ.dispatchEvent(new Event('focus'));
-    champ.dispatchEvent(new Event('focus'));
+    expect(ajout).not.toHaveBeenCalled(); // ouvrir le guide ou entrer dans le champ ne suffit pas
+    champ.dispatchEvent(new Event('input'));
     expect(ajout).toHaveBeenCalledTimes(1);
     const [premier] = ajout.mock.calls[0];
     expect([premier.src, premier.async]).toEqual([GARDE.script, true]);
     premier.onerror();
     await flush();
 
-    champ.dispatchEvent(new Event('focus'));
+    champ.dispatchEvent(new Event('input'));
+    expect(ajout).toHaveBeenCalledTimes(1); // pas un nouvel essai à chaque lettre
+    const envoi = assistant.demander('Q');
     expect(ajout).toHaveBeenCalledTimes(2);
     fenetre.turnstile = fauxTurnstile();
     ajout.mock.calls[1][0].onload();
-    await assistant.demander('Q');
+    await envoi;
     expect(fetchImpl.mock.calls[0][1].headers['X-Turnstile']).toBe('jeton-1');
     ajout.mockRestore();
   });
