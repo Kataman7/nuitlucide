@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Assistant côté page : www/assistant.js avec un faux fetch.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { avecLiens, monterAssistant, resumeEntree, SUGGESTIONS } from '../www/assistant.js';
+import { avecLiens, creerGarde, GARDE, monterAssistant, resumeEntree, SUGGESTIONS } from '../www/assistant.js';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const reponse = (status, corps) => Promise.resolve({ ok: status < 400, status, json: () => (corps === undefined ? Promise.reject(new Error('vide')) : Promise.resolve(corps)) });
@@ -10,7 +10,7 @@ function monter(fetchImpl, options = {}) {
   const element = document.createElement('div');
   document.body.append(element);
   const fenetre = { matchMedia: () => ({ matches: options.reduit ?? true }) };
-  const assistant = monterAssistant(element, { fetchImpl, fenetre, pause: () => Promise.resolve(), compteur: false, suggestions: [], ...options });
+  const assistant = monterAssistant(element, { fetchImpl, fenetre, pause: () => Promise.resolve(), compteur: false, suggestions: [], garde: null, ...options });
   const lignes = () => [...element.querySelectorAll('.assistant-fil li')].map((li) => `${li.className}|${li.textContent}`);
   return { element, assistant, lignes };
 }
@@ -94,7 +94,7 @@ describe('assistant côté page', () => {
 
   it('propose quatre questions, une par outil, et rend les sources cliquables', () => {
     const element = document.createElement('div');
-    monterAssistant(element, { fetchImpl: () => reponse(200, {}), fenetre: window, compteur: false });
+    monterAssistant(element, { fetchImpl: () => reponse(200, {}), fenetre: window, compteur: false, garde: null });
     expect([...element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent)).toEqual(SUGGESTIONS);
     expect(SUGGESTIONS).toHaveLength(4);
 
@@ -138,5 +138,94 @@ describe('assistant côté page', () => {
     element.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(element.querySelector('input').value).toBe('Trois');
+  });
+});
+
+describe('garde invisible du guide', () => {
+  // Un Turnstile de poche : il rend un jeton, signale une erreur ou ne répond jamais.
+  function fauxTurnstile(suite = 'jeton') {
+    let options;
+    let n = 0;
+    return {
+      render: vi.fn((boite, o) => {
+        if (suite === 'casse') throw new Error('widget');
+        options = o;
+        return 'w1';
+      }),
+      execute: vi.fn(() => {
+        if (suite === 'jeton') queueMicrotask(() => options.callback(`jeton-${++n}`));
+        if (suite === 'erreur') queueMicrotask(() => options['error-callback']('600010'));
+        if (suite === 'perime') queueMicrotask(() => options['expired-callback']());
+      }),
+      reset: vi.fn(),
+      options: () => options,
+    };
+  }
+
+  function guide(fenetre, reglages = {}) {
+    const fetchImpl = vi.fn(() => reponse(200, { reponse: 'R', etapes: [] }));
+    const element = document.createElement('div');
+    document.body.append(element);
+    const garde = creerGarde(element, { fenetre, ...reglages });
+    const assistant = monterAssistant(element, { fetchImpl, fenetre: { matchMedia: () => ({ matches: true }) }, compteur: false, suggestions: [], garde });
+    const entetes = (i = 0) => fetchImpl.mock.calls[i][1].headers;
+    return { element, assistant, entetes };
+  }
+
+  it('envoie un jeton neuf à chaque question, dans un widget caché dessiné une seule fois', async () => {
+    const turnstile = fauxTurnstile();
+    const inserer = vi.fn();
+    const { element, assistant, entetes } = guide({ turnstile }, { inserer });
+    await assistant.demander('Un');
+    await assistant.demander('Deux');
+    expect([entetes(0)['X-Turnstile'], entetes(1)['X-Turnstile']]).toEqual(['jeton-1', 'jeton-2']);
+    expect(turnstile.render).toHaveBeenCalledTimes(1);
+    expect(turnstile.reset).toHaveBeenCalledWith('w1');
+    expect(turnstile.options()).toMatchObject({ sitekey: GARDE.cle, action: 'guide', execution: 'execute' });
+    expect(turnstile.render.mock.calls[0][0].hidden).toBe(true);
+    expect(element.contains(turnstile.render.mock.calls[0][0])).toBe(true);
+    expect(inserer).not.toHaveBeenCalled();
+    expect(GARDE.attente).toBe(2500);
+  });
+
+  it.each([
+    ['le script ne charge pas', {}, { inserer: () => Promise.resolve(false) }],
+    ['le script charge sans widget', {}, { inserer: () => Promise.resolve(true) }],
+    ['le jeton dépasse le délai', { turnstile: fauxTurnstile('muet') }, { attente: 5 }],
+    ['le widget signale une erreur', { turnstile: fauxTurnstile('erreur') }, {}],
+    ['le jeton est périmé', { turnstile: fauxTurnstile('perime') }, {}],
+    ['le widget casse', { turnstile: fauxTurnstile('casse') }, {}],
+  ])('envoie la question sans l’en-tête quand %s', async (_cas, fenetre, reglages) => {
+    const { element, assistant, entetes } = guide(fenetre, reglages);
+    await assistant.demander('Q');
+    expect(entetes()).toEqual({ 'Content-Type': 'application/json' });
+    expect(element.querySelector('.assistant-erreur')).toBeNull();
+    expect(element.querySelector('.assistant-reponse').textContent).toBe('R');
+  });
+
+  it('ne charge rien de tiers avant la première interaction, puis réessaie après un échec', async () => {
+    const ajout = vi.spyOn(document.head, 'append').mockImplementation(() => {});
+    const fenetre = { matchMedia: () => ({ matches: true }) };
+    const element = document.createElement('div');
+    const fetchImpl = vi.fn(() => reponse(200, { reponse: 'R', etapes: [] }));
+    const assistant = monterAssistant(element, { fetchImpl, fenetre, compteur: false, suggestions: [] });
+    expect(ajout).not.toHaveBeenCalled();
+
+    const champ = element.querySelector('input');
+    champ.dispatchEvent(new Event('focus'));
+    champ.dispatchEvent(new Event('focus'));
+    expect(ajout).toHaveBeenCalledTimes(1);
+    const [premier] = ajout.mock.calls[0];
+    expect([premier.src, premier.async]).toEqual([GARDE.script, true]);
+    premier.onerror();
+    await flush();
+
+    champ.dispatchEvent(new Event('focus'));
+    expect(ajout).toHaveBeenCalledTimes(2);
+    fenetre.turnstile = fauxTurnstile();
+    ajout.mock.calls[1][0].onload();
+    await assistant.demander('Q');
+    expect(fetchImpl.mock.calls[0][1].headers['X-Turnstile']).toBe('jeton-1');
+    ajout.mockRestore();
   });
 });

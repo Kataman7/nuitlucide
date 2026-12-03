@@ -15,6 +15,91 @@ export const SUGGESTIONS = [
   'Choisis un souvenir du futur dans l’Espace et réveille-le.',
 ];
 
+// Garde invisible contre les robots (Turnstile de Cloudflare, vérifiée à l’edge). Elle ne bloque jamais
+// le visiteur : le script n’est chargé qu’à sa première interaction avec le guide, et sans jeton au bout
+// du délai la question part quand même.
+export const GARDE = {
+  script: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+  cle: '0x4AAAAAAGekgc9jAyzyfniF', // clé de site du widget, publique par nature
+  action: 'guide',
+  attente: 2500,
+};
+
+function insererScript(doc, adresse) {
+  return new Promise((fini) => {
+    const script = doc.createElement('script');
+    script.src = adresse;
+    script.async = true;
+    script.onload = () => fini(true);
+    script.onerror = () => {
+      script.remove();
+      fini(false);
+    };
+    doc.head.append(script);
+  });
+}
+
+export function creerGarde(element, { fenetre = globalThis.window, inserer = insererScript, attente = GARDE.attente } = {}) {
+  const doc = element.ownerDocument;
+  let chargement = null;
+  let widget = null;
+  let recevoir = () => {};
+
+  function preparer() {
+    chargement ??= (fenetre.turnstile ? Promise.resolve(true) : inserer(doc, GARDE.script)).then((charge) => {
+      if (!charge) chargement = null; // un nouvel essai à la prochaine interaction
+      return charge;
+    });
+    return chargement;
+  }
+
+  function dessiner() {
+    const boite = doc.createElement('div');
+    boite.hidden = true;
+    element.append(boite);
+    return fenetre.turnstile.render(boite, {
+      sitekey: GARDE.cle,
+      action: GARDE.action,
+      execution: 'execute',
+      callback: (jeton) => recevoir(jeton),
+      'error-callback': () => {
+        recevoir(null);
+        return true; // erreur prise en charge : rien ne remonte au visiteur
+      },
+      'expired-callback': () => recevoir(null),
+    });
+  }
+
+  async function executer() {
+    if (!(await preparer()) || !fenetre.turnstile) return null;
+    // Un jeton ne sert qu’une fois : le widget déjà dessiné repart de zéro.
+    if (widget) fenetre.turnstile.reset(widget);
+    else widget = dessiner();
+    const recu = new Promise((ok) => {
+      recevoir = ok;
+    });
+    fenetre.turnstile.execute(widget);
+    return recu;
+  }
+
+  // Un jeton, ou null : script absent, erreur du widget ou délai dépassé.
+  async function jeton() {
+    let minuterie;
+    const delai = new Promise((ok) => {
+      minuterie = setTimeout(ok, attente, null);
+    });
+    try {
+      return await Promise.race([executer(), delai]);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(minuterie);
+    }
+  }
+
+  return { preparer, jeton };
+}
+
 const reduit = (fenetre) => Boolean(fenetre.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // Entrée d'un outil en une ligne courte : chercher_oeuvre(texte: "vélo", limite: 3)
@@ -53,7 +138,14 @@ export function avecLiens(doc, element, texte) {
 
 export function monterAssistant(
   element,
-  { fetchImpl = globalThis.fetch?.bind(globalThis), fenetre = globalThis.window, suggestions = SUGGESTIONS, compteur = true, pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {},
+  {
+    fetchImpl = globalThis.fetch?.bind(globalThis),
+    fenetre = globalThis.window,
+    suggestions = SUGGESTIONS,
+    compteur = true,
+    pause = (ms) => new Promise((r) => setTimeout(r, ms)),
+    garde = creerGarde(element, { fenetre }),
+  } = {},
 ) {
   const doc = element.ownerDocument;
   element.classList.add('assistant');
@@ -84,6 +176,8 @@ export function monterAssistant(
     element.querySelector('.assistant-suggestions').append(b);
   }
 
+  champ.addEventListener('focus', () => void garde?.preparer());
+
   async function actualiserCompteur() {
     try {
       const r = await fetchImpl('/api/souvenirs');
@@ -104,9 +198,10 @@ export function monterAssistant(
     fil.append(attente);
     bouton.disabled = true;
     try {
+      const jeton = garde ? await garde.jeton() : null;
       const r = await fetchImpl('/api/assistant', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(jeton ? { 'X-Turnstile': jeton } : {}) },
         body: JSON.stringify({ question, historique }),
       });
       const corps = await r.json().catch(() => ({}));
