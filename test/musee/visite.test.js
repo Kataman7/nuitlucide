@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { chargerMusee, lireEditions } from '../../src/data/musee.js';
 import { createLogger } from '../../src/logs/logger.js';
-import { dateCartel, dateLongue, esc, renderEdition, renderOeuvre, renderRacine, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
+import { dateCartel, dateLongue, esc, renderEdition, renderFalc, renderOeuvre, renderRacine, renderSalle, renderVisite, typo } from '../../src/musee/visite.js';
 
 const musee = chargerMusee();
 const editions = lireEditions();
@@ -50,6 +50,15 @@ describe('rendu de la visite', () => {
     expect(futur).toContain('rien ne prouve encore');
     expect(futur).not.toContain('cartel-racine');
     expect(renderRacine({ titre: 'T', annee: 2010, qui: 'Q', resume: 'R', texte: 'X' })).toContain('T, 2010');
+  });
+
+  it('propose la lecture facile à déplier, qui rappelle d’abord que le souvenir est imaginé', () => {
+    const html = renderFalc({ type: 'futur', falc: 'Une tuile. Elle boit la mer.' });
+    expect(html).toContain('<details class="cartel-falc"><summary>Lecture facile</summary>');
+    expect(html).toContain('C’est un souvenir du futur. Il n’est pas encore arrivé.');
+    expect(html).toContain('<p>Une tuile. Elle boit la mer.</p>');
+    expect(renderFalc({ type: 'reelle', falc: 'A. B.' })).not.toContain('souvenir du futur');
+    expect(renderFalc({ type: 'futur' })).toBe('');
   });
 
   it('rend les éditions de la Nuit de l’Info, chiffres absents compris', () => {

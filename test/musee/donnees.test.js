@@ -1,7 +1,7 @@
 // Schéma des collections du musée (src/data/oeuvres.json, salles.json) et leur chargeur.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chargerMusee, compterMots, verifierMusee, verifierOeuvre } from '../../src/data/musee.js';
+import { chargerMusee, compterMots, phrasesDe, verifierMusee, verifierOeuvre } from '../../src/data/musee.js';
 
 const brut = (nom) => JSON.parse(readFileSync(new URL(`../../src/data/${nom}`, import.meta.url), 'utf8'));
 const oeuvres = brut('oeuvres.json');
@@ -135,5 +135,13 @@ describe('la vérification d’une œuvre', () => {
 
   it('résiste à une œuvre vide', () => {
     expect(verifierOeuvre({}, ids).length).toBeGreaterThan(5);
+  });
+
+  it('tient la lecture facile en 2 à 4 phrases courtes', () => {
+    expect(phrasesDe('Une phrase. Une autre ! Et une question ?')).toEqual(['Une phrase.', 'Une autre !', 'Et une question ?']);
+    expect(verifierOeuvre({ ...futur(), falc: 'Une seule phrase.' }, ids).join()).toContain('lecture facile en 1 phrases');
+    const longue = `${'mot '.repeat(25).trim()}. Courte.`;
+    expect(verifierOeuvre({ ...futur(), falc: longue }, ids).join()).toContain('phrase trop longue');
+    expect(verifierOeuvre({ ...futur(), falc: 'Une phrase courte. Une autre phrase courte.' }, ids)).toEqual([]);
   });
 });
