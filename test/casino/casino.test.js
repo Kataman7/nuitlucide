@@ -25,12 +25,12 @@ beforeEach(() => {
 });
 
 describe('le module casino', () => {
-  it('se branche : nom, salle dans la scène, huit invitations à s’asseoir', async () => {
+  it('se branche : nom, salle dans la scène, neuf invitations à s’asseoir', async () => {
     const { module, ctx, c } = await monter();
     expect(module.nom).toBe(NOM);
     expect(module.zone).toBe('casino');
     expect(ctx.scene.getObjectByName('casino-salle')).toBeTruthy();
-    expect(ctx.interactionsFaites).toHaveLength(8);
+    expect(ctx.interactionsFaites).toHaveLength(9);
     expect(ctx.interactionsFaites[0]).toMatchObject({ id: 'casino-machine-1', libelle: expect.stringMatching(/asseoir/) });
     expect(module.etat).toBe(c);
     expect(module.surImage(0.016)).toBe(false);
@@ -208,7 +208,7 @@ describe('petites règles de la table et de l’interface', () => {
     const c = await module.monter(ctx);
     c.asseoirMachine(0);
     module.demonter();
-    expect(retires).toHaveLength(9);
+    expect(retires).toHaveLength(10);
     expect(retires).toContain('casino-machine-1');
     expect(retires).toContain('rendu');
   });

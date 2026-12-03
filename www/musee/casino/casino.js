@@ -10,7 +10,9 @@ import { assiseMachine, croupierTable, disposition, placesTable, repereDeZone, v
 import { creerCroupier } from './croupier3d.js';
 import { chargerStyle, creerInterface, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
+import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
+import { creerPokerSolo } from './pokerSolo.js';
 import { bandes as bandesDe } from './rouleaux.js';
 import { creerSalle } from './salle3d.js';
 import { creerSons } from './sons.js';
@@ -23,6 +25,7 @@ export const RAYON_INVITE = 1.1;
 export const AIDE = {
   machine: 'E, A ou Entrée : tirer le levier · Échap ou B : se lever',
   table: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever',
+  poker: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever avec son tapis',
 };
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
@@ -103,6 +106,8 @@ export function creerModuleCasino({
       },
     });
 
+    const poker = creerJeuPoker({ salle, table: disp.poker, places: salle.placesPoker, caisse, voix, sons, ui, creerPartie: (n) => creerPokerSolo({ tapis: n }) });
+
     function prendre(pose, quoi) {
       assis = quoi;
       ctx.assise?.prendre({
@@ -129,12 +134,20 @@ export function creerModuleCasino({
       table.asseoir(i);
     }
 
+    function asseoirPoker() {
+      if (assis) return;
+      prendre(salle.placesPoker[0], { type: 'poker', i: 0 });
+      ui.ouvrir('Poker des automates', AIDE.poker);
+      poker.asseoir();
+    }
+
     function lever() {
       if (!assis) return;
       if (assis.type === 'machine') {
         machines.eclairer(assis.i, false);
         machines.lever();
-      } else table.lever();
+      } else if (assis.type === 'poker') poker.lever();
+      else table.lever();
       assis = null;
       ui.fermer();
     }
@@ -180,6 +193,7 @@ export function creerModuleCasino({
     places.forEach((p, i) => {
       ajouter({ id: `casino-table-place-${i + 1}`, position: monde(p.invite), rayon: RAYON_INVITE, libelle: 's’asseoir à la table de blackjack', action: () => asseoirTable(i) });
     });
+    ajouter({ id: 'casino-poker', position: monde(salle.placesPoker[0].invite), rayon: RAYON_INVITE, libelle: 's’asseoir à la table de poker des automates', action: asseoirPoker });
 
     let t = 0;
     c = {
@@ -196,6 +210,8 @@ export function creerModuleCasino({
       disp,
       asseoirMachine,
       asseoirTable,
+      asseoirPoker,
+      poker,
       lever,
       agir,
       get assis() {
@@ -205,6 +221,7 @@ export function creerModuleCasino({
         t += dt;
         let bouge = machines.maj(dt);
         bouge = table.maj(dt, t) || bouge;
+        bouge = poker.maj(dt, t) || bouge;
         bouge = croupier.maj(dt, t, voix.amplitude(t), reduit) || bouge;
         if (bouge) ctx.signalerMouvement?.();
         return bouge;

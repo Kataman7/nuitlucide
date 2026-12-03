@@ -28,6 +28,10 @@ export const REPLIQUES = {
   attente: 'On attend les autres joueurs.',
   'au-revoir': 'Au revoir. Que la lampe vous garde.',
   jackpot: 'Jackpot ! La machine a réveillé une légende.',
+  flop: 'Le flop.',
+  tournant: 'Le tournant.',
+  riviere: 'La rivière.',
+  abattage: 'Abattage.',
 };
 
 const VOYELLES = /[aeiouyàâäéèêëîïôöùûüœæ]/i;
