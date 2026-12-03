@@ -113,6 +113,25 @@ describe('page du labo', () => {
     expect(form.querySelector('button').disabled).toBe(false);
   });
 
+  it('guide à l’écoute : chaque bouton nomme son cas, une saisie incomplète mène au champ', async () => {
+    const doc = await ouvrir(() => reponse(200, bilan()), { ouvrir: 'chute-2020' });
+    const titres = [...doc.querySelectorAll('.labo-cas button[aria-controls]')].map((b) => doc.getElementById(b.getAttribute('aria-describedby')).textContent);
+    expect(titres).toEqual(bilan().cas.map((c) => c.titre));
+    const form = doc.querySelector('#rejeu-chute-2020 form');
+    const envoyer = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
+    envoyer();
+    expect(doc.activeElement).toBe(form.querySelector('input[type="radio"]'));
+    form.querySelector('input[value="accepter"]').checked = true;
+    const motif = form.querySelector('textarea');
+    motif.value = '   ';
+    envoyer();
+    expect(doc.activeElement).toBe(motif);
+    expect(motif.getAttribute('aria-invalid')).toBe('true');
+    expect(doc.getElementById(motif.getAttribute('aria-describedby')).textContent).toBe('Choisis une réponse et écris ton motif.');
+    motif.dispatchEvent(new Event('input'));
+    expect([motif.hasAttribute('aria-invalid'), motif.hasAttribute('aria-describedby')]).toEqual([false, false]);
+  });
+
   it('dit pourquoi une décision est refusée', async () => {
     const doc = await ouvrir((url) => (url === '/api/labo' ? reponse(200, bilan()) : reponse(429, { erreur: 'Beaucoup de décisions d’un coup.' })), { ouvrir: 'detail-2023' });
     const form = doc.querySelector('#rejeu-detail-2023 form');
