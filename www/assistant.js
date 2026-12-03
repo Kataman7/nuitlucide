@@ -1,14 +1,23 @@
-// Assistant du site, côté page : le visiteur pose une question, la réponse arrive avec
-// chaque outil MCP que Claude a appelé sur notre serveur (route POST /api/assistant).
+// Le guide-conservateur, côté page : le visiteur pose une question, la réponse arrive avec chaque
+// outil MCP que Claude a appelé sur notre serveur (route POST /api/assistant). Le compteur collectif
+// des souvenirs réveillés (GET /api/souvenirs) se met à jour quand le guide en réveille un.
 //
 // Usage :
 //   import { monterAssistant } from '/assistant.js';
-//   monterAssistant(document.querySelector('#assistant'), { suggestions: ['Que trouve-t-on sur ce site ?'] });
+//   monterAssistant(document.querySelector('#assistant'));
 // Sans clé côté serveur, le panneau se ferme proprement (« assistant indisponible »).
+
+// Quatre questions qui font appel à quatre outils différents.
+export const SUGGESTIONS = [
+  'Que voit-on dans la salle Espace ?',
+  'Raconte-moi la première image d’un trou noir, avec ta source.',
+  'Prépare-moi une visite sur l’entraide.',
+  'Réveille un souvenir du futur qui s’efface.',
+];
 
 const reduit = (fenetre) => Boolean(fenetre.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-// Entrée d'un outil en une ligne courte : rechercher(q: "vélo", limite: 3)
+// Entrée d'un outil en une ligne courte : chercher_oeuvre(texte: "vélo", limite: 3)
 export function resumeEntree(entree = {}) {
   const parties = Object.entries(entree).map(([cle, valeur]) => `${cle}: ${JSON.stringify(valeur)}`);
   const texte = parties.join(', ');
@@ -22,16 +31,37 @@ function ligne(doc, classe, texte) {
   return li;
 }
 
+// Texte de la réponse avec ses sources cliquables (adresses https seulement, jamais de HTML).
+export function avecLiens(doc, element, texte) {
+  const morceaux = String(texte).split(/(https:\/\/[^\s<>"«»]+)/);
+  element.textContent = '';
+  morceaux.forEach((morceau, i) => {
+    if (i % 2 === 0) {
+      element.append(morceau);
+      return;
+    }
+    const adresse = morceau.replace(/[.,;:!?)\]]+$/, '');
+    const a = doc.createElement('a');
+    a.href = adresse;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = adresse;
+    element.append(a, morceau.slice(adresse.length));
+  });
+  return element;
+}
+
 export function monterAssistant(
   element,
-  { fetchImpl = globalThis.fetch?.bind(globalThis), fenetre = globalThis.window, suggestions = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {},
+  { fetchImpl = globalThis.fetch?.bind(globalThis), fenetre = globalThis.window, suggestions = SUGGESTIONS, compteur = true, pause = (ms) => new Promise((r) => setTimeout(r, ms)) } = {},
 ) {
   const doc = element.ownerDocument;
   element.classList.add('assistant');
-  element.innerHTML = `<ol class="assistant-fil" aria-live="polite"></ol>
+  element.innerHTML = `<p class="assistant-compteur" role="status" hidden></p>
+    <ol class="assistant-fil" aria-live="polite"></ol>
     <div class="assistant-suggestions"></div>
     <form class="assistant-formulaire">
-      <label for="assistant-question">Votre question</label>
+      <label for="assistant-question">Votre question au conservateur</label>
       <input id="assistant-question" name="question" maxlength="500" autocomplete="off" required>
       <button type="submit">Demander</button>
     </form>`;
@@ -39,8 +69,9 @@ export function monterAssistant(
   const formulaire = element.querySelector('form');
   const champ = element.querySelector('input');
   const bouton = element.querySelector('button');
+  const affichage = element.querySelector('.assistant-compteur');
   const historique = [];
-  const delai = reduit(fenetre) ? 0 : 280; // les étapes apparaissent une à une : on voit l'IA travailler
+  const delai = reduit(fenetre) ? 0 : 280; // les étapes apparaissent une à une : on voit le guide travailler
 
   for (const s of suggestions) {
     const b = doc.createElement('button');
@@ -53,9 +84,23 @@ export function monterAssistant(
     element.querySelector('.assistant-suggestions').append(b);
   }
 
+  async function actualiserCompteur() {
+    try {
+      const r = await fetchImpl('/api/souvenirs');
+      const corps = await r.json();
+      if (!r.ok || !Number.isInteger(corps.total)) return;
+      affichage.textContent = `Souvenirs réveillés par les visiteurs : ${corps.total}`;
+      affichage.hidden = false;
+      element.dispatchEvent(new fenetre.CustomEvent('souvenirs', { bubbles: true, detail: { total: corps.total } }));
+    } catch {
+      // Le compteur est un plus : sans lui, le guide répond quand même.
+    }
+  }
+
   async function demander(question) {
+    if (bouton.disabled) return;
     fil.append(ligne(doc, 'assistant-question', question));
-    const attente = ligne(doc, 'assistant-attente', 'L’assistant consulte le site…');
+    const attente = ligne(doc, 'assistant-attente', 'Le conservateur cherche dans ses réserves…');
     fil.append(attente);
     bouton.disabled = true;
     try {
@@ -71,16 +116,20 @@ export function monterAssistant(
         if (r.status === 503) formulaire.hidden = true;
         return;
       }
+      let reveil = false;
       for (const e of corps.etapes ?? []) {
-        if (e.type === 'outil') fil.append(ligne(doc, 'assistant-outil', `Outil MCP appelé : ${e.nom}(${resumeEntree(e.entree)})`));
-        else if (e.type === 'resultat') fil.append(ligne(doc, e.erreur ? 'assistant-erreur' : 'assistant-resultat', `Résultat : ${e.apercu || '(vide)'}`));
+        if (e.type === 'outil') {
+          reveil ||= e.nom === 'reveiller_souvenir';
+          fil.append(ligne(doc, 'assistant-outil', `Outil MCP appelé : ${e.nom}(${resumeEntree(e.entree)})`));
+        } else if (e.type === 'resultat') fil.append(ligne(doc, e.erreur ? 'assistant-erreur' : 'assistant-resultat', `Résultat : ${e.apercu || '(vide)'}`));
         else continue;
         await pause(delai);
       }
       const texte = corps.reponse || 'Réponse illisible : réessayez.';
-      fil.append(ligne(doc, 'assistant-reponse', texte));
+      fil.append(avecLiens(doc, ligne(doc, 'assistant-reponse', ''), texte));
       historique.push({ role: 'user', texte: question }, { role: 'assistant', texte });
       historique.splice(0, Math.max(0, historique.length - 6));
+      if (reveil && compteur) await actualiserCompteur();
     } catch {
       attente.remove();
       fil.append(ligne(doc, 'assistant-erreur', 'Connexion perdue. Réessayez.'));
@@ -92,10 +141,12 @@ export function monterAssistant(
   formulaire.addEventListener('submit', (e) => {
     e.preventDefault();
     const question = champ.value.trim();
-    if (!question) return;
+    if (!question || bouton.disabled) return;
     champ.value = '';
     demander(question);
   });
 
-  return { demander, historique };
+  if (compteur) actualiserCompteur();
+
+  return { demander, historique, actualiserCompteur };
 }
