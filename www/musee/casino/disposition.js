@@ -1,0 +1,95 @@
+// La disposition de la salle de jeu, sans WebGL : où sont les machines à sous, la table de
+// blackjack, les tabourets, le croupier, les cartes ; où le visiteur pose les yeux une fois assis.
+// Repère local de la salle : origine au centre, +z vers la porte d'entrée, y vers le haut.
+// versMonde() passe dans le repère du musée (celui du moteur).
+
+export const HAUTEUR_TABLE = 0.9;
+// Table demi-lune : centre du disque, rayon, côté plat vers le croupier (−z).
+export const TABLE = { rayon: 1.1, centreZ: -0.4 };
+// Angles des quatre places autour de l'arc, depuis l'axe +z (radians), de gauche à droite vues du croupier.
+export const ANGLES_PLACES = [0.95, 0.32, -0.32, -0.95];
+export const ECART_MACHINES = 1.3;
+export const NOMBRE_MACHINES = 4;
+
+// Les rouleaux d'une machine (repère de la machine : face avant vers +z, pied en y = 0).
+export const ROULEAUX = { y: 1.18, z: 0.03, rayon: 0.12, largeur: 0.17, x: [-0.2, 0, 0.2] };
+
+export function disposition({ largeur = 20, profondeur = 14 } = {}) {
+  const fond = -profondeur / 2;
+  const machines = Array.from({ length: NOMBRE_MACHINES }, (_, i) => ({
+    id: `machine-${i + 1}`,
+    x: -largeur / 2 + 2 + i * ECART_MACHINES,
+    z: fond + 0.6,
+  }));
+  const tables = [{ id: 'blackjack-1', x: largeur / 4, z: -profondeur / 8 }];
+  return { largeur, profondeur, machines, tables };
+}
+
+// Assise devant une machine : tabouret, yeux, point regardé (les rouleaux).
+export function assiseMachine(m) {
+  return {
+    tabouret: { x: m.x, z: m.z + 0.78 },
+    yeux: { x: m.x, y: 1.36, z: m.z + 1.05 },
+    regard: { x: m.x + 0.12, y: ROULEAUX.y + 0.02, z: m.z + ROULEAUX.z },
+    invite: { x: m.x, y: 1.1, z: m.z + 0.6 },
+  };
+}
+
+// Point de la table à un angle et une distance du centre du disque (repère de la salle).
+function surArc(t, angle, r) {
+  return { x: t.x + r * Math.sin(angle), z: t.z + TABLE.centreZ + r * Math.cos(angle) };
+}
+
+// Les quatre places d'une table : tabouret, yeux, regard (le centre de la table, côté croupier), cartes, jetons.
+export function placesTable(t) {
+  const regard = { x: t.x, y: HAUTEUR_TABLE, z: t.z + TABLE.centreZ + 0.15 };
+  return ANGLES_PLACES.map((angle, i) => ({
+    numero: i + 1,
+    angle,
+    tabouret: surArc(t, angle, 1.5),
+    yeux: { ...surArc(t, angle, 1.42), y: 1.32 },
+    regard,
+    invite: { ...surArc(t, angle, 1.2), y: 1.0 },
+    cartes: surArc(t, angle, 0.72),
+    jetons: surArc(t, angle, 0.92),
+  }));
+}
+
+// Le croupier, debout derrière le côté plat, et la place de ses cartes.
+export function croupierTable(t) {
+  return { x: t.x, z: t.z + TABLE.centreZ - 0.5, cartes: { x: t.x, z: t.z + TABLE.centreZ + 0.25 }, sabot: { x: t.x + 0.7, z: t.z + TABLE.centreZ + 0.12 } };
+}
+
+// Cartes d'une main posées en éventail : décalées vers la droite (vu du joueur) et un peu vers le croupier.
+export const PAS_CARTE = { lateral: 0.06, profondeur: -0.012 };
+export function posesCartes(centre, angle, n, out = []) {
+  out.length = n;
+  const cx = Math.cos(angle);
+  const sx = -Math.sin(angle);
+  for (let k = 0; k < n; k += 1) {
+    const d = (k - (n - 1) / 2) * PAS_CARTE.lateral;
+    // vu du joueur, la droite de la place est perpendiculaire à son axe
+    out[k] = { x: centre.x + d * cx - PAS_CARTE.profondeur * k * Math.sin(angle), z: centre.z + d * sx - PAS_CARTE.profondeur * k * Math.cos(angle), y: HAUTEUR_TABLE + 0.002 + k * 0.0006, rot: angle };
+  }
+  return out;
+}
+
+// Repère de la salle dans le musée : centre et rotation autour de y (le +z local regarde la porte).
+export function versMonde(p, repere) {
+  const c = Math.cos(repere.angle);
+  const s = Math.sin(repere.angle);
+  return { x: repere.cx + p.x * c + p.z * s, y: p.y ?? 0, z: repere.cz - p.x * s + p.z * c };
+}
+
+// Repère d'une zone du moteur ({ x0, x1, z0, z1 } et la porte { x, z }) : centre de la zone, +z vers la porte.
+export function repereDeZone(zone) {
+  const cx = (zone.x0 + zone.x1) / 2;
+  const cz = (zone.z0 + zone.z1) / 2;
+  const porte = zone.porte ?? { x: cx, z: zone.z1 };
+  const angle = Math.atan2(porte.x - cx, porte.z - cz);
+  // largeur : le côté perpendiculaire à la direction de la porte
+  const versX = Math.abs(Math.sin(angle)) > Math.abs(Math.cos(angle));
+  const lx = zone.x1 - zone.x0;
+  const lz = zone.z1 - zone.z0;
+  return { cx, cz, angle, largeur: versX ? lz : lx, profondeur: versX ? lx : lz };
+}

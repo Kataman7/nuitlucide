@@ -1,0 +1,306 @@
+// La salle de jeu en 3D : machines à sous, table de blackjack, tabourets, cartes et jetons.
+// Budget : tout le décor immobile en un maillage, puis un maillage instancié par pièce mobile
+// (rouleaux, leviers, lumières, cartes, jetons) : 9 appels de dessin, quelques milliers de
+// triangles. Aucune allocation par image : les matrices et couleurs réutilisent les mêmes objets.
+import * as THREE from 'three';
+import { ATLAS_CARTES, ATLAS_ROULEAUX, ATLAS_TAPIS, canvasPeint, CASE_CARTE, peindreCartes, peindreRouleaux, peindreTapis, texteAjuste, TEINTES, uvCarte } from './atlas.js';
+import { ANGLES_PLACES, assiseMachine, croupierTable, HAUTEUR_TABLE, placesTable, ROULEAUX, TABLE } from './disposition.js';
+import { boite, carteGeometrie, cylindre, fusionner, materiauAtlas, poser, rouleauGeometrie, sphere, teinter } from './fabrique.js';
+
+export const CARTES_MAX = 40;
+export const JETONS_MAX = 64;
+export const TAILLE_CARTE = { l: 0.09, h: 0.126 };
+// Couleurs des jetons par valeur (1, 5, 10) : ivoire, rouge, laiton.
+export const COULEURS_JETONS = ['#efe6d2', '#a3243b', '#c9a45c'];
+// La plaque de la salle, peinte dans la place libre de l'atlas des cartes.
+export const PLAQUE = { x: 160, y: 4 * CASE_CARTE.h + 8, l: 1860, h: CASE_CARTE.h - 16, texte: 'SALLE DE JEU DES SOUVENIRS · MODÈLE 2046' };
+
+const BOIS = '#3a2418';
+const BORDEAUX = '#5a1f2a';
+const LAITON = '#c9a45c';
+const SOMBRE = '#0d0a0c';
+
+// Une machine à sous de repli, face avant vers +z, pied en y = 0 (fenêtre des rouleaux ouverte).
+export function formesMachine() {
+  const R = ROULEAUX;
+  const bas = R.y - 0.08;
+  const haut = R.y + 0.08;
+  return [
+    boite(0.8, 0.78, 0.6, 0, 0.39, 0, BORDEAUX),
+    boite(0.8, bas - 0.78, 0.45, 0, (bas + 0.78) / 2, -0.075, BORDEAUX),
+    boite(0.8, 1.66 - haut, 0.45, 0, (haut + 1.66) / 2, -0.075, BORDEAUX),
+    boite(0.09, haut - bas, 0.45, -0.355, R.y, -0.075, BORDEAUX),
+    boite(0.09, haut - bas, 0.45, 0.355, R.y, -0.075, BORDEAUX),
+    // fond sombre derrière les rouleaux, et les cloisons entre eux
+    boite(0.62, 0.2, 0.02, 0, R.y, -0.12, SOMBRE),
+    boite(0.02, haut - bas, 0.3, -0.1, R.y, -0.02, SOMBRE),
+    boite(0.02, haut - bas, 0.3, 0.1, R.y, -0.02, SOMBRE),
+    // cadre de laiton de la fenêtre
+    boite(0.68, 0.025, 0.03, 0, haut + 0.012, 0.16, LAITON, 1.1),
+    boite(0.68, 0.025, 0.03, 0, bas - 0.012, 0.16, LAITON, 1.1),
+    // fronton arrondi, tablette et bouton
+    fronton(),
+    boite(0.84, 0.04, 0.47, 0, 1.66, -0.075, LAITON, 1.1),
+    boite(0.84, 0.04, 0.62, 0, 0.78, 0, LAITON),
+    boite(0.8, 0.05, 0.25, 0, 0.8, 0.27, LAITON),
+    cylindre(0.035, 0.03, 0.22, 0.84, 0.3, '#c0392b', { segments: 10 }),
+  ];
+}
+
+// Le fronton : un demi-cylindre de laiton couché sur la machine.
+function fronton() {
+  const g = new THREE.CylinderGeometry(0.4, 0.4, 0.45, 18, 1, false, -Math.PI / 2, Math.PI);
+  // l'axe passe de y à z, la moitié gardée regarde vers le haut
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 1.66, -0.075);
+  return teinter(g, BORDEAUX, 0.9);
+}
+
+// Le levier : tige et pommeau, pivot à l'origine (sa base), il s'abaisse autour de x.
+export function formesLevier() {
+  return [cylindre(0.018, 0.4, 0, 0.2, 0, LAITON, { segments: 8 }), sphere(0.05, 0, 0.42, 0, '#c0392b', { segments: 10 })];
+}
+export const PIVOT_LEVIER = { x: 0.44, y: 1.0, z: 0 };
+
+export function formesTabouret() {
+  return [cylindre(0.2, 0.08, 0, 0.72, 0, BORDEAUX, { segments: 14 }), cylindre(0.03, 0.68, 0, 0.34, 0, LAITON, { segments: 6 }), cylindre(0.22, 0.03, 0, 0.015, 0, LAITON, { segments: 14 })];
+}
+
+// La table demi-lune : pied, ceinture de bois et rail rembourré (le feutre est un maillage à part).
+export function formesTable() {
+  const r = TABLE.rayon;
+  const demi = (rayon, h, y, hex) => {
+    const g = new THREE.CylinderGeometry(rayon, rayon, h, 24, 1, false, Math.PI / 2, Math.PI);
+    g.translate(0, y, TABLE.centreZ);
+    return teinter(g, hex);
+  };
+  return [
+    demi(r + 0.08, 0.1, HAUTEUR_TABLE - 0.06, BOIS),
+    demi(r + 0.12, 0.05, HAUTEUR_TABLE + 0.015, '#2a1a12'),
+    boite(2 * r + 0.16, 0.1, 0.12, 0, HAUTEUR_TABLE - 0.06, TABLE.centreZ - 0.02, BOIS),
+    cylindre(0.08, HAUTEUR_TABLE - 0.1, 0, (HAUTEUR_TABLE - 0.1) / 2, TABLE.centreZ + 0.4, SOMBRE, { segments: 8 }),
+    cylindre(0.4, 0.04, 0, 0.02, TABLE.centreZ + 0.4, SOMBRE, { segments: 16 }),
+  ];
+}
+
+// Le feutre : demi-disque à plat, l'arc vers les joueurs (+z), UV calées sur la peinture du tapis.
+export function feutreGeometrie() {
+  const r = TABLE.rayon;
+  const g = new THREE.CircleGeometry(r, 32, Math.PI, Math.PI);
+  g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position;
+  const uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i += 1) {
+    uv.setXY(i, (pos.getX(i) / r + 1) / 2, 1 - pos.getZ(i) / r);
+  }
+  g.translate(0, HAUTEUR_TABLE + 0.001, TABLE.centreZ);
+  return g;
+}
+
+// Crée le canvas du navigateur (ou celui fourni par les tests).
+const canvasDoc = (doc) => (l, h) => Object.assign(doc.createElement('canvas'), { width: l, height: h });
+
+export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.document, creerCanvas = canvasDoc(doc) } = {}) {
+  const racine = new THREE.Group();
+  racine.name = 'casino';
+  const { machines, tables } = disposition;
+
+  // ---- décor immobile, fusionné
+  const formes = [];
+  for (const m of machines) {
+    for (const f of formesMachine()) formes.push(poser(f, m.x, m.z));
+    const a = assiseMachine(m);
+    for (const f of formesTabouret()) formes.push(poser(f, a.tabouret.x, a.tabouret.z));
+  }
+  for (const t of tables) {
+    for (const f of formesTable()) formes.push(poser(f, t.x, t.z));
+    for (const p of placesTable(t)) for (const f of formesTabouret()) formes.push(poser(f, p.tabouret.x, p.tabouret.z));
+  }
+  const decor = new THREE.Mesh(fusionner(formes), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  decor.name = 'casino-decor';
+  decor.matrixAutoUpdate = false;
+  racine.add(decor);
+
+  // ---- rouleaux : une texture pour les trois, un maillage instancié par rouleau (une instance par machine)
+  const texRouleaux = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_ROULEAUX, (g) => peindreRouleaux(g, bandes, salles)));
+  texRouleaux.colorSpace = THREE.SRGBColorSpace;
+  texRouleaux.anisotropy = 4;
+  const matRouleaux = new THREE.MeshBasicMaterial({ map: texRouleaux });
+  const rouleaux = [0, 1, 2].map((col) => {
+    const im = new THREE.InstancedMesh(rouleauGeometrie(ROULEAUX.rayon, ROULEAUX.largeur, col), matRouleaux, machines.length);
+    im.name = `casino-rouleau-${col + 1}`;
+    racine.add(im);
+    return im;
+  });
+
+  // ---- leviers et bandeaux lumineux
+  const leviers = new THREE.InstancedMesh(fusionner(formesLevier()), new THREE.MeshBasicMaterial({ vertexColors: true }), machines.length);
+  leviers.name = 'casino-leviers';
+  racine.add(leviers);
+  const bandeauGeo = new THREE.BoxGeometry(0.62, 0.06, 0.02);
+  const lumieres = new THREE.InstancedMesh(bandeauGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), machines.length);
+  lumieres.name = 'casino-lumieres';
+  racine.add(lumieres);
+
+  // ---- tapis de la table
+  const texTapis = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_TAPIS, (g) => peindreTapis(g, ANGLES_PLACES)));
+  texTapis.colorSpace = THREE.SRGBColorSpace;
+  const feutres = tables.map((t) => {
+    const f = new THREE.Mesh(feutreGeometrie(), new THREE.MeshBasicMaterial({ map: texTapis }));
+    f.position.set(t.x, 0, t.z);
+    f.name = 'casino-feutre';
+    racine.add(f);
+    return f;
+  });
+
+  // ---- cartes (et la plaque de la salle, peinte dans l'atlas des cartes)
+  const texCartes = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_CARTES, (g) => {
+    peindreCartes(g);
+    g.fillStyle = TEINTES.bordeaux;
+    g.fillRect(PLAQUE.x, PLAQUE.y, PLAQUE.l, PLAQUE.h);
+    g.fillStyle = TEINTES.lampe;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    texteAjuste(g, PLAQUE.texte, PLAQUE.x + PLAQUE.l / 2, PLAQUE.y + PLAQUE.h / 2, PLAQUE.l - 60, 96, 760);
+  }));
+  texCartes.colorSpace = THREE.SRGBColorSpace;
+  texCartes.anisotropy = 8;
+  const cartesGeo = carteGeometrie(TAILLE_CARTE.l, TAILLE_CARTE.h, CARTES_MAX + 1);
+  const cartes = new THREE.InstancedMesh(cartesGeo, materiauAtlas(texCartes), CARTES_MAX + 1);
+  cartes.name = 'casino-cartes';
+  cartes.frustumCulled = false;
+  racine.add(cartes);
+
+  // ---- jetons
+  const jetonGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.007, 16);
+  const jetons = new THREE.InstancedMesh(jetonGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), JETONS_MAX);
+  jetons.name = 'casino-jetons';
+  jetons.frustumCulled = false;
+  racine.add(jetons);
+
+  // ---- outils de pose, réutilisés à chaque image
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const v = new THREE.Vector3();
+  const un = new THREE.Vector3(1, 1, 1);
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const coul = new THREE.Color();
+  const LAMPE = new THREE.Color(TEINTES.lampe);
+  const TEINTES_JETONS = COULEURS_JETONS.map((c) => new THREE.Color(c));
+  const uvBuf = cartesGeo.attributes.aCase;
+
+  function poserRouleau(i, r, angle) {
+    const m = machines[i];
+    e.set(angle, 0, 0);
+    q.setFromEuler(e);
+    v.set(m.x + ROULEAUX.x[r], ROULEAUX.y, m.z + ROULEAUX.z);
+    m4.compose(v, q, un);
+    rouleaux[r].setMatrixAt(i, m4);
+    rouleaux[r].instanceMatrix.needsUpdate = true;
+  }
+  function poserLevier(i, angle) {
+    const m = machines[i];
+    e.set(angle, 0, 0);
+    q.setFromEuler(e);
+    v.set(m.x + PIVOT_LEVIER.x, PIVOT_LEVIER.y, m.z + PIVOT_LEVIER.z);
+    m4.compose(v, q, un);
+    leviers.setMatrixAt(i, m4);
+    leviers.instanceMatrix.needsUpdate = true;
+  }
+  // éclat : 0 (éteint) à 1 (jackpot) ; teinte chaude de la lampe
+  function eclairer(i, eclat) {
+    coul.copy(LAMPE).multiplyScalar(0.35 + 0.9 * eclat);
+    lumieres.setColorAt(i, coul);
+    if (lumieres.instanceColor) lumieres.instanceColor.needsUpdate = true;
+  }
+  machines.forEach((m, i) => {
+    for (let r = 0; r < 3; r += 1) poserRouleau(i, r, 0);
+    poserLevier(i, 0);
+    m4.makeTranslation(m.x, 1.5, m.z + 0.16);
+    lumieres.setMatrixAt(i, m4);
+    eclairer(i, 0);
+  });
+
+  // la plaque : la dernière instance de cartes, debout au fond de la salle
+  const plaque = CARTES_MAX;
+  {
+    const l = 3.6;
+    const h = (l * PLAQUE.h) / PLAQUE.l;
+    e.set(Math.PI / 2, 0, 0);
+    q.setFromEuler(e);
+    v.set(0, 3.2, -disposition.profondeur / 2 + 0.06);
+    m4.compose(v, q, new THREE.Vector3(l / TAILLE_CARTE.l, 1, h / TAILLE_CARTE.h));
+    cartes.setMatrixAt(plaque, m4);
+    uvBuf.setXYZW(plaque, PLAQUE.x / ATLAS_CARTES.l, 1 - (PLAQUE.y + PLAQUE.h) / ATLAS_CARTES.h, PLAQUE.l / ATLAS_CARTES.l, PLAQUE.h / ATLAS_CARTES.h);
+  }
+  for (let k = 0; k < CARTES_MAX; k += 1) cartes.setMatrixAt(k, zero);
+  for (let k = 0; k < JETONS_MAX; k += 1) jetons.setMatrixAt(k, zero);
+  uvBuf.needsUpdate = true;
+
+  // Pose les cartes : liste de { carte (0-51, ou null = dos), x, y, z, rot } dans le repère de la salle.
+  function poserCartes(liste) {
+    const n = Math.min(liste.length, CARTES_MAX);
+    for (let k = 0; k < CARTES_MAX; k += 1) {
+      if (k >= n) {
+        cartes.setMatrixAt(k, zero);
+        continue;
+      }
+      const c = liste[k];
+      e.set(0, c.rot ?? 0, 0);
+      q.setFromEuler(e);
+      v.set(c.x, c.y ?? HAUTEUR_TABLE + 0.002, c.z);
+      m4.compose(v, q, un);
+      cartes.setMatrixAt(k, m4);
+      const uv = uvCarte(c.carte);
+      uvBuf.setXYZW(k, uv.u, uv.v, uv.su, uv.sv);
+    }
+    cartes.instanceMatrix.needsUpdate = true;
+    uvBuf.needsUpdate = true;
+  }
+
+  // Pose les piles de jetons : liste de { x, z, n, valeur (0, 1, 2) }.
+  function poserJetons(piles) {
+    let k = 0;
+    for (const p of piles) {
+      for (let i = 0; i < p.n && k < JETONS_MAX; i += 1, k += 1) {
+        m4.makeTranslation(p.x, HAUTEUR_TABLE + 0.004 + i * 0.0072, p.z);
+        jetons.setMatrixAt(k, m4);
+        jetons.setColorAt(k, TEINTES_JETONS[p.valeur ?? 0]);
+      }
+    }
+    for (; k < JETONS_MAX; k += 1) jetons.setMatrixAt(k, zero);
+    jetons.instanceMatrix.needsUpdate = true;
+    if (jetons.instanceColor) jetons.instanceColor.needsUpdate = true;
+  }
+  poserJetons([]);
+
+  const textures = [texRouleaux, texTapis, texCartes];
+  return {
+    racine,
+    decor,
+    rouleaux,
+    leviers,
+    lumieres,
+    cartes,
+    jetons,
+    feutres,
+    poserRouleau,
+    poserLevier,
+    eclairer,
+    poserCartes,
+    poserJetons,
+    croupiers: tables.map(croupierTable),
+    places: tables.map(placesTable),
+    appelsDeDessin: 1 + 3 + 2 + feutres.length + 2,
+    jeter() {
+      racine.traverse((o) => {
+        if (o.isMesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
+      });
+      for (const t of textures) t.dispose();
+    },
+  };
+}
