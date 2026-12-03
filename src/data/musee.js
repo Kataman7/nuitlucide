@@ -1,6 +1,8 @@
 // Les collections du musée : œuvres et salles. Seule source pour la 3D, la visite
 // sans 3D, le terminal, le guide (MCP) et la machine à souvenirs.
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const TYPES = ['reelle', 'futur'];
 export const RARETES = ['commune', 'rare', 'légendaire'];
@@ -8,7 +10,11 @@ export const TYPES_SALLE = ['accueil', 'theme', 'special'];
 export const BORNES = { reelle: [2006, 2026], futur: [2026, 2046] };
 export const MOTS = [60, 120];
 
-const lire = (nom) => JSON.parse(readFileSync(new URL(`./${nom}`, import.meta.url), 'utf8'));
+const ICI = path.dirname(fileURLToPath(import.meta.url));
+const lire = (nom) => JSON.parse(readFileSync(path.join(ICI, nom), 'utf8'));
+
+// Les 20 éditions de la Nuit de l'Info (fichier du pôle portes), triées par année.
+export const lireEditions = () => [...lire('editions.json')].sort((a, b) => a.annee - b.annee);
 
 export const compterMots = (texte) => String(texte ?? '').split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
 
