@@ -57,10 +57,8 @@ describe('les données du musée', () => {
     expect(oeuvres.some((o) => o.rarete === 'légendaire')).toBe(true);
   });
 
-  it('ont les dix salles de la spec, dans l’ordre de visite, plus la grande galerie de la 3D', () => {
-    const salles = musee.salles.filter((s) => s.type !== 'couloir').map((s) => s.id);
-    expect(salles).toEqual(['hall', 'sante', 'climat', 'espace', 'savoir', 'entraide', 'nuit-info', 'guide', 'machine', 'labo']);
-    expect(musee.salles.filter((s) => s.type === 'couloir').map((s) => s.id)).toEqual(['galerie']);
+  it('ont les dix salles de la spec, dans l’ordre de visite', () => {
+    expect(musee.salles.map((s) => s.id)).toEqual(['hall', 'sante', 'climat', 'espace', 'savoir', 'entraide', 'nuit-info', 'guide', 'machine', 'labo']);
   });
 });
 
