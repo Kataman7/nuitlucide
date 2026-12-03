@@ -66,6 +66,12 @@ describe('les œuvres exposées et leur cartel', () => {
     // sans chargeur (rendu sans navigateur) : le cadre reste, sans image
     const nue = creerOeuvre(tuile, creerTorche());
     expect(nue.groupe.children[0].children).toHaveLength(2);
+    // une œuvre sans visuel : une plaque sombre dans le cadre, jamais un blanc vide
+    const sansVisuel = creerOeuvre({ ...tuile, visuel: undefined }, creerTorche(), { charger });
+    const plaque = sansVisuel.groupe.children[0].children[1].material;
+    expect(plaque.map).toBeNull();
+    expect(plaque.color.getHex()).not.toBe(0xffffff);
+    expect(creerOeuvre(tuile, creerTorche(), { charger }).groupe.children[0].children[1].material.color.getHex()).toBe(0xffffff);
   });
 
   it('le chargeur d’images rend des textures sRGB, et rien sans document', () => {

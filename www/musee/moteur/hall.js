@@ -356,6 +356,8 @@ const MATIERES = {
   bois: [0x6e4a2c, [22, 0.14]],
   regolithe: [0x77736c, [8, 0.03]],
   image: [0xffffff, [30, 0.1]],
+  // une œuvre sans visuel : une plaque sombre dans son cadre, pas un blanc vide
+  voile: [0x2b2620, [30, 0.1]],
 };
 
 // le visuel d'une œuvre, en texture (mipmaps : le flou de l'oubli vient d'un niveau de mip plus élevé)
@@ -397,7 +399,8 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
     const m = g.userData.matiere;
     if (m && !autres[m]) {
       const map = m === 'image' && oeuvre.visuel && charger ? charger(urlVisuel(oeuvre.visuel)) : null;
-      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: MATIERES[m][0], map }), torche, { eveil: uEveil, brillance: MATIERES[m][1], flou: 3 });
+      const [couleur, brillance] = MATIERES[m === 'image' && !map ? 'voile' : m];
+      autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: couleur, map }), torche, { eveil: uEveil, brillance, flou: 3 });
     }
     forme.add(new THREE.Mesh(g, m ? autres[m] : mat));
   }
