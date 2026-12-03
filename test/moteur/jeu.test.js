@@ -509,3 +509,42 @@ describe('lancerJeu : modules', () => {
     expect(avec.jeu.erreursModules.map((e) => e.nom)).toEqual(['monde']);
   });
 });
+
+describe('lancerJeu : le guide propose', () => {
+  it('le guide (manette) propose une œuvre : Entrée y mène, Échap refuse, menu aussi', async () => {
+    const { jeu, fenetre, images } = lancer();
+    images(4);
+    await jeu.fiches;
+    manette(fenetre, { type: 'aller', oeuvre: 'tuile-mer-2034' });
+    const bandeau = document.querySelector('.guidage');
+    expect(bandeau.hidden).toBe(false);
+    clavier(fenetre, 'keydown', 'Escape');
+    expect(bandeau.hidden).toBe(true);
+    jeu.teleporter(0, -20);
+    manette(fenetre, { type: 'aller', oeuvre: 'tuile-mer-2034' });
+    clavier(fenetre, 'keydown', 'Enter');
+    images(1);
+    expect(jeu.moteur.camera.position.z).toBeGreaterThan(2.2);
+    // A de la manette accepte, menu refuse
+    manette(fenetre, { type: 'aller', oeuvre: 'tuile-mer-2034' });
+    manette(fenetre, { type: 'bouton', id: 'menu', appui: true });
+    expect(bandeau.hidden).toBe(true);
+    manette(fenetre, { type: 'aller', oeuvre: 'tuile-mer-2034' });
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    expect(bandeau.hidden).toBe(true);
+    expect(jeu.guidage.ouverte).toBe(false);
+  });
+
+  it('/musee/?visite=CODE propose la première étape de la visite', async () => {
+    const fenetre = fausseFenetre({ search: '?visite=ab2cde' });
+    fenetre.fetch = vi.fn(async (url) => ({
+      ok: true,
+      json: async () => (String(url).includes('/api/visites/') ? { titre: 'Visite de nuit', etapes: [{ id: 'tuile-mer-2034', titre: 'La tuile' }] } : { total: 1 }),
+    }));
+    const { jeu } = lancer({ fenetre });
+    await jeu.fiches;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fenetre.fetch).toHaveBeenCalledWith('/api/visites/AB2CDE');
+    expect(jeu.guidage.proposition).toMatchObject({ id: 'tuile-mer-2034', source: 'visite' });
+  });
+});
