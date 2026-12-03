@@ -36,7 +36,7 @@
         </thead>
         <tbody>
           <tr><th scope="row">Accueil, <code>/</code></th><td>147 Ko, 13 fichiers</td><td>5 Ko</td></tr>
-          <tr><th scope="row">Visite sans 3D, <code>/visite</code> (40 œuvres)</th><td>195 Ko, 14 fichiers</td><td>41 Ko</td></tr>
+          <tr><th scope="row">Visite sans 3D, <code>/visite</code> (40 œuvres)</th><td>195 Ko, 14 fichiers</td><td>6 Ko</td></tr>
           <tr><th scope="row">Musée 3D, écran d’entrée</th><td>145 Ko, 9 fichiers</td><td>4 Ko</td></tr>
           <tr><th scope="row">Musée 3D, après « Entrer »</th><td>10 797 Ko, 86 fichiers</td><td>14 Ko</td></tr>
         </tbody>
@@ -83,6 +83,12 @@
         <p class="sobriete-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#hébergement">README, « Hébergement »</a>.</p>
       </li>
       <li>
+        <h3>Les pages ne se retéléchargent plus</h3>
+        <p class="sobriete-chiffre">41 Ko, puis 6 Ko</p>
+        <p>En mesurant pour cette page, on a vu que les pages HTML perdaient en route leur empreinte de version (ETag) : le navigateur ne pouvait pas demander « a-t-elle changé ? » et retéléchargeait la visite sans 3D entière à chaque retour. Quatre réglages du service qui réécrivaient le HTML ont été coupés à 23h33. Une revisite de <code>/visite</code> est passée de 41 Ko à 6 Ko, et la page elle-même de 35 Ko à zéro octet (réponse 304).</p>
+        <p class="sobriete-preuve">Preuve : <code>curl -sI -H "Accept: text/html" https://nuitlucide.fr/visite</code> renvoie maintenant un en-tête <code>ETag</code>.</p>
+      </li>
+      <li>
         <h3>Le son ne se charge qu’à la demande</h3>
         <p class="sobriete-chiffre">0 Ko sans le son</p>
         <p>Les voix, les nappes et les bruitages, plusieurs mégaoctets en tout, ne sont jamais téléchargés tant que le visiteur n’a pas choisi d’entrer avec le son, et jamais tous d’un coup.</p>
@@ -91,7 +97,6 @@
     </ol>
 
     <h2 id="reste">Ce qu’il reste à gagner</h2>
-    <p>Mesurer, c’est aussi trouver. Les pages HTML servies depuis l’Europe perdent leur empreinte de version (ETag) en route : le navigateur ne peut pas demander « a-t-elle changé ? » et retélécharge la page entière. Pour la visite sans 3D, ce sont 36 Ko à chaque retour, d’où les 41 Ko du tableau. C’est signalé cette nuit à l’équipe qui sert le site.</p>
     <p>La lumière précalculée pèse 7,4 Mo pour deux salles. Des textures deux fois moins larges pour les téléphones pèseraient environ quatre fois moins ; elles ne sont pas encore faites.</p>
 
     <h2 id="methode">La méthode</h2>
