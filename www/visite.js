@@ -2,15 +2,18 @@
 // (elle suit le pointeur, le doigt ou le focus), le compteur des souvenirs réveillés,
 // le bouton « Tout éclairer » et le guide dans sa salle.
 import { creerLampe } from './lampe.js';
+import { creerCaisse, ecouterReveils } from './jetons.js';
 
 // Signale le réveil au compteur collectif du musée (sans bloquer la visite).
 export const signaler = (id, envoi = globalThis.fetch) =>
   envoi?.('/api/souvenirs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })
     .catch(() => {});
 
-export function brancherVisite(doc = document, { envoyer = signaler, chargerGuide = () => import('./assistant.js') } = {}) {
+export function brancherVisite(doc = document, { envoyer = signaler, chargerGuide = () => import('./assistant.js'), caisse = creerCaisse() } = {}) {
   const main = doc.getElementById('visite');
   const lampe = creerLampe(main, { rayon: 220 });
+  // Chaque souvenir réveillé pour la première fois rapporte un jeton pour la machine.
+  ecouterReveils(main, caisse);
   const nombre = doc.getElementById('compteur-nombre');
   const annonce = doc.getElementById('annonce');
   let reveilles = 0;
@@ -37,7 +40,7 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
     ? chargerGuide().then((m) => m.monterAssistant(guide)).catch(() => { guide.textContent = 'Le guide dort. Reviens dans un instant.'; })
     : Promise.resolve();
 
-  return { lampe, guideMonte, get reveilles() { return reveilles; } };
+  return { lampe, guideMonte, caisse, get reveilles() { return reveilles; } };
 }
 
 if (globalThis.document?.body?.classList.contains('page-visite')) brancherVisite();
