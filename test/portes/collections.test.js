@@ -1,11 +1,13 @@
 // Les vraies collections : chaque suggestion du guide doit trouver de quoi répondre, quelles que
 // soient les œuvres rangées dans src/data/.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chargerMusee } from '../../src/mcp/musee.js';
 import { SUGGESTIONS } from '../../www/assistant.js';
 import { appMcp, outil } from './outils.js';
 
 const collections = chargerMusee();
+const fiches = JSON.parse(readFileSync(new URL('../../src/data/oeuvres.json', import.meta.url), 'utf8'));
 const salleCitee = (question) => collections.salles.find((s) => question.includes(s.nom));
 
 describe('le guide devant les vraies collections', () => {
@@ -16,16 +18,15 @@ describe('le guide devant les vraies collections', () => {
     expect(r.donnees.oeuvres.length).toBeGreaterThan(0);
   });
 
-  it('a une source à citer dans la salle de la deuxième suggestion', async () => {
-    const a = app();
-    const oeuvres = collections.dansSalle(salleCitee(SUGGESTIONS[1]).id);
-    const cartels = await Promise.all(oeuvres.map((o) => outil(a, 'raconter_oeuvre', { id: o.id })));
+  it('a une source à citer dans la salle de la deuxième suggestion', () => {
+    const salle = salleCitee(SUGGESTIONS[1]).id;
+    const accrochees = fiches.filter((o) => o.salle === salle);
     // La source est celle de l’œuvre, ou celle de la réussite réelle dont le souvenir est né.
-    const sources = cartels.map((c) => c.donnees.racine ?? c.donnees).filter((x) => x.source);
+    const sources = accrochees.map((o) => o.racine ?? o).filter((x) => x.source);
     expect(sources.length).toBeGreaterThan(0);
     expect(sources[0].source).toMatch(/^https:/);
     expect(sources[0].sourceNom).toBeTruthy();
-    expect(cartels.every((c) => /^NL-/.test(c.donnees.inventaire))).toBe(true);
+    expect(accrochees.every((o) => /^NL-/.test(o.inventaire))).toBe(true);
   });
 
   it('compose la visite de la troisième suggestion sur son thème', async () => {

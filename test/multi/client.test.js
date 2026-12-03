@@ -3,11 +3,32 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
 import { ajouterJetonCaisse, brancherMulti, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
-import { creerSilhouettes } from '../../www/musee/multi/silhouettes.js';
+import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
   document.head.innerHTML = '';
+});
+
+describe('avatar de luciole', () => {
+  it('a la taille d’un visiteur, du sol au sommet de la tête', () => {
+    const g = geometrieLuciole(THREE);
+    g.computeBoundingBox();
+    expect(g.boundingBox.min.y).toBeCloseTo(0);
+    expect(g.boundingBox.max.y).toBeCloseTo(1.72);
+    expect(g.boundingBox.max.x).toBeCloseTo(0.24, 2);
+    expect(PROFIL.every(([r, y], k) => r >= 0 && (k === 0 || y > PROFIL[k - 1][1]))).toBe(true);
+  });
+
+  it('brille par les bords, en additif, sans écrire la profondeur', () => {
+    const m = materiauLueur(THREE, 0xd3f06a, 0.5);
+    expect(m.uniforms.uCouleur.value.getHex()).toBe(0xd3f06a);
+    expect(m.uniforms.uForce.value).toBe(0.5);
+    expect(m.blending).toBe(THREE.AdditiveBlending);
+    expect(m.depthWrite).toBe(false);
+    expect(m.vertexShader).toContain('instanceMatrix');
+    expect(m.fragmentShader).toContain('bord');
+  });
 });
 
 describe('silhouettes en InstancedMesh', () => {
@@ -21,7 +42,7 @@ describe('silhouettes en InstancedMesh', () => {
     corps.getMatrixAt(0, m);
     const p = new THREE.Vector3().setFromMatrixPosition(m);
     expect(p.x).toBeCloseTo(1);
-    expect(p.y).toBeCloseTo(0.84);
+    expect(p.y).toBeCloseTo(0);
     faisceaux.getMatrixAt(1, m);
     expect(new THREE.Vector3().setFromMatrixScale(m).length()).toBe(0);
     expect(s.maj(new Array(5).fill({ v: [0, 1.6, 0, 0, 0, 1] }))).toBe(3);
