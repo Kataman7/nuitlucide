@@ -147,13 +147,20 @@ export function buildMcpServer({ musee, souvenirs, logger, visiteur = 'inconnu',
     {
       title: 'Réveiller un souvenir',
       description:
-        'Action : réveille un souvenir du musée. Ajoute 1 au compteur collectif « souvenirs réveillés par les visiteurs », affiché sur le site. À utiliser seulement quand le visiteur demande de réveiller ou de sauver un souvenir. Ne modifie et n’efface rien d’autre.',
-      inputSchema: { id: identifiant },
+        'Action : réveille un souvenir du musée. Ajoute 1 au compteur collectif « souvenirs réveillés par les visiteurs », affiché sur le site. À utiliser seulement quand le visiteur demande de réveiller ou de sauver un souvenir. Demande confirmation : sans confirmer à true, l’outil annonce l’effet et ne change rien. Ne modifie et n’efface rien d’autre.',
+      inputSchema: {
+        id: identifiant,
+        confirmer: z.boolean().optional().describe('true seulement quand le visiteur a demandé ou accepté ce réveil'),
+      },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ id }) => {
+    async ({ id, confirmer }) => {
       const o = musee.oeuvre(id);
       if (!o) return inconnue(id);
+      if (confirmer !== true) {
+        const { total } = souvenirs.etat();
+        return reponse(`Rien n’a changé. Réveiller « ${o.titre} » ajoutera 1 au compteur public (${total} pour le moment) : avec l’accord du visiteur, rappelle l’outil avec confirmer à true.`, { id: o.id, titre: o.titre, confirmationRequise: true, total });
+      }
       const r = souvenirs.reveiller(o, { visiteur: `mcp:${visiteur}` });
       if (r.refus) return refus(REFUS[r.refus]);
       logger?.info('mcp', 'Souvenir réveillé par un assistant', { oeuvre: o.id });

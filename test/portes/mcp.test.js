@@ -128,10 +128,10 @@ describe('lancer_visite', () => {
 describe('reveiller_souvenir', () => {
   it('agit : le compteur monte et la route JSON le montre', async () => {
     const { app, logger } = appMcp();
-    const r = await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    const r = await outil(app, 'reveiller_souvenir', { id: 'philae', confirmer: true });
     expect(r.phrase).toContain('« Philae se pose sur une comète » se réveille');
     expect(r.donnees).toMatchObject({ total: 1, reveilsDeCetteOeuvre: 1, compteur: 'https://musee.test/api/souvenirs' });
-    await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    await outil(app, 'reveiller_souvenir', { id: 'philae', confirmer: true });
     const etat = await request(app).get('/api/souvenirs');
     expect(etat.headers['cache-control']).toBe('no-store');
     expect(etat.body).toMatchObject({ total: 2, persistant: true, dernier: { id: 'philae' }, plusReveilles: [{ id: 'philae', reveils: 2, titre: 'Philae se pose sur une comète' }] });
@@ -139,12 +139,24 @@ describe('reveiller_souvenir', () => {
     expect(logger.list({ component: 'mcp' })).toHaveLength(2);
   });
 
+  it('annonce son effet et ne change rien sans confirmation', async () => {
+    const { app } = appMcp();
+    for (const args of [{ id: 'philae' }, { id: 'philae', confirmer: false }]) {
+      const r = await outil(app, 'reveiller_souvenir', args);
+      expect(r.erreur).toBe(false);
+      expect(r.phrase).toContain('Rien n’a changé');
+      expect(r.donnees).toMatchObject({ confirmationRequise: true, total: 0 });
+    }
+    expect((await request(app).get('/api/souvenirs')).body.total).toBe(0);
+    expect((await outil(app, 'reveiller_souvenir', { id: 'philae', confirmer: 'oui' })).erreur).toBe(true);
+  });
+
   it('n’invente pas d’œuvre et freine les rafales', async () => {
     const souvenirs = creerSouvenirs({ fichier: null, parVisiteur: 1 });
     const { app } = appMcp({ souvenirs });
-    expect((await outil(app, 'reveiller_souvenir', { id: '__proto__' })).erreur).toBe(true);
-    await outil(app, 'reveiller_souvenir', { id: 'philae' });
-    const r = await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    expect((await outil(app, 'reveiller_souvenir', { id: '__proto__', confirmer: true })).erreur).toBe(true);
+    await outil(app, 'reveiller_souvenir', { id: 'philae', confirmer: true });
+    const r = await outil(app, 'reveiller_souvenir', { id: 'philae', confirmer: true });
     expect(r.erreur).toBe(true);
     expect(r.phrase).toContain('reprend son souffle');
   });
