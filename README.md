@@ -8,6 +8,7 @@ Projet de l'équipe **LUCIA CAMINOS** (ESIEA Paris) pour la Nuit de l'Info 2026,
 |---|---|
 | Le musée | https://nuitlucide.fr |
 | La visite sans 3D, complète et accessible | https://nuitlucide.fr/visite |
+| La machine à souvenirs | https://nuitlucide.fr/machine |
 | Le labo de vérification (Data Detective) | https://nuitlucide.fr/labo/ |
 | Le serveur MCP (pour une IA) | https://nuitlucide.fr/mcp |
 
@@ -82,6 +83,10 @@ Le serveur MCP (`src/mcp/`) est branché sur les données du musée, pas sur une
 ### Data Detective (BGH)
 
 Le musée affiche que la Nuit de l'Info a été multipliée par 30,6 en participants depuis 2007. Le [labo de vérification](https://nuitlucide.fr/labo/) montre la règle (participants de la dernière édition close ÷ participants de 2007), le calcul (6 177 ÷ 202) et le tableau des vingt éditions, chaque chiffre relié à sa page d'archive. On y [rejoue une incohérence](https://nuitlucide.fr/labo/#cas-en-cours-2026) : la page des statistiques affiche déjà 2026, une édition en cours, et un calcul naïf annonce ×25,1 au lieu de ×30,6. Trois autres cas réels sont rejouables (2020 à part, détail de 2023 incohérent, nombre de sites manquant en 2009). Le visiteur accepte la correction ou laisse l'anomalie à vérifier, avec un motif obligatoire ; sa décision reste consultable dans le registre de la page et sur https://nuitlucide.fr/api/labo/decisions. Code : `src/labo/`, `www/labo/`, données `src/data/editions.json`, tests `test/portes/labo*.test.js`.
+
+### All in sur l'expérience utilisateur (CGI)
+
+La [machine à souvenirs](https://nuitlucide.fr/machine) est une machine à sous détournée en guide de visite. On mise un jeton gagné en réveillant des souvenirs avec la lampe, jamais avec de l'argent ; trois rouleaux (une époque, un domaine, un inventeur ou un collectif) s'arrêtent sur une vraie réussite du musée, et « Aller voir l'œuvre » y emmène le visiteur. Ici, la banque gagne toujours, mais elle fait gagner le visiteur : chaque tirage fait découvrir une réussite qu'il n'aurait pas cherchée. Raretés, jackpot légendaire, table des gains aux chances réelles, garantie d'une légendaire au 12ᵉ tirage, doublon remboursé et album de 40 cartes. Le croupier est remplacé par le guide-conservateur, une IA (`claude-haiku-5-5` par l'API Messages, qui consulte le musée par notre serveur MCP) : il commente chaque tirage, le relie aux souvenirs déjà réveillés et propose l'œuvre suivante ; un commentaire écrit à l'avance prend le relais s'il ne répond pas. Tout se joue au clavier, le lecteur d'écran annonce le tirage, les rouleaux ne défilent pas en mouvement réduit, aucun flash, son coupé par défaut. Le tirage pondéré utilise `crypto.getRandomValues`. Code : `www/machine.js`, `www/jetons.js`, tests `test/musee/machine.test.js`.
 
 ### GreenSkill (Salvia Développement)
 
