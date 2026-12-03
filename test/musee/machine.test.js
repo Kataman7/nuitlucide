@@ -86,6 +86,8 @@ describe('la mécanique', () => {
     expect(questionGuide(commune)).toContain('premier tirage');
     expect(questionGuide(commune)).not.toContain('ce que j’ai déjà vu');
     expect(questionGuide(commune)).toContain('Sans adresse web');
+    expect(questionGuide(commune)).not.toContain('rareté commune');
+    expect(questionGuide(commune)).toContain('Ne parle pas de sa rareté');
   });
 
   it('écrit un commentaire de repli sans répéter la phrase de réveil', () => {

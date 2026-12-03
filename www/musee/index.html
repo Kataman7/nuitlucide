@@ -11,15 +11,21 @@
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }</script>
 </head>
 <body>
-  <main id="accueil" class="accueil">
-    <p class="musee-nom">Nuit Lucide, ouvert de 16 h 39 à 8 h 01</p>
-    <h1>Le musée qui se réveille</h1>
-    <p class="chapo">La nuit, les souvenirs du futur dorment dans le noir. Ta lampe les réveille.</p>
-    <button id="entrer" class="bouton" type="button">Entrer dans le musée</button>
-    <p class="touches pc">Souris pour regarder, ZQSD, WASD ou flèches pour marcher, F pour la lampe.</p>
-    <p class="touches mobile">Pouce gauche pour marcher, glisse à droite pour regarder.</p>
-    <p id="message" class="message" role="status"></p>
-    <a class="lien" href="/visite">Visite sans 3D</a>
+  <main id="accueil" class="entree-musee">
+    <img class="entree-fond" src="/assets/hall-musee.webp" srcset="/assets/hall-musee-800.webp 800w, /assets/hall-musee.webp 1600w" sizes="100vw" width="1600" height="900" fetchpriority="high" decoding="async" alt="">
+    <header class="entree-tete">
+      <a class="marque" href="/">Nuit Lucide</a>
+      <span class="entree-horaires">ouvert de 16 h 39 à 8 h 01</span>
+    </header>
+    <div class="entree-texte">
+      <h1>Le musée qui se réveille</h1>
+      <p class="chapo">La nuit, les souvenirs du futur dorment dans le noir. Ta lampe les réveille.</p>
+      <button id="entrer" class="bouton" type="button">Entrer dans le musée</button>
+      <p class="touches pc">Souris pour regarder, ZQSD, WASD ou flèches pour marcher, F pour la lampe.</p>
+      <p class="touches mobile">Pouce gauche pour marcher, glisse à droite pour regarder.</p>
+      <p id="message" class="message" role="status"></p>
+      <a class="lien" href="/visite">Visite sans 3D</a>
+    </div>
   </main>
 
   <canvas id="scene" aria-label="Le musée en 3D, à visiter avec la lampe"></canvas>
