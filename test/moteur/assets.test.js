@@ -8,6 +8,7 @@ import {
   convertirSalle,
   creerChargeurs,
   entreeOeuvre,
+  habillerObjet,
   idsAvecObjet,
   lireManifeste,
   MANIFESTE,
@@ -158,6 +159,17 @@ describe('les œuvres en volume de l’atelier', () => {
     await expect(chargerMaillage({ gltf: { loadAsync: async () => ({ scene: new THREE.Group() }) } }, 'x.glb')).resolves.toBeNull();
   });
 
+  it('reçoivent la matière de la lampe une seule fois', () => {
+    const torche = creerTorche();
+    const oe = creerOeuvre({ ...OEUVRES[1] }, torche);
+    const maillage = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const m = habillerObjet(oe, maillage, torche);
+    expect(m.isMeshLambertMaterial).toBe(true);
+    expect(habillerObjet(oe, maillage, torche)).toBe(m);
+    poserObjet(oe, maillage, torche, { pose: 'socle' });
+    expect(maillage.material).toBe(m);
+  });
+
   it('remplacent la forme dessinée, sur le socle ou au sol, avec le même éveil', () => {
     const torche = creerTorche();
     const oe = creerOeuvre({ ...OEUVRES[1] }, torche);
@@ -253,6 +265,10 @@ describe('le branchement des assets de l’atelier', () => {
     // les textures sont parties au GPU (albedo et lightmaps), la compilation a eu lieu hors rendu
     expect(moteur.envois.length).toBeGreaterThan(1);
     expect(moteur.garde.compiler).toHaveBeenCalled();
+    // l'objet est compilé avec sa matière finale (celle de la lampe), pas celle du GLB
+    const compilesObjets = moteur.garde.compiler.mock.calls.map(([o]) => o).filter((o) => o.isMesh);
+    expect(compilesObjets.length).toBeGreaterThan(0);
+    for (const o of compilesObjets) expect(o.material.userData.lampe).toBe(true);
     expect(a.etat.mesures[0].salle).toBe('hall');
   });
 
