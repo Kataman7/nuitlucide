@@ -30,12 +30,15 @@
         <div class="rouleau" role="group" aria-label="Rouleau Domaine"><p class="rouleau-nom">Domaine</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
         <div class="rouleau" role="group" aria-label="Rouleau Inventeur ou collectif"><p class="rouleau-nom">Inventeur ou collectif</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
       </div>
-      <div class="machine-commandes">
-        <button id="tirer" class="bouton" type="button">Tirer, 1 jeton</button>
-        <button id="son" class="bouton-second" type="button" aria-pressed="false">Son : coupé</button>
+      <div class="tapis">
+        <p class="tapis-inscription">Un souvenir paie un souvenir · Doublon remboursé 1 jeton · Légendaire garantie au 12<sup>e</sup> tirage</p>
+        <div class="machine-commandes">
+          <button id="tirer" class="bouton" type="button">Tirer, 1 jeton</button>
+          <button id="son" class="bouton-second" type="button" aria-pressed="false">Son : coupé</button>
+        </div>
+        <p id="annonce-machine" class="machine-annonce" aria-live="assertive">Faites vos jeux.</p>
+        <p id="sans-jeton" class="etat etat-vide" hidden>Plus de jetons&nbsp;? <a href="/visite">Réveille des souvenirs dans la visite</a> ou <a href="/musee/">dans le musée en 3D</a>&nbsp;: chacun rapporte un jeton.</p>
       </div>
-      <p id="annonce-machine" class="machine-annonce" aria-live="assertive">Faites vos jeux.</p>
-      <p id="sans-jeton" class="etat etat-vide" hidden>Plus de jetons&nbsp;? <a href="/visite">Réveille des souvenirs dans la visite</a> ou <a href="/musee/">dans le musée en 3D</a>&nbsp;: chacun rapporte un jeton.</p>
     </section>
 
     <section id="resultat" class="resultat" aria-labelledby="resultat-titre" hidden>

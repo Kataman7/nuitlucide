@@ -51,6 +51,8 @@
   --luciole-halo: rgb(211 240 106 / 0.35);
   --nuit-voile: rgb(6 8 13 / 0.78);
   --nuit-transparent: rgb(6 8 13 / 0);
+  --tapis: #0f2a20;
+  --tapis-trame: rgb(6 8 13 / 0.22);
   --masque-plein: #000;
   --masque-vide: #0000;
 
@@ -760,7 +762,27 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .machine[data-jackpot] .rouleau-fenetre { border-color: var(--filament); background-color: var(--nuit-600); }
 .machine[data-jackpot] .rouleau-case { color: var(--lampe); }
 .machine[data-jackpot] .machine-plaque { color: var(--lampe); }
-.machine-commandes { display: flex; flex-wrap: wrap; gap: var(--e-4); align-items: center; margin-top: var(--e-5); }
+/* Le tapis de table de jeu : feutre vert tissé, rail doré, inscription imprimée comme au blackjack. */
+.tapis {
+  margin: var(--e-5) calc(var(--e-5) * -1) calc(var(--e-5) * -1);
+  padding: var(--e-5);
+  border-top: var(--trait-focus) solid var(--filament);
+  background-color: var(--tapis);
+  background-image:
+    repeating-linear-gradient(45deg, var(--tapis-trame) 0 var(--trait), var(--nuit-transparent) var(--trait) var(--e-1)),
+    repeating-linear-gradient(-45deg, var(--tapis-trame) 0 var(--trait), var(--nuit-transparent) var(--trait) var(--e-1));
+}
+.machine[data-jackpot] .tapis { border-top-color: var(--lampe); }
+.tapis-inscription {
+  margin: 0 0 var(--e-4);
+  color: var(--filament);
+  font-family: var(--police-titre);
+  font-size: var(--t-mention);
+  font-variant: small-caps;
+  text-align: center;
+}
+.tapis .etat { border-top-color: var(--nuit-500); }
+.machine-commandes { display: flex; flex-wrap: wrap; gap: var(--e-4); align-items: center; }
 .machine-commandes .bouton { min-width: 14rem; }
 .machine-annonce { margin: var(--e-4) 0 0; color: var(--brume); }
 
