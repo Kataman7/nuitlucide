@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiguiller, cachePour, candidats, cleSecours, clientTerminal, dureeCacheEdge, gardableEnSecours, originEnPanne } from '../../edge/aiguillage.js';
+import { aiguiller, cachePour, candidats, cleDurable, cleSecours, clientTerminal, dureeCacheEdge, gardableEnSecours, originEnPanne } from '../../edge/aiguillage.js';
 
 const NAVIGATEUR = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8', 'user-agent': 'Mozilla/5.0 Chrome/131' };
 const route = (adresse, { methode = 'GET', entetes = NAVIGATEUR, manetteEdge = true } = {}) =>
@@ -103,9 +103,18 @@ describe('secours quand l’origine tombe', () => {
     expect(gardableEnSecours('POST', url('/api/musee'), ok())).toBe(false);
     expect(gardableEnSecours('GET', url('/admin/logs'), ok())).toBe(false);
     expect(gardableEnSecours('GET', url('/mcp'), ok())).toBe(false);
+    expect(gardableEnSecours('GET', url('/sante'), ok())).toBe(false);
     expect(gardableEnSecours('GET', url('/visite'), new Response('x', { status: 404 }))).toBe(false);
     expect(gardableEnSecours('GET', url('/visite'), ok({ 'set-cookie': 'a=1' }))).toBe(false);
     expect(gardableEnSecours('GET', url('/visite'), ok({ 'cache-control': 'no-store' }))).toBe(false);
+  });
+
+  it('nomme les copies durables : une pour les données, deux rendus pour les pages', () => {
+    const u = (c) => new URL(`https://nuitlucide.fr${c}`);
+    expect(cleDurable(u('/api/musee'), true)).toBe('donnees:/api/musee');
+    expect(cleDurable(u('/api/musee'), false)).toBe('donnees:/api/musee');
+    expect(cleDurable(u('/'), true)).toBe('texte:/');
+    expect(cleDurable(u('/visite?x=1'), false)).toBe('page:/visite?x=1');
   });
 
   it('sépare la copie texte et la copie navigateur', () => {
