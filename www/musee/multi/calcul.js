@@ -45,6 +45,23 @@ export function torchesProches(moi, autres, max = TORCHES_MAX, portee = PORTEE_T
     });
 }
 
+/**
+ * Repère au bord de l'écran pour un visiteur hors champ. nx, ny : coordonnées projetées
+ * (-1 à 1 dans l'écran) ; derriere : le point est dans le dos de la caméra (projection inversée).
+ * Rend { x, y, angle } en pixels, à `marge` pixels du bord, angle de la flèche en radians.
+ */
+export function pointAuBord(nx, ny, derriere, largeur, hauteur, marge = 28) {
+  let dx = derriere ? -nx : nx;
+  let dy = derriere ? -ny : ny;
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) dy = -1; // juste derrière : en bas de l'écran
+  const demiL = largeur / 2 - marge;
+  const demiH = hauteur / 2 - marge;
+  const k = Math.min(demiL / Math.abs(dx * (largeur / 2) || 1e-9), demiH / Math.abs(dy * (hauteur / 2) || 1e-9));
+  const px = dx * (largeur / 2) * k;
+  const py = -dy * (hauteur / 2) * k;
+  return { x: largeur / 2 + px, y: hauteur / 2 + py, angle: Math.atan2(py, px) };
+}
+
 /** Faut-il envoyer sa position ? Seulement à plusieurs, au rythme demandé, si on a bougé (ou toutes les 2 s). */
 export function aEnvoyer({ v, precedent, depuis, hz, seuls }) {
   if (seuls || !v) return false;

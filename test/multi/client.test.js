@@ -69,6 +69,15 @@ describe('calque des lucioles', () => {
     c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 1, y: 1, visible: true, nettete: 0.25 } }]);
     expect(document.querySelectorAll('.multi-nom')).toHaveLength(1);
     expect(document.querySelector('.multi-nom').style.opacity).toBe('0.25');
+    // hors champ : repère au bord, centré, opaque
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 0, y: 0, visible: false, bord: { x: 772, y: 300, angle: 0 } }, signe: 'suivre' }]);
+    const repere = document.querySelector('.multi-nom');
+    expect(repere.hidden).toBe(false);
+    expect(repere.classList.contains('hors-champ')).toBe(true);
+    expect(repere.style.transform).toBe('translate(772.0px, 300.0px) translate(-50%, -50%)');
+    expect(repere.textContent).toContain('Suis-moi');
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 0, y: 0, visible: false, bord: null } }]);
+    expect(document.querySelector('.multi-nom').hidden).toBe(true);
     c.retirer();
     expect(document.querySelector('.multi')).toBeNull();
   });
@@ -213,6 +222,28 @@ describe('brancherMulti', () => {
     expect(fenetre.cancelAnimationFrame).toHaveBeenCalled();
     expect(simulerAutres(3, 0)).toHaveLength(3);
     expect([2, 4, 10, 16, 30].map((d) => netteteNom(d))).toEqual([1, 1, 0.5, 0, 0]);
+  });
+
+  it('un visiteur dans le dos devient un repère au bord ; « Suis-moi » y reste 10 s', () => {
+    let t = 1000;
+    const r = reseauFactice();
+    const { jeu, rappels } = jeuFactice();
+    brancherMulti(jeu, { reseau: r.creer, horloge: () => t });
+    r.surMessage({ t: 'bienvenue', i: 1, nom: 'Luciole de miel', autres: [{ i: 2, nom: 'Luciole d’ambre', v: [0, 1.62, 9, 0, 0, 1] }] });
+    r.surMessage({ t: 'e', i: 2, e: 'suivre' });
+    t += 5000;
+    rappels[0]();
+    const repere = document.querySelector('.multi-nom');
+    expect(repere.classList.contains('hors-champ')).toBe(true);
+    expect(repere.textContent).toContain('Suis-moi');
+    t += 6000;
+    rappels[0]();
+    expect(document.querySelector('.multi-nom').textContent).not.toContain('Suis-moi');
+    // trop loin : plus de repère
+    r.surMessage({ t: 'p', i: 2, v: [0, 1.62, 60, 0, 0, 1] });
+    t += 300;
+    rappels[0]();
+    expect(document.querySelector('.multi-nom').hidden).toBe(true);
   });
 
   it('seul dans l’instance : rien n’est envoyé', () => {
