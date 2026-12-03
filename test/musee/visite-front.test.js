@@ -58,6 +58,19 @@ describe('visite sans 3D : le script', () => {
     expect(visite.lucioles.trouvees).toBe(0);
   });
 
+  it('une luciole retrouvée rapporte un jeton, une seule fois', async () => {
+    const { brancherVisite } = await charger();
+    const { creerCaisse, JETONS_DEPART } = await import('../../www/jetons.js');
+    localStorage.clear();
+    const caisse = creerCaisse();
+    const visite = brancherVisite(document, { envoyer: vi.fn(), caisse, chargerGuide: () => Promise.resolve({ monterAssistant: vi.fn() }) });
+    visite.lucioles.trouver(2012);
+    visite.lucioles.trouver(2012);
+    expect(caisse.solde).toBe(JETONS_DEPART + 1);
+    expect(caisse.lucioles).toEqual(['2012']);
+    localStorage.clear();
+  });
+
   it('monte le guide dans sa salle', async () => {
     const { brancherVisite } = await charger();
     const monterAssistant = vi.fn();
