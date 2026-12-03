@@ -2,23 +2,11 @@
 // La page « Sobriété » (GreenSkill) : le poids mesuré d'une visite, les gains de la nuit avec
 // leur preuve, ce qu'il reste à gagner et la méthode. Liens internes vers des pages qui existent,
 // ancres du README réelles, commande de mesure qui cite les options de l'outil.
-import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { lireArguments } from '../../greenskill/skills/greenskill-mesurer/scripts/mesurer.mjs';
+import { ancresReadme, existe, lire, verifierSobre } from './pages.js';
 
-const racine = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const html = readFileSync(path.join(racine, 'www', 'sobriete.html'), 'utf8');
-const readme = readFileSync(path.join(racine, 'README.md'), 'utf8');
-const ancre = (titre) => titre.trim().toLowerCase().replace(/[^\p{L}\p{N} -]/gu, '').replaceAll(' ', '-');
-const sourcesRoutes = ['src/app.js', 'src/labo/routes.js'].map((f) => readFileSync(path.join(racine, f), 'utf8')).join('\n');
-const ROUTES = new Set([...sourcesRoutes.matchAll(/\.get\(\s*\[?\s*'(\/[^']*)'/g)].map((m) => m[1]));
-const existe = (chemin) => {
-  if (ROUTES.has(chemin)) return true;
-  const sansBarre = chemin.replace(/^\//, '');
-  return [sansBarre, `${sansBarre}.html`, path.join(sansBarre, 'index.html')].some((c) => c && existsSync(path.join(racine, 'www', c)));
-};
+const html = lire('www', 'sobriete.html');
 
 let doc;
 beforeAll(() => {
@@ -65,16 +53,13 @@ describe('page « Sobriété »', () => {
   it('ne pointe que vers des pages et des sections du README qui existent', () => {
     const internes = [...doc.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href').split(/[?#]/)[0]);
     for (const chemin of internes) expect(existe(chemin), chemin).toBe(true);
-    const titres = new Set(readme.split('\n').filter((l) => /^#{2,3} /.test(l)).map((l) => ancre(l.replace(/^#+ /, ''))));
+    const titres = ancresReadme();
     const ancres = [...doc.querySelectorAll('a[href^="https://github.com/nuit-lucide/nuitlucide#"]')].map((a) => a.getAttribute('href').split('#')[1]);
     expect(ancres.length).toBeGreaterThan(0);
     for (const a of ancres) expect(titres.has(a), a).toBe(true);
   });
 
   it('reste sobre : ni émoji, ni style en ligne, ni script, et seulement des jetons de style', () => {
-    expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
-    expect(doc.querySelectorAll('[style]')).toHaveLength(0);
-    expect(doc.querySelectorAll('script')).toHaveLength(0);
-    expect(doc.querySelector('style').textContent).not.toMatch(/#[0-9a-f]{3,8}\b|\b\d+px\b/i);
+    verifierSobre(html, doc, expect);
   });
 });
