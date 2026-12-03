@@ -18,7 +18,9 @@ describe('le guide devant les vraies collections', () => {
     expect(cartel.donnees.sourceNom).toBeTruthy();
     expect(cartel.donnees.inventaire).toMatch(/^NL-/);
     expect((await outil(a, 'lancer_visite', { theme: 'entraide' })).donnees.horsTheme).toBe(false);
-    expect((await outil(a, 'chercher_oeuvre', { epoque: 'futur' })).donnees.total).toBeGreaterThan(0);
+    // La quatrième nomme sa salle : il doit y avoir un souvenir du futur à y réveiller.
+    expect(SUGGESTIONS[3]).toContain('Espace');
+    expect((await outil(a, 'chercher_oeuvre', { salle: 'Espace', epoque: 'futur' })).donnees.total).toBeGreaterThan(0);
   });
 
   it('envoie vers la page du labo depuis sa salle', async () => {
