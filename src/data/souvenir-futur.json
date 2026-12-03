@@ -1,0 +1,168 @@
+{
+  "titre": "Ton souvenir du futur",
+  "intro": "Le gardien te tend un cartel vierge. Choisis, il l’écrit, et le musée l’expose jusqu’au matin.",
+  "etapes": [
+    {
+      "id": "domaine",
+      "question": "Dans quel domaine ?",
+      "choix": [
+        { "id": "ocean", "libelle": "Les océans" },
+        { "id": "foret", "libelle": "Les forêts" },
+        { "id": "sante", "libelle": "La santé" },
+        { "id": "eau", "libelle": "L’eau douce" },
+        { "id": "energie", "libelle": "L’énergie" },
+        { "id": "savoir", "libelle": "Le savoir" }
+      ]
+    },
+    {
+      "id": "porteurs",
+      "question": "Qui l’a réussi ?",
+      "choix": [
+        { "id": "cm2-brest", "libelle": "Une classe de CM2 de Brest" },
+        { "id": "pecheuses-senegal", "libelle": "Des pêcheuses du Sénégal" },
+        { "id": "retraites-bricoleurs", "libelle": "Un club de retraités bricoleurs" },
+        { "id": "infirmieres", "libelle": "Les infirmières d’un dispensaire" },
+        { "id": "paysans-andes", "libelle": "Des paysans des Andes" },
+        { "id": "lyceens-noumea", "libelle": "Des lycéens de Nouméa" },
+        { "id": "voisins", "libelle": "Les voisins d’un même immeuble" },
+        { "id": "equipe-ndi", "libelle": "Une équipe de la Nuit de l’Info" }
+      ]
+    },
+    {
+      "id": "reussite",
+      "question": "Qu’ont-ils réussi ?",
+      "parDomaine": {
+        "ocean": [
+          { "id": "poissons", "libelle": "ont fait revenir les poissons" },
+          { "id": "baie", "libelle": "ont nettoyé une baie entière" },
+          { "id": "herbiers", "libelle": "ont replanté une prairie sous-marine" },
+          { "id": "recif", "libelle": "ont réparé un récif de corail" },
+          { "id": "peche", "libelle": "ont pêché sans plus rien gaspiller" },
+          { "id": "baleines", "libelle": "ont suivi les baleines jusqu’au pôle" },
+          { "id": "filets", "libelle": "ont tissé des tapis avec les filets" },
+          { "id": "reserve", "libelle": "ont fait d’une plage une réserve" }
+        ],
+        "foret": [
+          { "id": "repousser", "libelle": "ont fait repousser une forêt" },
+          { "id": "un-arbre", "libelle": "ont planté un arbre par habitant" },
+          { "id": "ours", "libelle": "ont rendu une forêt aux ours" },
+          { "id": "feux", "libelle": "ont empêché les feux de démarrer" },
+          { "id": "vieux-arbres", "libelle": "ont cartographié chaque vieil arbre" },
+          { "id": "abeilles", "libelle": "ont fait revenir les abeilles" },
+          { "id": "ecole-bois", "libelle": "ont bâti une école en bois local" },
+          { "id": "couloir", "libelle": "ont relié deux forêts par un couloir" }
+        ],
+        "sante": [
+          { "id": "sans-hopital", "libelle": "ont soigné un village sans hôpital" },
+          { "id": "maladie", "libelle": "ont fait disparaître une maladie" },
+          { "id": "pansement", "libelle": "ont inventé un pansement qui prévient" },
+          { "id": "secours", "libelle": "ont appris les premiers secours à tous" },
+          { "id": "vue", "libelle": "ont rendu la vue à des centaines de gens" },
+          { "id": "medecin", "libelle": "ont amené un médecin dans chaque vallée" },
+          { "id": "lunettes", "libelle": "ont fabriqué des lunettes à un euro" },
+          { "id": "vaccins", "libelle": "ont porté les vaccins jusqu’aux îles" }
+        ],
+        "eau": [
+          { "id": "potable", "libelle": "ont rendu l’eau potable à un village" },
+          { "id": "riviere", "libelle": "ont fait revenir une rivière" },
+          { "id": "pluie", "libelle": "ont récolté la pluie sur chaque toit" },
+          { "id": "fuites", "libelle": "ont réparé les fuites de toute une ville" },
+          { "id": "brouillard", "libelle": "ont transformé le brouillard en eau" },
+          { "id": "fleuve", "libelle": "ont nettoyé un fleuve jusqu’à la mer" },
+          { "id": "nappe", "libelle": "ont rempli une nappe qui s’asséchait" },
+          { "id": "desert", "libelle": "ont fait fleurir un coin de désert" }
+        ],
+        "energie": [
+          { "id": "ecole-nuit", "libelle": "ont éclairé une école toute la nuit" },
+          { "id": "chauffage", "libelle": "ont chauffé un quartier au soleil" },
+          { "id": "vent", "libelle": "ont fait tourner un village au vent" },
+          { "id": "batteries", "libelle": "ont rangé le soleil dans des batteries" },
+          { "id": "isolation", "libelle": "ont isolé toutes les maisons du bourg" },
+          { "id": "bus", "libelle": "ont fait rouler les bus au soleil" },
+          { "id": "moulin", "libelle": "ont rallumé un vieux moulin à eau" },
+          { "id": "surplus", "libelle": "ont produit plus qu’ils ne consomment" }
+        ],
+        "savoir": [
+          { "id": "lire", "libelle": "ont appris à lire à tout un quartier" },
+          { "id": "traduire", "libelle": "ont traduit un livre en cent langues" },
+          { "id": "langue", "libelle": "ont sauvé une langue qui s’éteignait" },
+          { "id": "bibliotheque", "libelle": "ont ouvert une bibliothèque sans murs" },
+          { "id": "ordinateurs", "libelle": "ont réparé les ordinateurs de l’école" },
+          { "id": "chants", "libelle": "ont enregistré les chants des anciens" },
+          { "id": "lisible", "libelle": "ont rendu un site lisible par tous" },
+          { "id": "cartes", "libelle": "ont dessiné la carte de leur quartier" }
+        ]
+      }
+    },
+    {
+      "id": "annee",
+      "question": "En quelle année ?",
+      "choix": [
+        { "id": "2030", "libelle": "2030" },
+        { "id": "2032", "libelle": "2032" },
+        { "id": "2035", "libelle": "2035" },
+        { "id": "2037", "libelle": "2037" },
+        { "id": "2040", "libelle": "2040" },
+        { "id": "2042", "libelle": "2042" },
+        { "id": "2044", "libelle": "2044" },
+        { "id": "2046", "libelle": "2046" }
+      ]
+    }
+  ],
+  "amorces": [
+    {
+      "id": "poissons-rade-2035",
+      "titre": "La classe qui a fait revenir les poissons",
+      "domaine": "ocean",
+      "porteurs": "cm2-brest",
+      "qui": "Une classe de CM2 de Brest",
+      "annee": 2035,
+      "texte": "Chaque jeudi pendant six ans, une classe de CM2 de Brest a compté les poissons de la rade depuis le même ponton. Ses carnets ont convaincu la ville de fermer deux zones de pêche le temps qu’elles se reposent. Les bars et les dorades sont revenus. Le carnet exposé est gondolé par l’eau de mer et couvert de dessins de crabes."
+    },
+    {
+      "id": "riviere-retraites-2040",
+      "titre": "La rivière des retraités",
+      "domaine": "eau",
+      "porteurs": "retraites-bricoleurs",
+      "qui": "Un club de retraités bricoleurs",
+      "annee": 2040,
+      "texte": "La rivière dormait sous un parking depuis 1970. Un club de retraités bricoleurs a convaincu la mairie de la rouvrir, puis a construit lui-même les passerelles, une planche après l’autre. Les truites sont revenues au deuxième printemps. Sur la planche exposée, on lit encore les initiales de celui qui l’a vissée, et la date de son quatre-vingtième anniversaire."
+    },
+    {
+      "id": "ecole-allumee-2032",
+      "titre": "Le lycée qui ne s’éteint plus",
+      "domaine": "energie",
+      "porteurs": "lyceens-noumea",
+      "qui": "Des lycéens de Nouméa",
+      "annee": 2032,
+      "texte": "Des lycéens de Nouméa ont couvert le toit de leur lycée de panneaux et rangé le soleil de l’après-midi dans de vieilles batteries de voitures. Le soir, la bibliothèque reste ouverte pour ceux qui n’ont pas assez de lumière chez eux. La lampe de bureau exposée a éclairé, selon leur registre, onze mille heures de devoirs."
+    },
+    {
+      "id": "medecin-vallees-2037",
+      "titre": "Un médecin dans chaque vallée",
+      "domaine": "sante",
+      "porteurs": "infirmieres",
+      "qui": "Les infirmières d’un dispensaire",
+      "annee": 2037,
+      "texte": "Les infirmières d’un dispensaire de montagne ont équipé une camionnette d’un écran et d’une valise d’analyses. Chaque mardi, un médecin de la ville consulte à distance, pendant qu’elles examinent. Plus aucun village de la vallée n’est à plus d’une heure d’un avis médical. La valise exposée a fait le tour de quatorze vallées, et son fermoir a été réparé deux fois."
+    },
+    {
+      "id": "langue-pecheuses-2042",
+      "titre": "La langue des pêcheuses",
+      "domaine": "savoir",
+      "porteurs": "pecheuses-senegal",
+      "qui": "Des pêcheuses du Sénégal",
+      "annee": 2042,
+      "texte": "Les mots de la mer se perdaient avec les anciennes. Des pêcheuses du Sénégal ont enregistré chaque nom de poisson, de vent et de nœud dans leur langue, puis l’ont appris aux enfants en chantant sur la plage. Tout le dictionnaire tient sur une carte mémoire, glissée dans la conque exposée ici. Approche l’oreille : on dit qu’on entend la marée."
+    },
+    {
+      "id": "foret-nuit-2046",
+      "titre": "La forêt d’une seule nuit",
+      "domaine": "foret",
+      "porteurs": "equipe-ndi",
+      "qui": "Une équipe de la Nuit de l’Info",
+      "annee": 2046,
+      "texte": "En une nuit, une équipe de la Nuit de l’Info a écrit l’outil qui confie à chaque habitant d’une ville un arbre à planter près de chez lui. Au matin, trente mille arbres avaient un parrain. La forêt pousse encore, en petits morceaux, entre les immeubles. Le clavier exposé a perdu sa touche Échap vers quatre heures du matin."
+    }
+  ]
+}
