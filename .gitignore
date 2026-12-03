@@ -19,3 +19,6 @@ AGENTS.md
 .mcp.json
 .worktreeinclude
 docs/
+
+# Données écrites par le serveur en local (compteur collectif, décisions du labo)
+var/
