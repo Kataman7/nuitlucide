@@ -71,7 +71,8 @@ export function amenagerBaie(b = BAIE_DEFAUT) {
   return { bancs, borne, mur, cartel, repere: R };
 }
 
-// deux bancs dans l'axe de la galerie, entre les portes : assis, on lève les yeux vers la voûte
+// deux bancs dans l'axe de la galerie, entre les portes, tournés vers le nord : assis, on voit au bout de la
+// perspective, par les portes alignées des 20 ans et de la baie, la vitre et ce qu'il y a derrière
 export function bancsDeGalerie(galerie = GALERIE) {
   const cx = (galerie.x0 + galerie.x1) / 2;
   const longueur = galerie.z1 - galerie.z0;
@@ -80,9 +81,8 @@ export function bancsDeGalerie(galerie = GALERIE) {
     zone: 'galerie',
     x: cx,
     z: galerie.z1 - longueur * f - 0.5,
-    // le banc est dans le sens de la galerie : on s'assoit face à l'ouest
-    orientation: orientationVers(-1, 0),
-    regard: { yaw: capVers(-1, 0), pitch: 0.95 },
+    orientation: orientationVers(0, -1),
+    regard: { yaw: capVers(0, -1), pitch: 0.04 },
   }));
 }
 
