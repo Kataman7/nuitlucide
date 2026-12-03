@@ -183,7 +183,8 @@ export const FINAL = `<section id="final" class="final" aria-labelledby="titre-f
 </section>`;
 
 export function renderVisite(musee, editions = []) {
-  const salles = musee.salles.filter((s) => s.id !== 'hall');
+  // Le hall et les couloirs n'existent qu'en 3D : la visite sans 3D va de salle en salle.
+  const salles = musee.salles.filter((s) => s.id !== 'hall' && s.type !== 'couloir');
   const plan = salles.map((s) => `<li><a href="#salle-${esc(s.id)}">${typo(s.nom)}</a></li>`).join('');
   const total = musee.oeuvres.length;
   const lucioles = placerLucioles(editions, salles);
@@ -218,7 +219,7 @@ ${FINAL}
 ${corps}
 </main>
 <footer class="visite-pied">
-<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
 </footer>
 <p id="annonce" class="visuellement-cache" aria-live="polite"></p>
 <script type="module" src="/visite.js"></script>

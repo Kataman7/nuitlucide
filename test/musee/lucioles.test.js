@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe('placement des lucioles', () => {
   it('cache une luciole par édition, à une place fixe, dans les salles', () => {
-    const salles = musee.salles.filter((s) => s.id !== 'hall');
+    const salles = musee.salles.filter((s) => s.id !== 'hall' && s.type !== 'couloir');
     const places = placerLucioles(editions, salles);
     const html = Object.values(places).join('');
     expect(html.match(/data-luciole=/g)).toHaveLength(editions.length);

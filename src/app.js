@@ -139,7 +139,8 @@ export function createApp({ logger = createLogger(), audience = createAudience()
   const pageCredits = renderCredits(musee);
   const page404 = render404();
   app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
-  app.get('/api/musee',(_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres }));
+  // Les éditions servent aux 20 cartes de la salle des 20 ans, en 3D comme sans 3D.
+  app.get('/api/musee', (_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres, editions }));
 
   // Bibliothèques du navigateur servies depuis node_modules : rien de copié dans le
   // dépôt (la couverture Sonar ne compte pas leur code), rien chargé chez un tiers (RGPD).
