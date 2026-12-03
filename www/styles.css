@@ -829,13 +829,17 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .commentaire { margin: var(--e-6) 0 0; padding-top: var(--e-4); border-top: var(--filet); }
 .commentaire-texte { margin: 0 0 var(--e-2); font-size: var(--t-chapeau); line-height: var(--interligne-titre); max-width: var(--mesure); }
 
-.gains, .album { max-width: 52rem; margin-top: var(--e-8); }
+.gains, .album, .releve { max-width: 52rem; margin-top: var(--e-8); }
 .album-nombre { color: var(--brume); font-family: var(--police-texte); font-size: var(--t-chapeau); font-weight: var(--graisse-texte); }
 .album-liste { list-style: none; padding: 0; display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
 .album-carte { display: grid; gap: var(--e-1); padding: var(--e-3); background: var(--nuit-700); border-top: var(--trait-focus) solid var(--brume); }
 .album-carte[data-rarete='rare'] { border-top-color: var(--lampe); }
 .album-carte[data-rarete='légendaire'] { border-top-color: var(--filament); }
 .album-rarete { color: var(--brume); font-size: var(--t-mention); }
+/* Le relevé de jetons : un ticket de caisse, chiffres alignés, gains en lampe. */
+.releve-liste { list-style: none; padding: 0; margin: 0; font-variant-numeric: tabular-nums; }
+.releve-ligne { padding: var(--e-2) 0; border-top: var(--filet); color: var(--brume); }
+.releve-ligne[data-sens="gain"] { color: var(--lampe); }
 
 /* ---------- Planche de style (www/planche.html) ---------- */
 .planche main { max-width: none; padding: 0; }
