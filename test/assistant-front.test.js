@@ -174,7 +174,7 @@ describe('le guide par-dessus la scène 3D', () => {
 
   it('garde la conversation d’une ouverture à l’autre, sans œuvre éclairée la seconde fois', async () => {
     const premier = ouvrir({ oeuvre: { id: 'futur', titre: 'Un océan guéri', type: 'futur' } });
-    expect(premier.suggestions()[0]).toBe('Raconte-moi ce souvenir du futur : « Un océan guéri ».');
+    expect(premier.suggestions()[0]).toBe('Raconte-moi « Un océan guéri » : d’où vient ce souvenir ?');
     expect(premier.guide.element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « Un océan guéri »');
     await premier.guide.assistant.demander('Q');
     premier.guide.fermer();
