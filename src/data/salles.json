@@ -11,35 +11,388 @@
     "nom": "Santé",
     "type": "theme",
     "ordre": 1,
-    "description": "Des vaccins conçus en quelques mois, des maladies qui reculent, des molécules qu’on a enfin appris à lire. La médecine de 2006 à 2046, du laboratoire au dispensaire."
+    "description": "Des vaccins conçus en quelques mois, des maladies qui reculent, des molécules qu’on a enfin appris à lire. La médecine de 2006 à 2046, du laboratoire au dispensaire.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "crispr-2012",
+          "position": [
+            0.5,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "alphafold-2020",
+          "position": [
+            -5.6,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "vaccin-paludisme-2021",
+          "position": [
+            -5.6,
+            -3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "vaccin-ebola-2019",
+          "position": [
+            -5.6,
+            3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "test-goutte-2032",
+          "position": [
+            -2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "pansement-bleu-2031",
+          "position": [
+            1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "antivenin-poche-2038",
+          "position": [
+            -2.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        }
+      ]
+    }
   },
   {
     "id": "climat",
     "nom": "Climat et énergie",
     "type": "theme",
     "ordre": 2,
-    "description": "Le soleil devenu l’électricité la moins chère, une couche d’ozone qui se referme, des pays qui signent ensemble. Et l’eau, l’air et la chaleur qu’on apprendra à partager."
+    "description": "Le soleil devenu l’électricité la moins chère, une couche d’ozone qui se referme, des pays qui signent ensemble. Et l’eau, l’air et la chaleur qu’on apprendra à partager.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "recif-terre-cuite-2041",
+          "position": [
+            -0.5,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "solaire-2020",
+          "position": [
+            5.6,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "fusion-nif-2022",
+          "position": [
+            5.6,
+            -3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "batterie-lithium-2019",
+          "position": [
+            5.6,
+            3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "pave-orage-2030",
+          "position": [
+            2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "couche-ozone-2023",
+          "position": [
+            2.6,
+            -1.9
+          ],
+          "orientation": 270,
+          "support": "suspendu"
+        }
+      ]
+    }
   },
   {
     "id": "espace",
     "nom": "Espace",
     "type": "theme",
     "ordre": 3,
-    "description": "L’ombre d’un trou noir, le premier vol sur une autre planète, un astéroïde poussé de côté. Ce que l’humanité a vu, touché et déplacé au-delà du ciel."
+    "description": "L’ombre d’un trou noir, le premier vol sur une autre planète, un astéroïde poussé de côté. Ce que l’humanité a vu, touché et déplacé au-delà du ciel.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "james-webb-2022",
+          "position": [
+            0.5,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "trou-noir-2019",
+          "position": [
+            -6.8,
+            0
+          ],
+          "orientation": 90,
+          "support": "mur"
+        },
+        {
+          "id": "ondes-gravitationnelles-2015",
+          "position": [
+            -5.6,
+            -3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "ingenuity-2021",
+          "position": [
+            -5.6,
+            3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "potager-lunaire-2039",
+          "position": [
+            -2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "oreille-sahel-2037",
+          "position": [
+            1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "dart-2022",
+          "position": [
+            -2.6,
+            -1.9
+          ],
+          "orientation": 90,
+          "support": "suspendu"
+        },
+        {
+          "id": "filet-orbital-2043",
+          "position": [
+            -2.6,
+            1.9
+          ],
+          "orientation": 90,
+          "support": "suspendu"
+        }
+      ]
+    }
   },
   {
     "id": "savoir",
     "nom": "Savoir et numérique",
     "type": "theme",
     "ordre": 4,
-    "description": "Un web plus sûr, plus accessible, et des savoirs mis en commun. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer."
+    "description": "Un web plus sûr, plus accessible, et des savoirs mis en commun. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "bibliotheque-adn-2036",
+          "position": [
+            -0.5,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "lets-encrypt-2015",
+          "position": [
+            5.6,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "wikidata-2012",
+          "position": [
+            5.6,
+            -3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "software-heritage-2016",
+          "position": [
+            5.6,
+            3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "raspberry-pi-2012",
+          "position": [
+            2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "wcag-2008",
+          "position": [
+            -1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "plage-braille-2028",
+          "position": [
+            2.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        },
+        {
+          "id": "bibliotheque-pedales-2033",
+          "position": [
+            -1.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        }
+      ]
+    }
   },
   {
     "id": "entraide",
     "nom": "Entraide et actions humaines",
     "type": "theme",
     "ordre": 5,
-    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul."
+    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "mineurs-san-jose-2010",
+          "position": [
+            0.5,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "notre-dame-2024",
+          "position": [
+            -5.6,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "tham-luang-2018",
+          "position": [
+            -5.6,
+            -3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "carnet-canicule-2045",
+          "position": [
+            -6.8,
+            3
+          ],
+          "orientation": 90,
+          "support": "mur"
+        },
+        {
+          "id": "grande-reparation-2029",
+          "position": [
+            -2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "jetons-temps-2027",
+          "position": [
+            1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "sirene-voisins-2035",
+          "position": [
+            -2.8,
+            5.3
+          ],
+          "orientation": 180,
+          "support": "mur"
+        },
+        {
+          "id": "solar-impulse-2016",
+          "position": [
+            -2.6,
+            -1.9
+          ],
+          "orientation": 90,
+          "support": "suspendu"
+        }
+      ]
+    }
   },
   {
     "id": "nuit-info",
