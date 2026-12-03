@@ -1,3 +1,5 @@
+import { resultat } from '../labo/calcul.js';
+
 // La visite sans 3D : les mêmes salles et les mêmes œuvres que le musée en 3D,
 // en HTML sémantique rendu côté serveur. Elle se lit sans script, au clavier et au
 // lecteur d'écran ; le script de la page ne fait qu'ajouter la lampe.
@@ -77,6 +79,19 @@ export function renderEdition(e) {
 </article></li>`;
 }
 
+// Le chiffre que le labo de vérification rejoue (défi Data Detective) : affiché ici tel
+// que le labo le calcule, avec son calcul et le lien pour le vérifier.
+export function renderChiffreLabo(editions) {
+  const r = resultat(editions);
+  if (!r) return '<p><a class="bouton-second" href="/labo/">Vérifier les chiffres de la Nuit au labo</a></p>';
+  const m = r.multiplication;
+  return `<figure class="chiffre-labo">
+<p class="chiffre-labo-valeur">${esc(m.texte)}</p>
+<figcaption><p class="chapeau">${typo(r.phrase)}</p>
+<p class="cartel-mentions">Calcul&nbsp;: ${typo(m.calcul)}. <a href="/labo/">Vérifier ce chiffre</a></p></figcaption>
+</figure>`;
+}
+
 // Ce qu'on trouve dans les salles spéciales, qui n'exposent pas d'œuvres.
 export const ACTIONS_SPECIALES = {
   guide: '<div id="guide" class="visite-guide"></div>',
@@ -88,8 +103,7 @@ export function renderSalle(salle, oeuvres, editions = [], lucioles = '') {
   let contenu = ACTIONS_SPECIALES[salle.id] ?? '';
   if (oeuvres.length) contenu = `<ol class="visite-oeuvres">${oeuvres.map(renderOeuvre).join('\n')}</ol>`;
   if (salle.id === 'nuit-info' && editions.length) {
-    contenu = `<ol class="visite-editions">${editions.map(renderEdition).join('\n')}</ol>
-<p><a class="bouton-second" href="/labo/">Vérifier ces chiffres au labo</a></p>`;
+    contenu = `${renderChiffreLabo(editions)}<ol class="visite-editions">${editions.map(renderEdition).join('\n')}</ol>`;
   }
   return `<section id="salle-${esc(salle.id)}" class="visite-salle visite-salle-${esc(salle.type)}" aria-labelledby="titre-salle-${esc(salle.id)}">
 <header class="visite-salle-entete"><h2 id="titre-salle-${esc(salle.id)}">${typo(salle.nom)}</h2>

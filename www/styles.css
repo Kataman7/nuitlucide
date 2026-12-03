@@ -543,6 +543,18 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
   .visite-oeuvres { grid-template-columns: 1fr 1fr; gap: var(--e-7) var(--gouttiere); align-items: start; }
   .visite-oeuvres > li:nth-child(even) { margin-top: var(--e-8); }
 }
+.chiffre-labo { margin: var(--e-6) 0 0; max-width: 52rem; }
+.chiffre-labo-valeur {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: var(--t-geant);
+  font-weight: var(--graisse-geante);
+  font-variation-settings: 'FLAR' var(--flair-reveille);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--interligne-geant);
+  color: var(--lampe);
+  max-width: none;
+}
 .visite-editions { list-style: none; padding: 0; margin: var(--e-6) 0; display: grid; gap: var(--gouttiere); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .edition { height: 100%; padding: var(--e-4); background: var(--nuit-700); }
 .edition-annee { font-size: var(--t-titre-3); font-variant-numeric: tabular-nums; margin: 0; }
