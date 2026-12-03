@@ -17,6 +17,7 @@ import { renderPage } from './render/terminal.js';
 import { securite } from './securite.js';
 import { chargerMusee, lireEditions } from './data/musee.js';
 import { renderVisite } from './musee/visite.js';
+import { renderCredits } from './musee/credits.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(here, '..', 'www');
@@ -172,7 +173,9 @@ export function createApp({ store, logger = createLogger(), audience = createAud
   // ---------- Le musée : visite sans 3D rendue côté serveur, données pour la 3D et la machine ----------
   const pageVisite = renderVisite(musee, editions);
   app.get('/visite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageVisite));
-  app.get('/api/musee', (_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres }));
+  const pageCredits = renderCredits(musee);
+  app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
+  app.get('/api/musee',(_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres }));
 
   // Bibliothèques du navigateur servies depuis node_modules : rien de copié dans le
   // dépôt (la couverture Sonar ne compte pas leur code), rien chargé chez un tiers (RGPD).

@@ -10,9 +10,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      // Même périmètre que SonarCloud : tout le code exécutable hors tests,
-      // front compris (www/). Un fichier absent du rapport compte comme non couvert.
-      include: ['src/**/*.js', 'www/**/*.js'],
+      // Même périmètre que SonarCloud : tout le code exécutable hors tests, front
+      // (www/), skills GreenSkill (greenskill/) et code de l'edge (edge/) compris.
+      // Un fichier absent du rapport compte comme non couvert.
+      include: ['src/**/*.js', 'www/**/*.js', 'greenskill/**/*.{js,mjs}', 'edge/**/*.{js,mjs}'],
     },
   },
 });
