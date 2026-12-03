@@ -35,8 +35,9 @@
 
 .multi-presence {
   position: absolute;
-  left: var(--e-4);
-  bottom: var(--e-4);
+  right: var(--e-4);
+  top: var(--e-4);
+  text-align: right;
   margin: 0;
   font-size: var(--t-mention);
   color: var(--brume);

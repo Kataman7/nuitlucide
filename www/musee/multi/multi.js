@@ -17,7 +17,8 @@ const couleurCss = (doc, nom, defaut) => {
 };
 
 // Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée.
-export function simulerAutres(n, t, centre = { x: 0, z: 2 }) {
+const CENTRE_SIMULATION = { x: 0, z: 2 };
+export function simulerAutres(n, t, centre = CENTRE_SIMULATION) {
   return Array.from({ length: n }, (_, k) => {
     const a = t * 0.25 + (k * 2 * Math.PI) / n;
     const r = 3 + (k % 3);
@@ -66,7 +67,7 @@ export function brancherMulti(jeu, { reseau = ouvrirReseau, horloge = () => glob
     reveil?.maj(m.o, 1, 1);
     const nouveau = !moi.communs.has(m.o);
     moi.communs.add(m.o);
-    if (nouveau) ajouterJeton(1);
+    if (nouveau) void ajouterJeton(1);
     calque.annoncer(`Réveil commun avec ${avec.join(' et ')} : « ${titre} »${nouveau ? ' · +1 jeton' : ''}`);
     doc.dispatchEvent(new CustomEvent('reveil-commun', { detail: { id: m.o, avec }, bubbles: true }));
   }
