@@ -38,7 +38,7 @@ describe('le musée partagé comme module du moteur', () => {
       oeuvres: () => [{ oeuvre: { id: 'a', titre: 'A' } }],
       reveiller: (id) => appels.push(`reveiller ${id}`),
       torchesAutres: { definir: () => {} },
-      entrees: { surSigne: (f) => (surSigne = f) },
+      entrees: { surSigne: (f) => ((surSigne = f), () => appels.push('desabonne')) },
     };
     m.monter(ctx);
     expect(recu.THREE).toBe(THREE);
@@ -50,12 +50,12 @@ describe('le musée partagé comme module du moteur', () => {
     expect(recu.etat.yaw).toBe(1.2); // lu à chaque image
     expect(recu.oeuvres()).toHaveLength(1);
     recu.reveil.maj('a', 1, 1);
-    surSigne('signe-3');
+    surSigne(3); // la manette envoie 1 à 4
     surSigne('inconnu');
     expect(m.surImage(0.016, ctx)).toBe(true);
     m.demonter();
     expect(m.surImage(0.016, ctx)).toBe(false);
-    expect(appels).toEqual(['reveiller a', 'signe bravo', 'arreter']);
+    expect(appels).toEqual(['reveiller a', 'signe bravo', 'desabonne', 'arreter']);
     document.body.classList.remove('tactile');
   });
 

@@ -16,6 +16,7 @@ export function signeDe(s) {
 export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.document, fenetre = globalThis.window } = {}) {
   let multi = null;
   let rappel = null;
+  let desabonner = null;
   return {
     nom: 'multi',
     monter(ctx) {
@@ -45,7 +46,8 @@ export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.do
         },
       });
       // les signes envoyés par la manette (boutons signe-1 à signe-4)
-      ctx.entrees?.surSigne?.((s) => {
+      // surSigne rend une fonction de désabonnement, appelée au démontage
+      desabonner = ctx.entrees?.surSigne?.((s) => {
         const e = signeDe(s);
         if (e) multi?.signe(e);
       });
@@ -54,6 +56,8 @@ export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.do
       return Boolean(rappel?.());
     },
     demonter() {
+      if (typeof desabonner === 'function') desabonner();
+      desabonner = null;
       multi?.arreter();
       multi = null;
       rappel = null;
