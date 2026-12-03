@@ -136,6 +136,15 @@ function ligne(doc, classe, texte) {
   return li;
 }
 
+// La ponctuation collée après une adresse n'en fait pas partie. Lue depuis la fin : une
+// expression régulière ancrée sur « $ » repartirait de chaque caractère d'une longue suite.
+const PONCTUATION = '.,;:!?)]';
+function sansPonctuation(adresse) {
+  let fin = adresse.length;
+  while (fin > 0 && PONCTUATION.includes(adresse[fin - 1])) fin -= 1;
+  return adresse.slice(0, fin);
+}
+
 // Texte de la réponse avec ses sources cliquables (adresses https seulement, jamais de HTML).
 export function avecLiens(doc, element, texte) {
   const morceaux = String(texte).split(/(https:\/\/[^\s<>"«»]+)/);
@@ -145,7 +154,7 @@ export function avecLiens(doc, element, texte) {
       element.append(morceau);
       return;
     }
-    const adresse = morceau.replace(/[.,;:!?)\]]+$/, '');
+    const adresse = sansPonctuation(morceau);
     const a = doc.createElement('a');
     a.href = adresse;
     a.target = '_blank';

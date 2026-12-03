@@ -130,6 +130,11 @@ uniform vec2 uBrillance;
 varying vec3 vPosM;
 varying vec3 vNorM;
 float hashT( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+#ifdef LUMIERE_CUITE
+uniform sampler2D uOubli;
+uniform float uEchOubli;
+uniform float uEchRevele;
+#endif
 `;
 // avant la lecture de la texture : la tache de la lampe, puis la texture lue plus floue dans le noir
 const CALC_FRAG = /* glsl */ `
@@ -151,10 +156,16 @@ const OUBLI_FRAG = /* glsl */ `
 {
   vec3 nT = normalize( vNorM ) * ( gl_FrontFacing ? 1.0 : -1.0 );
   float ndlT = max( dot( nT, lLampe ), 0.0 ) * 0.85 + 0.15;
+#ifdef LUMIERE_CUITE
+  // lumière cuite : la nuit (« oubli ») dans le noir, le musée allumé (« révélé ») sous le cône de la lampe
+  vec3 lmT = mix( texture2D( uOubli, vLightMapUv ).rgb * uEchOubli, texture2D( lightMap, vLightMapUv ).rgb * uEchRevele, reveleT );
+  outgoingLight += diffuseColor.rgb * lmT;
+#else
   // la lune tombe de la verrière : plus forte dessous et sur ce qui regarde le ciel, les coins restent sombres
   float dLune = length( ( vPosM.xz - uLune.xy ) / uLune.zw );
   float luneT = 0.48 + 1.1 * ( 1.0 - smoothstep( 0.35, 1.7, dLune ) );
   outgoingLight += diffuseColor.rgb * uAmbiance * luneT * ( 0.72 + 0.28 * nT.y );
+#endif
   outgoingLight += diffuseColor.rgb * uTorcheLum.rgb * tacheT * ndlT;
   // reflet de la lampe (Blinn-Phong) : sol poli, laiton, vernis des toiles
   vec3 hT = normalize( lLampe + normalize( cameraPosition - vPosM ) );
@@ -170,11 +181,20 @@ const OUBLI_FRAG = /* glsl */ `
 
 // branche la lampe sur une matière (Lambert ou Standard) ; eveil : uniforme propre à une œuvre ;
 // brillance : [exposant, intensité] du reflet de la lampe
-export function installerTorche(materiau, torche, { eveil = null, flou = 2.5, brillance = [12, 0.04] } = {}) {
+// cuite : { oubli, revele, echOubli, echRevele } (lightmaps de l'atelier sur uv1) : remplace la lune ambiante
+export function installerTorche(materiau, torche, { eveil = null, flou = 2.5, brillance = [12, 0.04], cuite = null } = {}) {
   const uFlou = { value: flou };
   const uBrillance = { value: new THREE.Vector2(brillance[0], brillance[1]) };
+  const extra = {};
+  if (cuite) {
+    // three ne lit pas la lightMap lui-même (intensité nulle) : le shader de la lampe mêle les deux jeux
+    materiau.lightMap = cuite.revele;
+    materiau.lightMapIntensity = 0;
+    materiau.defines = { ...materiau.defines, LUMIERE_CUITE: '' };
+    Object.assign(extra, { uOubli: { value: cuite.oubli }, uEchOubli: { value: cuite.echOubli }, uEchRevele: { value: cuite.echRevele } });
+  }
   materiau.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, torche.uniforms, { uEveil: eveil ?? torche.zero, uFlou, uBrillance });
+    Object.assign(shader.uniforms, torche.uniforms, { uEveil: eveil ?? torche.zero, uFlou, uBrillance }, extra);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${DECL_VERT}`)
       .replace('#include <project_vertex>', `#include <project_vertex>${CALC_VERT}`);

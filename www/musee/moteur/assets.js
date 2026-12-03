@@ -1,0 +1,205 @@
+// Les assets de l'atelier 3D, publiés sur medias.nuitlucide.fr avec un manifeste : salles cuites (GLB et deux
+// lightmaps, « oubli » et « révélé »), œuvres en GLB, socle mouluré. Tout est facultatif : une salle ou une œuvre
+// sans asset garde son rendu procédural, et ?assets=0 n'en charge aucun (comparaison).
+import * as THREE from 'three';
+import { HAUTEUR_SOCLE } from './hall.js';
+import { installerTorche } from './torche.js';
+
+export const MANIFESTE = 'https://medias.nuitlucide.fr/3d/manifeste.89bd11d858.json';
+// reflet de la lampe selon la matière d'une salle cuite
+const BRILLANCES = { sol: [70, 0.5], pierre: [16, 0.06], socle: [22, 0.12], bronze: [40, 0.6], mur: [8, 0.03], voute: [8, 0.02], ombre: [4, 0] };
+
+export async function lireManifeste(url = MANIFESTE, envoyer = globalThis.fetch) {
+  if (typeof envoyer !== 'function') return null;
+  try {
+    const r = await envoyer(url);
+    if (!r?.ok) return null;
+    const m = await r.json();
+    return m && typeof m === 'object' && (m.salles || m.oeuvres) ? m : null;
+  } catch {
+    return null;
+  }
+}
+
+// chargeurs three (GLTF compressé meshopt, textures KTX2), créés une fois, à la demande
+export async function creerChargeurs(renderer, importer = (s) => import(/* @vite-ignore */ s)) {
+  const [{ GLTFLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
+    importer('three/addons/loaders/GLTFLoader.js'),
+    importer('three/addons/loaders/KTX2Loader.js'),
+    importer('three/addons/libs/meshopt_decoder.module.js'),
+  ]);
+  const ktx2 = new KTX2Loader().setTranscoderPath('/vendor/three/addons/libs/basis/').setWorkerLimit(2).detectSupport(renderer);
+  const gltf = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  return { gltf, ktx2 };
+}
+
+// matières d'une salle cuite → Lambert éclairé par la lampe, avec la lumière cuite mêlée par le cône
+export function convertirSalle(scene, torche, lumiere) {
+  const nouvelles = new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const a = o.material;
+    let m = nouvelles.get(a);
+    if (!m) {
+      const verre = a.name === 'verre';
+      m = new THREE.MeshLambertMaterial({
+        name: a.name,
+        color: a.color ? a.color.clone() : new THREE.Color(0xffffff),
+        map: a.map ?? null,
+        transparent: verre,
+        opacity: verre ? (a.opacity ?? 0.18) : 1,
+        depthWrite: !verre,
+      });
+      installerTorche(m, torche, verre ? { brillance: [120, 1.2] } : { cuite: lumiere, brillance: BRILLANCES[a.name] });
+      // la lightmap « oubli » n'est pas une texture de la matière pour three : on la garde pour l'envoyer au GPU
+      if (!verre) m.userData.oubli = lumiere.oubli;
+      nouvelles.set(a, m);
+      a.dispose?.();
+    }
+    o.material = m;
+  });
+  return scene;
+}
+
+// une salle cuite : GLB posé à l'origine, et ses deux lightmaps sur uv1
+export async function chargerSalle(chargeurs, entree, torche) {
+  const [g, oubli, revele] = await Promise.all([chargeurs.gltf.loadAsync(entree.glb), chargeurs.ktx2.loadAsync(entree.oubli), chargeurs.ktx2.loadAsync(entree.revele)]);
+  for (const t of [oubli, revele]) {
+    t.channel = 1;
+    t.colorSpace = THREE.SRGBColorSpace;
+  }
+  const lumiere = { oubli, revele, echOubli: entree.echelle_oubli ?? 1, echRevele: entree.echelle_revele ?? 1 };
+  const scene = convertirSalle(g.scene, torche, lumiere);
+  scene.name = 'salle-cuite';
+  return scene;
+}
+
+// le premier maillage d'un GLB d'objet (les œuvres et le socle n'en ont qu'un)
+export async function chargerMaillage(chargeurs, url) {
+  const g = await chargeurs.gltf.loadAsync(url);
+  let maillage = null;
+  g.scene.traverse((o) => {
+    if (o.isMesh && !maillage) maillage = o;
+  });
+  return maillage;
+}
+
+// remplace la forme procédurale d'une œuvre par l'objet de l'atelier : même éveil, même lampe
+export function poserObjet(oe, maillage, torche, entree) {
+  const a = maillage.material;
+  const m = installerTorche(new THREE.MeshLambertMaterial({ map: a?.map ?? null, color: 0xffffff, emissive: 0xffd49a, emissiveIntensity: 0 }), torche, {
+    eveil: oe.uEveil,
+    brillance: [30, 0.25],
+  });
+  a?.dispose?.();
+  maillage.material = m;
+  maillage.position.set(0, 0, 0);
+  const auSol = entree.pose === 'sol';
+  const hauteur = entree.dimensions_m?.[1] ?? 0.6;
+  oe.remplacerForme(maillage, m, auSol ? 0 : HAUTEUR_SOCLE, hauteur);
+  return oe;
+}
+
+// Branche les assets : le hall cuit et ses œuvres d'abord, puis chaque salle et ses œuvres la première fois qu'on
+// la voit (approcher). Une salle cuite n'entre en scène qu'une fois ses programmes compilés : jamais de trou.
+// Rend { approcher(zone), etat } ou null sans manifeste.
+export async function brancherAssets({ moteur, torche, monde, salles = () => null, url = MANIFESTE, envoyer, importer } = {}) {
+  const manifeste = await lireManifeste(url, envoyer);
+  if (!manifeste) return null;
+  const chargeurs = await creerChargeurs(moteur.renderer, importer);
+  const etat = { salles: [], oeuvres: [], echecs: 0, version: manifeste.version ?? null, mesures: [] };
+  const demandees = new Set();
+  const poserSalle = async (id, groupe, options) => {
+    const entree = manifeste.salles?.[id];
+    if (!entree) return false;
+    try {
+      const t0 = performance.now();
+      const scene = await chargerSalle(chargeurs, entree, torche);
+      const t1 = performance.now();
+      // textures envoyées une par image, programmes compilés hors rendu : l'échange ne fait aucune image lente
+      const oubli = [];
+      scene.traverse((o) => {
+        const u = o.material?.userData?.oubli;
+        if (u) oubli.push(u);
+      });
+      await envoyerTextures(moteur, texturesDe(scene), [...new Set(oubli)]);
+      const t2 = performance.now();
+      await moteur.garde.compiler(scene).catch(() => {});
+      groupe.add(scene);
+      masquerProcedural(groupe, options);
+      etat.salles.push(id);
+      etat.mesures.push({ salle: id, charge: Math.round(t1 - t0), envoi: Math.round(t2 - t1), compile: Math.round(performance.now() - t2) });
+      return true;
+    } catch {
+      etat.echecs++;
+      return false;
+    }
+  };
+  const poserOeuvre = async (oe) => {
+    const entree = manifeste.oeuvres?.[oe.oeuvre.id];
+    if (!entree || oe.oeuvre.forme === 'tableau' || oe.objetAtelier) return false;
+    oe.objetAtelier = true;
+    try {
+      const m = await chargerMaillage(chargeurs, entree.glb);
+      if (!m) return false;
+      if (m.material?.map) await envoyerTextures(moteur, [m.material.map]);
+      await moteur.garde.compiler(m).catch(() => {});
+      poserObjet(oe, m, torche, entree);
+      etat.oeuvres.push(oe.oeuvre.id);
+      return true;
+    } catch {
+      etat.echecs++;
+      return false;
+    }
+  };
+  const approcher = async (zone) => {
+    if (!zone || demandees.has(zone.id)) return;
+    demandees.add(zone.id);
+    if (zone.id !== 'hall') await poserSalle(zone.id, zone.groupe, { socles: false });
+    for (const oe of salles()?.oeuvres ?? []) if (zone.groupe.getObjectById(oe.groupe.id)) await poserOeuvre(oe);
+  };
+  // le hall, ses socles cuits et ses œuvres
+  demandees.add('hall');
+  await poserSalle('hall', monde.racine, { socles: true });
+  for (const oe of monde.oeuvres) await poserOeuvre(oe);
+  return { approcher, etat, manifeste };
+}
+
+// textures d'un objet (albedo, lightmaps, oubli), chacune une fois
+export function texturesDe(objet) {
+  const vues = new Set();
+  objet.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    for (const t of [m.map, m.lightMap, m.emissiveMap]) if (t) vues.add(t);
+  });
+  return [...vues];
+}
+
+// envoie les textures au GPU par la file (une par image) : la salle n'entre en scène qu'une fois tout envoyé
+export function envoyerTextures(moteur, textures, extra = []) {
+  return Promise.all(
+    [...textures, ...extra].map(
+      (t) =>
+        new Promise((ok) => {
+          void moteur.file.ajouter('texture', () => {
+            moteur.renderer.initTexture(t);
+            ok(t);
+          });
+        }),
+    ),
+  );
+}
+
+// cache les pièces procédurales qu'une salle cuite remplace (murs, sols, socles…), sauf la salle cuite elle-même
+export function masquerProcedural(groupe, { socles = false } = {}) {
+  let n = 0;
+  groupe.traverse((o) => {
+    if (o.name === 'salle-cuite') return;
+    if (o.userData.coque || (socles && o.userData.socle)) {
+      o.visible = false;
+      n++;
+    }
+  });
+  return n;
+}
