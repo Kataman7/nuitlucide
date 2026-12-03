@@ -167,6 +167,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       if (m.t === 'pret') {
         formulaire.hidden = true;
         commandes.hidden = false;
+        doc.body.classList.add('en-jeu'); // la manette prend tout l'écran
         dire('Connecté. À gauche tu marches, à droite tu regardes.');
         fenetre.navigator.vibrate?.(30);
       } else if (m.t === 'v') {
@@ -181,6 +182,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       toutLacher();
       if (!etat.textContent.startsWith('L’écran')) commandes.hidden = true;
       formulaire.hidden = false;
+      doc.body.classList.remove('en-jeu');
     });
   });
 

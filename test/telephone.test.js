@@ -120,6 +120,16 @@ describe('la connexion', () => {
     t.relais.fermer();
     expect(document.querySelector('#commandes').hidden).toBe(true);
   });
+
+  it('prend tout l’écran en jeu, sans jamais demander au téléphone de bouger', () => {
+    const t = connecter();
+    expect(document.body.classList.contains('en-jeu')).toBe(true);
+    t.relais.fermer();
+    expect(document.body.classList.contains('en-jeu')).toBe(false);
+    const entiere = readFileSync(path.resolve('www/manette.html'), 'utf8') + readFileSync(path.resolve('www/telephone.js'), 'utf8');
+    expect(entiere).toContain('@media (orientation: landscape)');
+    expect(entiere).not.toMatch(/deviceorientation|DeviceOrientationEvent|devicemotion/i);
+  });
 });
 
 describe('les deux sticks', () => {
