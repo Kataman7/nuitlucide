@@ -103,6 +103,7 @@ describe('secours quand l’origine tombe', () => {
     expect(gardableEnSecours('POST', url('/api/musee'), ok())).toBe(false);
     expect(gardableEnSecours('GET', url('/admin/logs'), ok())).toBe(false);
     expect(gardableEnSecours('GET', url('/mcp'), ok())).toBe(false);
+    expect(gardableEnSecours('GET', url('/sante'), ok())).toBe(false);
     expect(gardableEnSecours('GET', url('/visite'), new Response('x', { status: 404 }))).toBe(false);
     expect(gardableEnSecours('GET', url('/visite'), ok({ 'set-cookie': 'a=1' }))).toBe(false);
     expect(gardableEnSecours('GET', url('/visite'), ok({ 'cache-control': 'no-store' }))).toBe(false);

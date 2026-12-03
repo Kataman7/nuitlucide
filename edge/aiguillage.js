@@ -70,7 +70,8 @@ const PANNES = new Set([502, 504, 520, 521, 522, 523, 524, 525, 526, 530]);
 export const originEnPanne = (reponse) => !reponse || PANNES.has(reponse.status);
 
 // Ce qu'on garde en secours à l'edge quand l'origine répond : lectures publiques seulement.
-const JAMAIS_EN_SECOURS = /^\/(mcp|admin|manette)(\/|$)/;
+// /sante dit si le serveur répond : jamais de copie, sinon la panne serait masquée.
+const JAMAIS_EN_SECOURS = /^\/(mcp|admin|manette)(\/|$)|^\/sante$/;
 export function gardableEnSecours(methode, url, reponse) {
   if (methode !== 'GET' || reponse.status !== 200 || JAMAIS_EN_SECOURS.test(url.pathname)) return false;
   if (reponse.headers.has('set-cookie')) return false;
