@@ -180,12 +180,14 @@ export function construireSalles({ salles, fiches, kit, hall = null, boites = []
 
   for (const { salle: s, oeuvres: places } of plan.exposition) {
     const amb = AMBIANCES[s.id] ?? AMBIANCES.defaut;
-    const z = { id: s.id, nom: s.nom, rect: s, groupe: new THREE.Group(), portails: [{ vers: 'galerie', boite: boitePorte(s.porte) }], construite: false };
-    zoneGalerie.portails.push({ vers: s.id, boite: boitePorte(s.porte) });
+    // une salle s'ouvre sur la galerie, ou sur la salle qu'elle prolonge (la baie, au-delà des 20 ans)
+    const via = zones.get(s.via) ?? zoneGalerie;
+    const z = { id: s.id, nom: s.nom, rect: s, groupe: new THREE.Group(), portails: [{ vers: via.id, boite: boitePorte(s.porte) }], construite: false };
+    via.portails.push({ vers: s.id, boite: boitePorte(s.porte) });
     z.construire = () => {
       const matMur = kit.tm({ color: amb.mur, map: kit.texMur });
       z.groupe.add(coque(kit, s, plan.murs.filter((m) => m.salle === s.id), amb, { etoiles: amb.etoiles }));
-      z.groupe.add(porte(kit, s, s.cote === 'nord' ? s.hauteur : GALERIE.hauteur, matMur));
+      z.groupe.add(porte(kit, s, s.cote === 'ouest' || s.cote === 'est' ? GALERIE.hauteur : s.hauteur, matMur));
       for (const place of places) {
         const fiche = parId.get(place.id) ?? { id: place.id };
         const o = { ...fiche, ...place, couleur: COULEURS.get(place.id) ?? 0xd9d2c3 };
@@ -237,11 +239,20 @@ export function texturesDessinees(groupe) {
 }
 
 // les 20 cartes des éditions sur les murs de la salle des 20 ans : 8 au fond, 6 sur chaque côté
+// abscisses de n plaques le long du mur du fond : régulières, ou de part et d'autre de la porte qui y est percée (la baie)
+export function abscissesDuFond(s, n) {
+  const reparti = (a, b, k) => (k === 1 ? [(a + b) / 2] : Array.from({ length: k }, (_, i) => a + (i * (b - a)) / (k - 1)));
+  const porte = s.portesFond?.[0];
+  if (!porte) return reparti(s.x0 + 1.4, s.x1 - 1.4, n);
+  const gauche = Math.ceil(n / 2);
+  return [...reparti(s.x0 + 1.2, porte.x - porte.largeur / 2 - 0.75, gauche), ...reparti(porte.x + porte.largeur / 2 + 0.75, s.x1 - 1.2, n - gauche)];
+}
+
 export function cartesDesEditions(s, editions, carte) {
   const g = new THREE.Group();
   const parAnnee = new Map(editions.map((e) => [e.annee, e]));
   const places = [];
-  for (let i = 0; i < 8; i++) places.push({ x: s.x0 + 1.4 + i * ((s.x1 - s.x0 - 2.8) / 7), z: s.z0 + EPAISSEUR / 2 + 0.03, ry: 0 });
+  for (const x of abscissesDuFond(s, 8)) places.push({ x, z: s.z0 + EPAISSEUR / 2 + 0.03, ry: 0 });
   for (let i = 0; i < 6; i++) places.push({ x: s.x0 + EPAISSEUR / 2 + 0.03, z: s.z0 + 2 + i * ((s.z1 - s.z0 - 4.5) / 5), ry: Math.PI / 2 });
   for (let i = 0; i < 6; i++) places.push({ x: s.x1 - EPAISSEUR / 2 - 0.03, z: s.z0 + 2 + i * ((s.z1 - s.z0 - 4.5) / 5), ry: -Math.PI / 2 });
   places.forEach((p, i) => {

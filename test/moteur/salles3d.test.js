@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { construireMusee } from '../../www/musee/moteur/hall.js';
 import { GALERIE } from '../../www/musee/moteur/plan.js';
 import {
+  abscissesDuFond,
   boitePorte,
   cartesDesEditions,
   chargeurDiffere,
@@ -62,6 +63,31 @@ describe('les salles autour du hall', () => {
     expect(carte.mock.calls[19][0]).toEqual({ annee: 2026 });
     expect(salles.zones.get('galerie').groupe.children.length).toBeGreaterThan(0);
     expect(salles.zoneDe(0, (GALERIE.z0 + GALERIE.z1) / 2)).toBe('galerie');
+  });
+
+  it('ouvre la baie sur la salle des 20 ans, et la construit sans porte en double', () => {
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    const avec = [...SALLES, { id: 'baie', nom: 'La baie', ordre: 10 }];
+    const salles = construireSalles({ salles: avec, fiches: FICHES, kit: monde.kit, hall: monde.racine, boites: monde.boites, murs: monde.murs });
+    const baie = salles.zones.get('baie');
+    expect(baie.portails.map((p) => p.vers)).toEqual(['nuit-info']);
+    expect(salles.zones.get('nuit-info').portails.map((p) => p.vers)).toContain('baie');
+    expect(salles.zones.get('galerie').portails.map((p) => p.vers)).not.toContain('baie');
+    salles.construire(baie);
+    expect(baie.groupe.children.length).toBeGreaterThan(1);
+  });
+
+  it('écarte les plaques du mur du fond de la porte de la baie', () => {
+    const s = { x0: -8, x1: 8 };
+    const sans = abscissesDuFond(s, 8);
+    expect(sans[0]).toBeCloseTo(-6.6, 6);
+    expect(sans[7]).toBeCloseTo(6.6, 6);
+    const avec = abscissesDuFond({ ...s, portesFond: [{ x: 0, largeur: 2.6 }] }, 8);
+    expect(avec).toHaveLength(8);
+    // aucune plaque (1,1 m de large) devant la porte (2,6 m)
+    for (const x of avec) expect(Math.abs(x) - 0.55).toBeGreaterThanOrEqual(1.3);
+    expect(abscissesDuFond({ ...s, portesFond: [{ x: 0, largeur: 2.6 }] }, 3)).toHaveLength(3);
+    expect(abscissesDuFond(s, 1)).toEqual([0]);
   });
 
   it('dispose les cartes des éditions sur trois murs, face à la salle', () => {
