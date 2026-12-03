@@ -12,7 +12,7 @@ export const SUGGESTIONS = [
   'Que voit-on dans la salle Espace ?',
   'Raconte-moi la première image d’un trou noir, avec ta source.',
   'Prépare-moi une visite sur l’entraide.',
-  'Réveille un souvenir du futur qui s’efface.',
+  'Choisis un souvenir du futur dans l’Espace et réveille-le.',
 ];
 
 const reduit = (fenetre) => Boolean(fenetre.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
