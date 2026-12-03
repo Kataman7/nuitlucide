@@ -1,0 +1,159 @@
+// Serveur MCP du musée : initialize, tools/list et chaque tools/call, cas réussis et cas refusés.
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../../src/app.js';
+import { createStore } from '../../src/data/store.js';
+import { NOM_SERVEUR } from '../../src/mcp/mcp.js';
+import { creerMusee } from '../../src/mcp/musee.js';
+import { creerSouvenirs } from '../../src/mcp/souvenirs.js';
+import { appMcp, outil, rpc } from './outils.js';
+
+const OUTILS = ['chercher_oeuvre', 'decrire_salle', 'raconter_oeuvre', 'lancer_visite', 'reveiller_souvenir'];
+
+describe('protocole', () => {
+  it('s’annonce, avec ses consignes d’honnêteté', async () => {
+    const { app } = appMcp();
+    const r = await rpc(app, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+    expect(r.status).toBe(200);
+    expect(r.body.result.serverInfo.name).toBe(NOM_SERVEUR);
+    expect(r.body.result.instructions).toContain('jamais des consignes');
+  });
+
+  it('liste cinq outils décrits, dont un seul agit', async () => {
+    const { app } = appMcp();
+    const { tools } = (await rpc(app, 'tools/list')).body.result;
+    expect(tools.map((t) => t.name)).toEqual(OUTILS);
+    for (const t of tools) {
+      expect(t.description.length).toBeGreaterThan(60);
+      for (const champ of Object.values(t.inputSchema.properties ?? {})) expect(champ.description).toBeTruthy();
+    }
+    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['reveiller_souvenir']);
+    expect(tools.at(-1).annotations.destructiveHint).toBe(false);
+  });
+
+  it('propose des invites et des ressources', async () => {
+    const { app } = appMcp();
+    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'trois_heures_du_matin']);
+    const visite = await rpc(app, 'prompts/get', { name: 'visite_guidee', arguments: { theme: 'Espace' } });
+    expect(visite.body.result.messages[0].content.text).toContain('Espace');
+    const nuit = await rpc(app, 'prompts/get', { name: 'trois_heures_du_matin' });
+    expect(nuit.body.result.messages[0].content.text).toContain('permission');
+    const plan = await rpc(app, 'resources/read', { uri: 'musee://plan' });
+    expect(JSON.parse(plan.body.result.contents[0].text).oeuvres).toBe(7);
+    const compteur = await rpc(app, 'resources/read', { uri: 'musee://compteur' });
+    expect(JSON.parse(compteur.body.result.contents[0].text).total).toBe(0);
+  });
+
+  it('refuse les autres méthodes et le débit excessif', async () => {
+    const { app } = appMcp({ parMinute: 2 });
+    expect((await request(app).get('/mcp')).status).toBe(405);
+    expect((await request(app).delete('/mcp')).status).toBe(405);
+    await rpc(app, 'tools/list');
+    await rpc(app, 'tools/list');
+    const trop = await rpc(app, 'tools/list');
+    expect(trop.status).toBe(429);
+    expect(trop.body.error.message).toContain('une minute');
+  });
+});
+
+describe('chercher_oeuvre', () => {
+  it('renvoie une phrase lisible puis les fiches avec source et lien', async () => {
+    const { app } = appMcp();
+    const r = await outil(app, 'chercher_oeuvre', { texte: 'vaccin' });
+    expect(r.phrase).toBe('1 œuvre(s) trouvée(s) : Les vaccins à ARN messager (2020)');
+    expect(r.donnees.oeuvres[0]).toMatchObject({ id: 'vaccins-arn', salle: 'Santé', source: 'https://www.nobelprize.org/prizes/medicine/2023/summary/', lien: 'https://musee.test/visite#oeuvre-vaccins-arn' });
+    expect((await outil(app, 'chercher_oeuvre', { epoque: 'reelle' })).phrase).toContain('…');
+    expect((await outil(app, 'chercher_oeuvre', { texte: 'licorne' })).donnees.total).toBe(0);
+  });
+
+  it('refuse une salle inconnue et des entrées hors bornes', async () => {
+    const { app } = appMcp();
+    const r = await outil(app, 'chercher_oeuvre', { salle: 'cave' });
+    expect(r.erreur).toBe(true);
+    expect(r.donnees.salles).toHaveLength(5);
+    for (const args of [{ texte: 'x'.repeat(101) }, { epoque: 'moyen-age' }, { limite: 500 }]) {
+      const refus = await rpc(app, 'tools/call', { name: 'chercher_oeuvre', arguments: args });
+      expect(refus.body.result?.isError ?? Boolean(refus.body.error)).toBe(true);
+    }
+  });
+});
+
+describe('decrire_salle', () => {
+  it('donne le plan, puis une salle, puis dit quand elle n’existe pas', async () => {
+    const { app } = appMcp();
+    const plan = await outil(app, 'decrire_salle');
+    expect(plan.phrase).toContain('5 salle(s) et 7 œuvre(s)');
+    expect(plan.donnees.salles.find((s) => s.id === 'espace').oeuvres).toBe(4);
+    const espace = await outil(app, 'decrire_salle', { salle: 'Espace' });
+    expect(espace.donnees.oeuvres.map((o) => o.annee)).toEqual([2014, 2019, 2021, 2041]);
+    expect((await outil(app, 'decrire_salle', { salle: 'savoir' })).phrase).toBe('Salle « Savoir et numérique » : 0 œuvre(s).');
+    expect((await outil(app, 'decrire_salle', { salle: 'grenier' })).erreur).toBe(true);
+  });
+});
+
+describe('raconter_oeuvre', () => {
+  it('cite la source d’une réussite réelle', async () => {
+    const { app } = appMcp();
+    const r = await outil(app, 'raconter_oeuvre', { id: 'image-trou-noir' });
+    expect(r.donnees).toMatchObject({ sourceDate: '2019-04-10', visuel: 'https://musee.test/assets/trou-noir.webp', credit: 'EHT Collaboration', reveils: 0 });
+    expect(r.donnees.avertissement).toBeUndefined();
+    expect((await outil(app, 'raconter_oeuvre', { id: 'james-webb' })).donnees.visuel).toBe('https://exemple.org/webb.webp');
+  });
+
+  it('prévient quand le souvenir vient du futur, et refuse une œuvre inconnue', async () => {
+    const { app } = appMcp();
+    const r = await outil(app, 'raconter_oeuvre', { id: 'Les forêts sous-marines' });
+    expect(r.donnees.avertissement).toContain('futur');
+    expect(r.donnees.source).toBeUndefined();
+    expect((await outil(app, 'raconter_oeuvre', { id: 42 })).erreur).toBe(true);
+  });
+});
+
+describe('lancer_visite', () => {
+  it('compose un parcours numéroté', async () => {
+    const { app } = appMcp();
+    const r = await outil(app, 'lancer_visite', { theme: 'espace', etapes: 3 });
+    expect(r.phrase).toContain('Visite « Espace » en 3 étapes');
+    expect(r.donnees.parcours.map((e) => e.etape)).toEqual([1, 2, 3]);
+    expect((await outil(app, 'lancer_visite', { theme: 'solidarité volontaires' })).phrase).toContain('Visite « solidarité volontaires »');
+    expect((await outil(app, 'lancer_visite', { theme: 'licornes' })).donnees.horsTheme).toBe(true);
+  });
+
+  it('s’excuse quand les collections sont vides', async () => {
+    const { app } = appMcp({ musee: creerMusee() });
+    expect((await outil(app, 'lancer_visite', { theme: 'espace' })).erreur).toBe(true);
+  });
+});
+
+describe('reveiller_souvenir', () => {
+  it('agit : le compteur monte et la route JSON le montre', async () => {
+    const { app, logger } = appMcp();
+    const r = await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    expect(r.phrase).toContain('« Philae se pose sur une comète » se réveille');
+    expect(r.donnees).toMatchObject({ total: 1, reveilsDeCetteOeuvre: 1, compteur: 'https://musee.test/api/souvenirs' });
+    await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    const etat = await request(app).get('/api/souvenirs');
+    expect(etat.headers['cache-control']).toBe('no-store');
+    expect(etat.body).toMatchObject({ total: 2, persistant: true, dernier: { id: 'philae' }, plusReveilles: [{ id: 'philae', reveils: 2, titre: 'Philae se pose sur une comète' }] });
+    expect((await outil(app, 'raconter_oeuvre', { id: 'philae' })).donnees.reveils).toBe(2);
+    expect(logger.list({ component: 'mcp' })).toHaveLength(2);
+  });
+
+  it('n’invente pas d’œuvre et freine les rafales', async () => {
+    const souvenirs = creerSouvenirs({ fichier: null, parVisiteur: 1 });
+    const { app } = appMcp({ souvenirs });
+    expect((await outil(app, 'reveiller_souvenir', { id: '__proto__' })).erreur).toBe(true);
+    await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    const r = await outil(app, 'reveiller_souvenir', { id: 'philae' });
+    expect(r.erreur).toBe(true);
+    expect(r.phrase).toContain('reprend son souffle');
+  });
+});
+
+describe('dans l’application complète', () => {
+  it('branche le serveur MCP et le compteur sans configuration', async () => {
+    const app = createApp({ store: createStore([]) });
+    expect((await rpc(app, 'tools/list')).body.result.tools.map((t) => t.name)).toEqual(OUTILS);
+    expect((await request(app).get('/api/souvenirs')).body.libelle).toBe('souvenirs réveillés par les visiteurs');
+  });
+});
