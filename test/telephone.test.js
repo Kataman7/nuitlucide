@@ -44,11 +44,13 @@ class FauxRelais {
 
 const horloge = { Date, setTimeout: (...a) => setTimeout(...a), clearTimeout: (t) => clearTimeout(t) };
 
+const montes = [];
 function monter({ chemin = '/m/AB2C' } = {}) {
   document.body.innerHTML = page;
   const vibrations = [];
-  const fenetre = { location: { pathname: chemin, protocol: 'https:', host: 'site.fr' }, navigator: { vibrate: (ms) => vibrations.push(ms), wakeLock: { request: () => Promise.resolve() } } };
+  const fenetre = Object.assign(new EventTarget(), { location: { pathname: chemin, protocol: 'https:', host: 'site.fr' }, navigator: { vibrate: (ms) => vibrations.push(ms), wakeLock: { request: () => Promise.resolve() } } });
   const telephone = demarrerTelephone(document, { fenetre, WebSocketImpl: FauxRelais, horloge });
+  montes.push(telephone);
   const rejoindre = () => document.querySelector('#rejoindre').dispatchEvent(new Event('submit', { cancelable: true }));
   return { fenetre, vibrations, telephone, rejoindre, etat: () => document.querySelector('#etat').textContent };
 }
@@ -62,6 +64,10 @@ function connecter(options) {
 }
 
 const geste = (element, type, x, y, pointerId = 1) => element.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId, cancelable: true }));
+function montrer(etat) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => etat });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
 function stick(id) {
   const element = document.querySelector(id);
   element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 });
@@ -70,6 +76,8 @@ function stick(id) {
 
 beforeEach(() => vi.useFakeTimers({ now: 10_000 }));
 afterEach(() => {
+  for (const telephone of montes.splice(0)) telephone.arreter();
+  delete document.visibilityState;
   vi.useRealTimers();
   FauxRelais.ouverts = [];
   document.body.innerHTML = '';
@@ -243,6 +251,25 @@ describe('les boutons', () => {
     t.relais.fermer();
     expect(t.relais.messages().map((m) => m.appui)).toEqual([true, false, true]);
     expect(a.hasAttribute('data-appui')).toBe(false);
+  });
+
+  it('ne laisse rien enfoncé quand la page se cache ou perd la main', () => {
+    const t = connecter();
+    const marche = stick('#stick-marche');
+    const courir = document.querySelector('[data-bouton="courir"]');
+    geste(marche, 'pointerdown', 100, 0);
+    geste(courir, 'pointerdown', 0, 0);
+    montrer('visible'); // revenir sur la page ne lâche rien
+    expect(t.relais.envoyes).toHaveLength(2);
+    montrer('hidden');
+    expect(t.relais.messages().slice(2)).toEqual([{ t: 'j', x: 0, y: 0 }, { t: 'b', id: 'courir', appui: false }]);
+    geste(courir, 'pointerdown', 0, 0);
+    t.fenetre.dispatchEvent(new Event('blur'));
+    expect(t.relais.messages().at(-1)).toEqual({ t: 'b', id: 'courir', appui: false });
+    const a = document.querySelector('[data-bouton="a"]');
+    a.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    a.dispatchEvent(new FocusEvent('blur'));
+    expect(t.relais.messages().at(-1)).toEqual({ t: 'b', id: 'a', appui: false });
   });
 
   it('n’ouvre pas le menu du téléphone sur un appui long', () => {

@@ -114,7 +114,7 @@ export function brancherBouton(bouton, envoyer) {
     envoyer({ t: 'b', id, appui });
   };
   bouton.addEventListener('pointerdown', () => changer(true));
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) bouton.addEventListener(type, () => changer(false));
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) bouton.addEventListener(type, () => changer(false));
   for (const type of ['keydown', 'keyup']) {
     bouton.addEventListener(type, (e) => {
       if (e.key !== ' ' && e.key !== 'Enter') return;
@@ -149,6 +149,16 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   };
   // Un appui long ouvrirait le menu du téléphone au milieu d'une course.
   commandes.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Appel entrant, autre application, écran éteint : plus aucun doigt n'est posé.
+  const auChangement = () => {
+    if (doc.visibilityState === 'hidden') toutLacher();
+  };
+  doc.addEventListener('visibilitychange', auChangement);
+  fenetre.addEventListener?.('blur', toutLacher);
+  const arreter = () => {
+    doc.removeEventListener('visibilitychange', auChangement);
+    fenetre.removeEventListener?.('blur', toutLacher);
+  };
 
   formulaire.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -186,5 +196,5 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
     });
   });
 
-  return { envoyer, socket: () => ws };
+  return { envoyer, socket: () => ws, arreter };
 }
