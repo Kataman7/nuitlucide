@@ -21,6 +21,26 @@ export async function lireManifeste(url = MANIFESTE, envoyer = globalThis.fetch)
   }
 }
 
+// l'entrée d'une œuvre dans le manifeste : par son id, ou par la table de la bascule (`bascule.remplace`, ancien → nouvel id)
+export function entreeOeuvre(manifeste, id) {
+  const oeuvres = manifeste?.oeuvres ?? {};
+  if (oeuvres[id]) return oeuvres[id];
+  const remplace = manifeste?.bascule?.remplace ?? {};
+  if (oeuvres[remplace[id]]) return oeuvres[remplace[id]];
+  const ancien = Object.keys(remplace).find((a) => remplace[a] === id);
+  return (ancien && oeuvres[ancien]) || null;
+}
+
+// les id d'œuvres qui ont un objet en volume, sous leurs deux noms quand la bascule les renomme
+export function idsAvecObjet(manifeste) {
+  const ids = new Set(Object.keys(manifeste?.oeuvres ?? {}));
+  for (const [ancien, nouveau] of Object.entries(manifeste?.bascule?.remplace ?? {})) {
+    if (ids.has(ancien)) ids.add(nouveau);
+    else if (ids.has(nouveau)) ids.add(ancien);
+  }
+  return ids;
+}
+
 // chargeurs three (GLTF compressé meshopt, textures KTX2), créés une fois, à la demande
 export async function creerChargeurs(renderer, importer = (s) => import(/* @vite-ignore */ s)) {
   const [{ GLTFLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
@@ -102,9 +122,9 @@ export function poserObjet(oe, maillage, torche, entree) {
 
 // Branche les assets : le hall cuit et ses œuvres d'abord, puis chaque salle et ses œuvres la première fois qu'on
 // la voit (approcher). Une salle cuite n'entre en scène qu'une fois ses programmes compilés : jamais de trou.
-// Rend { approcher(zone), etat } ou null sans manifeste.
-export async function brancherAssets({ moteur, torche, monde, salles = () => null, url = MANIFESTE, envoyer, importer } = {}) {
-  const manifeste = await lireManifeste(url, envoyer);
+// Rend { approcher(zone), etat } ou null sans manifeste (déjà lu, ou lu ici).
+export async function brancherAssets({ moteur, torche, monde, salles = () => null, url = MANIFESTE, envoyer, importer, manifeste: donne = null } = {}) {
+  const manifeste = donne ?? (await lireManifeste(url, envoyer));
   if (!manifeste) return null;
   const chargeurs = await creerChargeurs(moteur.renderer, importer);
   const etat = { salles: [], oeuvres: [], echecs: 0, version: manifeste.version ?? null, mesures: [] };
@@ -136,7 +156,7 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
     }
   };
   const poserOeuvre = async (oe) => {
-    const entree = manifeste.oeuvres?.[oe.oeuvre.id];
+    const entree = entreeOeuvre(manifeste, oe.oeuvre.id);
     if (!entree || oe.oeuvre.forme === 'tableau' || oe.objetAtelier) return false;
     oe.objetAtelier = true;
     try {
