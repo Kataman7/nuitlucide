@@ -246,9 +246,10 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
       if (!debit(visiteur)) return erreur(res, 429, 'Trop de requêtes : réessaie dans une minute.');
       const server = buildMcpServer({ musee, souvenirs, visites, logger, visiteur, site: adresse });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      // La réponse est partie : une fermeture qui échoue ne concerne plus personne.
       res.on('close', () => {
-        transport.close();
-        server.close();
+        transport.close().catch(() => {});
+        server.close().catch(() => {});
       });
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
