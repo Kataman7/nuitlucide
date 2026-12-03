@@ -31,7 +31,7 @@ const SALLES = [
 ];
 const fiche = (id, salle) => ({ id, salle, titre: id });
 const OEUVRES = ['sante', 'climat', 'espace', 'savoir', 'entraide'].flatMap((s) => Array.from({ length: 8 }, (_, i) => fiche(`${s}-${i}`, s)));
-OEUVRES.push(fiche('trou-noir-2019', 'espace'), fiche('tuile-mer-2034', 'climat'));
+OEUVRES.push(fiche('film-trou-noir-2036', 'espace'), fiche('tuile-mer-2034', 'climat'));
 
 describe('le plan du musée', () => {
   it('coupe un mur aux portes, sans morceau minuscule', () => {
@@ -79,8 +79,8 @@ describe('le plan du musée', () => {
     const oeuvres = OEUVRES.filter((o) => o.salle === 'espace');
     const placees = placerOeuvres(espace, oeuvres);
     expect(placees).toHaveLength(9);
-    const trou = placees.find((o) => o.id === 'trou-noir-2019');
-    expect(trou).toMatchObject({ support: 'socle', forme: FORMES['trou-noir-2019'] });
+    const trou = placees.find((o) => o.id === 'film-trou-noir-2036');
+    expect(trou).toMatchObject({ support: 'socle', forme: FORMES['film-trou-noir-2036'] });
     expect(placees.filter((o) => o.support === 'mur')).toHaveLength(7);
     // le surplus passe sur un chevalet (socle), jamais hors de la salle
     for (const o of placees) {
@@ -139,20 +139,15 @@ describe('le plan du musée', () => {
     Object.assign(marquees[2], { phare: 2 });
     Object.assign(marquees[3], { phare: 4 });
     expect(pharesDu(marquees)).toEqual(['a', 'b', 'c']);
-    // sans marque : les phares connus, le nouvel id d'abord, chacun à sa place
-    expect(pharesDu([fiche('tuile-mer-2034', 'climat'), fiche('atelier-vaccins-2031', 'sante'), fiche('courbe-redescend-2033', 'climat')])).toEqual([
-      'tuile-mer-2034',
-      'atelier-vaccins-2031',
-      'courbe-redescend-2033',
-    ]);
-    expect(pharesDu([fiche('accord-paris-2015', 'climat'), fiche('atelier-vaccins-2031', 'sante')])).toEqual(['tuile-mer-2034', 'atelier-vaccins-2031', 'accord-paris-2015']);
+    // sans marque : les phares du hall
+    expect(pharesDu([fiche('tuile-mer-2034', 'climat'), fiche('atelier-vaccins-2031', 'sante')])).toEqual(PHARES_DU_HALL);
     expect(pharesDu([])).toEqual(PHARES_DU_HALL);
   });
 
   it('les phares quittent les salles, les objets du manifeste vont sur un socle', () => {
     const fiches = [...OEUVRES, fiche('atelier-vaccins-2031', 'sante'), fiche('objet-2040', 'sante')];
     const plan = planMusee(SALLES, fiches, { objets: new Set(['objet-2040']) });
-    expect(plan.phares).toEqual(['tuile-mer-2034', 'atelier-vaccins-2031', 'accord-paris-2015']);
+    expect(plan.phares).toEqual(PHARES_DU_HALL);
     const ids = plan.exposition.flatMap((e) => e.oeuvres.map((o) => o.id));
     expect(ids).not.toContain('atelier-vaccins-2031');
     const objet = plan.exposition.flatMap((e) => e.oeuvres).find((o) => o.id === 'objet-2040');

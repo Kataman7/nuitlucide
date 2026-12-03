@@ -60,6 +60,19 @@ describe('règles de l’assistant', () => {
     expect(publie(parcours, true).visite).toBeUndefined();
   });
 
+  it('tient bon devant une question absente et des résultats incomplets', () => {
+    expect(versMessages(undefined)).toBeNull();
+    const etapes = versEtapes([
+      { type: 'mcp_tool_use', id: 'c1', name: 'composer_visite_guidee', input: {} },
+      { type: 'mcp_tool_result', tool_use_id: 'c1', content: [{ type: 'text', text: 'Prête.' }] },
+      { type: 'mcp_tool_result', tool_use_id: 'x', content: [{ type: 'image' }] },
+    ]);
+    expect(etapes.slice(1)).toEqual([
+      { type: 'resultat', erreur: false, apercu: 'Prête.' },
+      { type: 'resultat', erreur: false, apercu: '' },
+    ]);
+  });
+
   it('applique les quotas par visiteur et par jour', () => {
     let t = Date.parse('2026-12-03T20:00:00Z');
     const quota = creerQuotas({ parVisiteur: 2, fenetreMs: 1000, parJour: 3, maintenant: () => t });

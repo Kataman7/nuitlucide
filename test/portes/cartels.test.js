@@ -1,7 +1,7 @@
 // Les salles et les cartels au terminal : mêmes collections, 80 colonnes, commandes copiables.
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { chargerMusee } from '../../src/mcp/musee.js';
+import { chargerMusee, creerMusee } from '../../src/mcp/musee.js';
 import { pageOeuvre, pageSalle } from '../../src/render/cartels.js';
 import { displayWidth, WIDTH } from '../../src/render/terminal.js';
 import { appMcp, musee } from './outils.js';
@@ -49,13 +49,47 @@ describe('les cartels au terminal', () => {
     expect(r.headers.location).toBe(vers);
   });
 
-  it.each(['/salle/cave', '/oeuvre/inconnue', `/oeuvre/${'a'.repeat(81)}`])('laisse passer ce qui n’existe pas : %s', async (chemin) => {
-    expect((await request(appMcp().app).get(chemin).set(CURL)).status).toBe(404);
+  it.each(['/salle/cave', '/oeuvre/inconnue', `/oeuvre/${'a'.repeat(81)}`])('rend le plan des salles pour %s, sans recopier la saisie', async (chemin) => {
+    const r = await request(appMcp().app).get(chemin).set(CURL);
+    expect(r.status).toBe(404);
+    expect(r.text).toContain('  curl -sL https://musee.test/salle/espace');
+    expect(r.text).not.toContain(chemin);
+    expect(tropLarges(r.text)).toEqual([]);
+  });
+
+  it('laisse un navigateur à la page d’erreur du site', async () => {
+    const r = await request(appMcp().app).get('/salle/cave').set('Accept', 'text/html');
+    expect(r.status).toBe(404);
+    expect(r.headers['content-type']).toContain('text/html');
+  });
+
+  it('dit qu’une salle sans cartel se parcourt ailleurs, et mène au contrôle du labo', async () => {
+    const r = await request(appMcp({ musee: chargerMusee() }).app).get('/salle/labo').set(CURL);
+    expect(aPlat(r.text)).toContain('Aucun cartel à lire ici');
+    expect(r.text).toContain('Le contrôle au terminal : https://musee.test/labo');
   });
 
   it('tient sur 80 colonnes pour toutes les salles et œuvres du musée', () => {
     const vrai = chargerMusee();
     const pages = [...vrai.salles.map((s) => pageSalle(s, { musee: vrai, site: SITE })), ...vrai.oeuvres.map((o) => pageOeuvre(o, { musee: vrai, site: SITE }))];
     expect(pages.flatMap(tropLarges)).toEqual([]);
+  });
+});
+
+describe('un cartel presque vide', () => {
+  const maigre = creerMusee({ oeuvres: [{ id: 'nue', titre: 'La carte sans date', salle: 'reserve', resume: 'Une carte retrouvée.', racine: { titre: 'Un relevé ancien' } }] });
+
+  it('donne le résumé à la place du texte, sans année vide ni source inventée', () => {
+    const page = pageOeuvre(maigre.oeuvre('nue'), { musee: maigre, site: SITE });
+    expect(aPlat(page)).toContain('Souvenir du futur, imaginé pour le musée. Une carte retrouvée.');
+    expect(aPlat(page)).toContain('Ses racines : une réussite bien réelle');
+    expect(page).not.toMatch(/\(\)|undefined|null|Source/);
+    expect(tropLarges(page)).toEqual([]);
+  });
+
+  it('liste la salle sans parenthèses vides', () => {
+    const page = pageSalle(maigre.salle('reserve'), { musee: maigre, site: SITE });
+    expect(page).toContain('La carte sans date');
+    expect(page).not.toContain('()');
   });
 });

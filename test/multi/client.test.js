@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
-import { ajouterJetonCaisse, brancherMulti, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
+import { ajouterJetonCaisse, brancherMulti, eclatSigne, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
 import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
@@ -54,6 +54,14 @@ describe('silhouettes en InstancedMesh', () => {
     expect(p.y).toBeCloseTo(0);
     faisceaux.getMatrixAt(1, m);
     expect(new THREE.Vector3().setFromMatrixScale(m).length()).toBe(0);
+    // intensité par visiteur : 1 par défaut, plus forte pour qui fait un signe
+    const c = new THREE.Color();
+    corps.getColorAt(0, c);
+    expect(c.r).toBe(1);
+    s.maj([{ v: [1, 1.62, 2, 0, 0, 1], eclat: 2.2 }]);
+    corps.getColorAt(0, c);
+    expect(c.r).toBeCloseTo(2.2);
+    expect(corps.material.fragmentShader).toContain('vEclat');
     expect(s.maj(new Array(5).fill({ v: [0, 1.6, 0, 0, 0, 1] }))).toBe(3);
     const scene = new THREE.Scene();
     scene.add(s.groupe);
@@ -231,6 +239,7 @@ describe('brancherMulti', () => {
     expect(fenetre.cancelAnimationFrame).toHaveBeenCalled();
     expect(simulerAutres(3, 0)).toHaveLength(3);
     expect([2, 4, 10, 16, 30].map((d) => netteteNom(d))).toEqual([1, 1, 0.5, 0, 0]);
+    expect([eclatSigne(null, 0), eclatSigne({ depuis: 0 }, 0), eclatSigne({ depuis: 0 }, 500), eclatSigne({ depuis: 0 }, 2000)]).toEqual([1, 2.2, 1.6, 1]);
   });
 
   it('un visiteur dans le dos devient un repère au bord ; « Suis-moi » y reste 10 s', () => {

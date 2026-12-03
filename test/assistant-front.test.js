@@ -240,6 +240,27 @@ describe('le guide par-dessus la scène 3D', () => {
     window.removeEventListener('visite-guidee', noter);
   });
 
+  it('au doigt, ne fait pas surgir le clavier ; rouvert, ne s’annonce pas deux fois ; ses boutons gardent les touches', () => {
+    const origine = window.matchMedia;
+    const annonces = [];
+    const touches = [];
+    const noter = () => annonces.push('ouvert');
+    const ecoute = (e) => touches.push(e.key);
+    window.addEventListener('guide-ouvert', noter);
+    window.addEventListener('keydown', ecoute);
+    const { guide } = ouvrir({ fenetre: Object.assign(window, { matchMedia: () => ({ matches: false }) }) });
+    expect(document.activeElement).toBe(guide.element);
+    ouvrirGuide();
+    expect(annonces).toHaveLength(1);
+    const bouton = guide.element.querySelector('.guide-borne-fermer');
+    for (const key of ['z', 'Escape']) bouton.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(touches).toEqual(['Escape']);
+    guide.fermer();
+    window.removeEventListener('guide-ouvert', noter);
+    window.removeEventListener('keydown', ecoute);
+    window.matchMedia = origine;
+  });
+
   it('garde les lettres dans le champ, même monté dans la fenêtre d’une autre page', () => {
     const { element } = monter(() => reponse(200, {}));
     const touches = [];

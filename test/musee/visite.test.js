@@ -38,6 +38,9 @@ describe('rendu de la visite', () => {
     expect(film).toContain('<summary>L’histoire vraie</summary>');
     expect(film).toContain('src="/assets/oeuvres/trou-noir-2019-800.webp"');
     expect(film).toContain('Event Horizon Telescope Collaboration, CC BY 4.0');
+    // Pas de repère (aside) dans un cartel : axe le refuse, et 24 repères du même nom égareraient le lecteur d'écran.
+    expect(film).toContain('<div class="cartel-racine">');
+    expect(film).not.toContain('<aside');
   });
 
   it('rend un souvenir inventé de toutes pièces avec son visuel, sans racine', () => {
@@ -73,6 +76,13 @@ describe('rendu de la visite', () => {
     expect(html).not.toContain('id="salle-galerie"');
     for (const o of musee.oeuvres) expect(html).toContain(`id="oeuvre-${o.id}"`);
     expect(html).toContain(`/ ${musee.oeuvres.length} souvenirs réveillés`);
+  });
+
+  it('dit dès l’entrée que le musée est en 2046 et que ses racines se vérifient', () => {
+    const html = renderVisite(musee, editions);
+    expect(html).toContain('Nous sommes en 2046.');
+    expect(html).toContain(`Les ${musee.oeuvres.length} souvenirs du musée sont des réussites de 2026 à 2046`);
+    expect(html).toContain(`${musee.oeuvres.filter((o) => o.racine).length} d’entre eux gardent leurs racines`);
   });
 });
 

@@ -14,7 +14,7 @@ const lire = (...p) => readFileSync(path.join(racine, ...p), 'utf8');
 // Les racines gardent leurs années réelles ; les cartes d'éditions citent le sujet tel que
 // publié (src/data/editions.json, tenu à part).
 const sansRacines = (html) => html
-  .replace(/<aside class="cartel-racine"[\s\S]*?<\/aside>/g, '')
+  .replace(/<div class="cartel-racine">[\s\S]*?<\/div>/g, '')
   .replace(/<article id="edition-[\s\S]*?<\/article>/g, '');
 const musee = chargerMusee();
 const site = lireSite();

@@ -92,6 +92,7 @@ describe('cache court à l’edge', () => {
     const u = (c) => new URL(`https://nuitlucide.fr${c}`);
     expect(dureeCacheEdge('GET', u('/api/musee'))).toBe(60);
     expect(dureeCacheEdge('GET', u('/visite'))).toBe(60);
+    expect(dureeCacheEdge('GET', u('/api/voix'))).toBe(300);
     expect(dureeCacheEdge('GET', u('/api/musee?x=1'))).toBe(0);
     expect(dureeCacheEdge('POST', u('/api/musee'))).toBe(0);
     expect(dureeCacheEdge('GET', u('/api/souvenirs'))).toBe(0);

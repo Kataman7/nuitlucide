@@ -50,7 +50,7 @@ export function attribuerPhares(oeuvres, phares) {
   return n;
 }
 
-// « #oeuvre-trou-noir-2019 » → l'œuvre exposée, ou null si elle n'est pas dans la 3D
+// « #oeuvre-film-trou-noir-2036 » → l'œuvre exposée, ou null si elle n'est pas dans la 3D
 export function oeuvreDeAncre(ancre, oeuvres) {
   let texte = String(ancre ?? '');
   try {

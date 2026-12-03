@@ -11,35 +11,388 @@
     "nom": "Santé",
     "type": "theme",
     "ordre": 1,
-    "description": "Des vaccins écrits en une semaine, des maladies rangées au musée, des remèdes pour les plus rares. La médecine de 2026 à 2046, du laboratoire au dispensaire, et ses racines d’aujourd’hui."
+    "description": "Des vaccins écrits en une semaine, des maladies rangées au musée, des remèdes pour les plus rares. La médecine de 2026 à 2046, du laboratoire au dispensaire, et ses racines d’aujourd’hui.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "drepanocytose-une-visite-2033",
+          "position": [
+            0.5,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "remedes-maladies-rares-2036",
+          "position": [
+            -5.6,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "moustiquaire-musee-2041",
+          "position": [
+            -5.6,
+            -3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "moto-dix-jours-2030",
+          "position": [
+            -5.6,
+            3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "test-goutte-2032",
+          "position": [
+            -2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "pansement-bleu-2031",
+          "position": [
+            1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "antivenin-poche-2038",
+          "position": [
+            -2.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        }
+      ]
+    }
   },
   {
     "id": "climat",
     "nom": "Climat et énergie",
     "type": "theme",
     "ordre": 2,
-    "description": "Une courbe qui redescend, une batterie au sel, une ampoule allumée par la fusion. Et l’eau, l’air et la chaleur qu’on a appris à partager."
+    "description": "Une courbe qui redescend, une batterie au sel, une ampoule allumée par la fusion. Et l’eau, l’air et la chaleur qu’on a appris à partager.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "recif-terre-cuite-2041",
+          "position": [
+            -0.5,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "panneau-imprime-2032",
+          "position": [
+            5.6,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "ampoule-fusion-2044",
+          "position": [
+            5.6,
+            -3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "batterie-sel-2030",
+          "position": [
+            5.6,
+            3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "pave-orage-2030",
+          "position": [
+            2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "ozone-arctique-2045",
+          "position": [
+            2.6,
+            -1.9
+          ],
+          "orientation": 270,
+          "support": "suspendu"
+        }
+      ]
+    }
   },
   {
     "id": "espace",
     "nom": "Espace",
     "type": "theme",
     "ordre": 3,
-    "description": "Le film d’un trou noir, le ciel d’une autre Terre, des ailes dans les grottes de Mars. Ce que l’humanité a vu, touché et cultivé au-delà du ciel."
+    "description": "Le film d’un trou noir, le ciel d’une autre Terre, des ailes dans les grottes de Mars. Ce que l’humanité a vu, touché et cultivé au-delà du ciel.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "ciel-autre-terre-2045",
+          "position": [
+            0.5,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "film-trou-noir-2036",
+          "position": [
+            -5.6,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "triangle-ecoute-2039",
+          "position": [
+            -5.6,
+            -3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "ailes-grottes-mars-2042",
+          "position": [
+            -5.6,
+            3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "potager-lunaire-2039",
+          "position": [
+            -2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "oreille-sahel-2037",
+          "position": [
+            1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "catalogue-cailloux-2040",
+          "position": [
+            -2.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        },
+        {
+          "id": "filet-orbital-2043",
+          "position": [
+            -2.6,
+            -1.9
+          ],
+          "orientation": 90,
+          "support": "suspendu"
+        }
+      ]
+    }
   },
   {
     "id": "savoir",
     "nom": "Savoir et numérique",
     "type": "theme",
     "ordre": 4,
-    "description": "Un web aux serrures neuves, un bouton pour lire autrement, des savoirs dans toutes les langues. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer."
+    "description": "Un web aux serrures neuves, un bouton pour lire autrement, des savoirs dans toutes les langues. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "bibliotheque-adn-2036",
+          "position": [
+            -0.5,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "grand-changement-serrures-2034",
+          "position": [
+            5.6,
+            0
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "langues-sans-ecriture-2035",
+          "position": [
+            5.6,
+            -3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "code-services-publics-2028",
+          "position": [
+            5.6,
+            3
+          ],
+          "orientation": 270,
+          "support": "socle"
+        },
+        {
+          "id": "ordinateur-trente-ans-2029",
+          "position": [
+            2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "bouton-lire-autrement-2031",
+          "position": [
+            -1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "plage-braille-2028",
+          "position": [
+            2.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        },
+        {
+          "id": "bibliotheque-pedales-2033",
+          "position": [
+            -1.8,
+            4.1
+          ],
+          "orientation": 180,
+          "support": "socle"
+        }
+      ]
+    }
   },
   {
     "id": "entraide",
     "nom": "Entraide et actions humaines",
     "type": "theme",
     "ordre": 5,
-    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul."
+    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul.",
+    "disposition": {
+      "oeuvres": [
+        {
+          "id": "capsule-pretee-2036",
+          "position": [
+            0.5,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "ecole-charpentiers-2032",
+          "position": [
+            -5.6,
+            0
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "registre-mains-tendues-2033",
+          "position": [
+            -5.6,
+            -3
+          ],
+          "orientation": 90,
+          "support": "socle"
+        },
+        {
+          "id": "carnet-canicule-2045",
+          "position": [
+            -6.8,
+            3
+          ],
+          "orientation": 90,
+          "support": "mur"
+        },
+        {
+          "id": "grande-reparation-2029",
+          "position": [
+            -2.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "jetons-temps-2027",
+          "position": [
+            1.8,
+            -4.1
+          ],
+          "orientation": 0,
+          "support": "socle"
+        },
+        {
+          "id": "sirene-voisins-2035",
+          "position": [
+            -2.8,
+            5.3
+          ],
+          "orientation": 180,
+          "support": "mur"
+        },
+        {
+          "id": "ligne-electrique-iles-2038",
+          "position": [
+            -2.6,
+            -1.9
+          ],
+          "orientation": 90,
+          "support": "suspendu"
+        }
+      ]
+    }
   },
   {
     "id": "nuit-info",

@@ -44,6 +44,23 @@ describe('page du labo', () => {
     expect(doc.querySelector('[data-decision-de]').textContent).toBe('Aucune décision sur ce cas.');
   });
 
+  it('dessine une barre vide pour une édition sans participants relevés', async () => {
+    const donnees = bilan();
+    donnees.editions.at(-1).participants = null;
+    const doc = await ouvrir(() => reponse(200, donnees));
+    const derniere = doc.querySelector('[data-labo="barres"] li:last-child');
+    expect(derniere.title).toMatch(/: — participants$/);
+    expect(derniere.style.getPropertyValue('--part')).toBe('0');
+  });
+
+  it('rappelle sur chaque cas sa décision la plus récente', async () => {
+    const recente = { ...decision, numero: 2, motif: 'la dernière en date' };
+    const doc = await ouvrir(() => reponse(200, { ...bilan(), decisions: [recente, decision] }));
+    expect(doc.querySelectorAll('[data-labo="registre"] li')).toHaveLength(2);
+    expect(doc.querySelector('[data-decision-de="en-cours-2026"]').textContent).toContain('Dernière décision, n° 2');
+    expect(doc.querySelector('[data-decision-de="chute-2020"]').textContent).toBe('Aucune décision sur ce cas.');
+  });
+
   it('rejoue un cas : avant et après, côte à côte', async () => {
     const doc = await ouvrir(() => reponse(200, bilan()), { ouvrir: 'chute-2020' });
     expect(doc.querySelector('#rejeu-chute-2020').hidden).toBe(false);

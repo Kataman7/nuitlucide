@@ -55,12 +55,12 @@ export function renderRacine(r) {
   if (!r) return '';
   const quand = dateLongue(r.date) || String(r.annee);
   const credit = r.credit ? ` Visuel&nbsp;: ${typo(r.credit)}.` : '';
-  return `<aside class="cartel-racine" aria-label="Ses racines">
+  return `<div class="cartel-racine">
 ${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="racine-mot">Ses racines</span> ${typo(r.titre)}, ${typo(quand)}</p>
 <p class="racine-qui">${typo(r.qui)}. ${typo(r.resume)}</p>
 <details class="racine-histoire"><summary>L’histoire vraie</summary><p>${typo(r.texte)}</p></details>
 <p class="cartel-mentions">${source(r)}${credit}</p>
-</aside>`;
+</div>`;
 }
 
 export function renderOeuvre(o) {
@@ -203,6 +203,7 @@ export function renderVisite(musee, editions = []) {
   const salles = musee.salles.filter((s) => s.id !== 'hall' && s.type !== 'couloir');
   const plan = salles.map((s) => `<li><a href="#salle-${esc(s.id)}">${typo(s.nom)}</a></li>`).join('');
   const total = musee.oeuvres.length;
+  const racines = musee.oeuvres.filter((o) => o.racine).length;
   const lucioles = placerLucioles(editions, salles);
   const caches = (id) => (lucioles[id] ?? '') + CURIOSITES.filter((c) => c.salle === id).map(renderCuriosite).join('');
   const corps = salles.map((s) => renderSalle(s, musee.oeuvresDe(s.id), editions, caches(s.id))).join('\n');
@@ -228,6 +229,7 @@ export function renderVisite(musee, editions = []) {
 <div class="visite-intro">
 <h1>Visite sans 3D</h1>
 <p class="chapeau">Le même musée, en texte. Ta lampe suit le pointeur, le doigt ou la touche Tab&nbsp;: une œuvre qui reste une seconde et demie dans la lumière se réveille.</p>
+<p>Nous sommes en 2046. Les ${total} souvenirs du musée sont des réussites de 2026 à 2046&nbsp;; ${racines} d’entre eux gardent leurs racines, une réussite bien réelle d’aujourd’hui, datée et sourcée, que tu peux vérifier.</p>
 <p class="visite-indice">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année. Quatre curiosités dorment aussi dans les salles&nbsp;: une cuvette, une mule, un serpent et un troll.</p>
 <nav class="visite-plan" aria-label="Plan du musée"><ol>${plan}</ol></nav>
 </div>

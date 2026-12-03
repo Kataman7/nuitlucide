@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ARCHE,
   HAUTEUR_SOCLE,
+  HAUTEUR_SUSPENDU,
   OEUVRES,
   PLAN,
   construireMusee,
@@ -19,6 +20,7 @@ import {
   dessinerTableau,
   dessinerVerriere,
   formeArcades,
+  poserOeuvre,
   toile,
 } from '../../www/musee/moteur/hall.js';
 import { creerTorche, installerTorche } from '../../www/musee/moteur/torche.js';
@@ -445,6 +447,22 @@ describe('creerOeuvre', () => {
     const oe = creerOeuvre(OEUVRES[2], creerTorche());
     expect(() => oe.maj({ eveil: 0.5, progres: 0.2 }, 0.1, 3)).not.toThrow();
     expect(oe.uEveil.value).toBe(0.5);
+  });
+});
+
+describe('poserOeuvre', () => {
+  it('suspend une œuvre sous le plafond : un câble, ni socle ni obstacle', () => {
+    const { kit } = construireMusee({ torche: creerTorche() });
+    const o = { id: 'x', x: 2, z: -3, forme: 'visuel', support: 'suspendu', couleur: 0xffffff };
+    const p = poserOeuvre(kit, o);
+    expect(p.boites).toHaveLength(0);
+    const [cable, groupe] = p.objets;
+    expect(cable.geometry).toBe(kit.cableGeo);
+    expect(cable.position.toArray()).toEqual([2, HAUTEUR_SUSPENDU + 0.6, -3]);
+    expect(groupe.children[0].position.y).toBe(HAUTEUR_SUSPENDU);
+    expect(p.oeuvre.centre.y).toBeCloseTo(HAUTEUR_SUSPENDU + 0.75, 6);
+    // sur socle : un obstacle
+    expect(poserOeuvre(kit, { ...o, support: 'socle' }).boites).toHaveLength(1);
   });
 });
 

@@ -368,6 +368,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ampoule-fusion-2044",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, sous une cloche de verre, une ampoule à filament au culot de laiton, son câble tressé coupé net.",
     "objet3d": "Ampoule à filament en verre clair sur un culot de laiton, sous une cloche de verre, avec un câble tressé coupé net.",
     "racine": {
       "titre": "L’ignition de la fusion",
@@ -402,6 +405,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ozone-arctique-2045",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un ballon-sonde blanc dégonflé et plié, à côté de sa petite sonde de polystyrène blanc et de sa ficelle enroulée.",
     "objet3d": "Ballon-sonde météorologique blanc dégonflé et plié, avec sa petite sonde de polystyrène blanc et sa ficelle enroulée.",
     "racine": {
       "titre": "La couche d’ozone se referme",
@@ -499,6 +505,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/triangle-ecoute-2039",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une cage de verre sur un socle de chêne, un petit cube d’or et de platine suspendu à un fil, qui ne touche rien.",
     "objet3d": "Petit cube d’or et de platine poli, de la taille d’un dé à jouer, suspendu au centre d’une cage de verre.",
     "racine": {
       "titre": "Les ondes gravitationnelles",
@@ -533,6 +542,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/film-trou-noir-2036",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de basalte noir, un anneau de verre orangé et lumineux, plus brillant d’un côté.",
     "objet3d": "Anneau de verre orangé et lumineux, plus brillant d’un côté, qui tourne lentement sur un socle de basalte noir.",
     "racine": {
       "titre": "La première image d’un trou noir",
@@ -567,6 +579,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ailes-grottes-mars-2042",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sous une cloche de verre, un petit hélicoptère à quatre pales couvert de poussière rouge, posé sur de la poussière rouge.",
     "objet3d": "Petit hélicoptère à quatre pales en fibre de carbone, avec une lampe frontale, couvert de poussière rouge, sous une cloche de verre.",
     "racine": {
       "titre": "Ingenuity, le premier vol sur une autre planète",
@@ -601,6 +616,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ciel-autre-terre-2045",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, un segment de miroir hexagonal doré monté sur un trépied de laiton, qui reflète une fenêtre du musée.",
     "objet3d": "Segment de miroir hexagonal doré, de la taille d’un plateau, monté sur un trépied de laiton.",
     "racine": {
       "titre": "Les premières images du télescope James-Webb",
@@ -635,6 +653,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/catalogue-cailloux-2040",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un pupitre de bois, un gros registre ancien ouvert sur des colonnes d’écriture fine, avec un petit caillou de météorite noir posé dessus.",
     "objet3d": "Gros registre relié de cuir ouvert sur des colonnes d’écriture fine illisible, avec un petit caillou de météorite noir posé dessus.",
     "racine": {
       "titre": "DART dévie un astéroïde",
@@ -732,6 +753,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/bouton-lire-autrement-2031",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un boîtier de bois ciré portant un gros bouton-poussoir rond en laiton et un voyant ambré.",
     "objet3d": "Gros bouton-poussoir rond en laiton sur un boîtier de bois ciré, comme un interrupteur ancien, avec un voyant ambré.",
     "racine": {
       "titre": "Les règles d’accessibilité du web",
@@ -765,6 +789,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/langues-sans-ecriture-2035",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, un cahier d’écolier ouvert et, posé dessus, un petit enregistreur de poche en cuir et bois avec un micro de laiton.",
     "objet3d": "Petit enregistreur de poche ancien en bois et cuir, avec un micro de laiton, posé sur un cahier d’écolier ouvert.",
     "racine": {
       "titre": "Wikidata, la mémoire partagée des faits",
@@ -798,6 +825,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ordinateur-trente-ans-2029",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, un boîtier de bois clair ouvert sur une carte électronique verte vissée, à côté d’un tournevis à manche rouge.",
     "objet3d": "Petite carte électronique verte vissée dans un boîtier de bois clair ouvert, à côté d’un tournevis à manche rouge.",
     "racine": {
       "titre": "Le Raspberry Pi",
@@ -832,6 +862,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/grand-changement-serrures-2034",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Dans une vitrine, un gros cadenas de laiton ouvert et un trousseau de clés neuves sur un coussin de velours bleu nuit.",
     "objet3d": "Gros cadenas de laiton ouvert, posé à côté d’un trousseau de clés neuves sur un coussin de velours bleu nuit.",
     "racine": {
       "titre": "Le cadenas pour tous",
@@ -865,6 +898,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/code-services-publics-2028",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, une boîte d’archives en carton gris ouverte, pleine de disquettes et de clés USB aux étiquettes vierges.",
     "objet3d": "Boîte d’archives en carton gris ouverte, pleine de disquettes et de clés USB aux étiquettes blanches vierges.",
     "racine": {
       "titre": "Software Heritage, l’archive universelle du code source",
@@ -961,6 +997,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/capsule-pretee-2036",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur une estrade de bois, une capsule de sauvetage étroite peinte en blanc et rouge, à la porte grillagée semée de petites étoiles rouges.",
     "objet3d": "Capsule de sauvetage cylindrique étroite, peinte en blanc et rouge, de la taille d’un homme, avec de petites étoiles peintes sur sa porte grillagée.",
     "racine": {
       "titre": "Les 33 de la mine San José",
@@ -995,6 +1034,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ligne-electrique-iles-2038",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de chêne, la maquette en bois peint d’un petit avion à hélice à longues ailes, sur un carré d’herbe avec deux éoliennes miniatures.",
     "objet3d": "Maquette en bois peint d’un petit avion à hélices et à longues ailes, sur un socle, avec deux éoliennes miniatures à côté.",
     "racine": {
       "titre": "Le tour du monde de Solar Impulse 2",
@@ -1029,6 +1071,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/registre-mains-tendues-2033",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un socle de bois, un épais registre relié de toile bleue, gonflé de fiches cornées, avec une lampe de plongée jaune posée dessus.",
     "objet3d": "Épais registre relié de toile bleue, plein de fiches cornées, avec une lampe de plongée jaune posée dessus.",
     "racine": {
       "titre": "Les treize de la grotte de Tham Luang",
@@ -1063,6 +1108,9 @@
     "source": null,
     "sourceNom": null,
     "sourceDate": null,
+    "visuel": "/assets/oeuvres/ecole-charpentiers-2032",
+    "credit": "Image générée, direction artistique de Nuit Lucide",
+    "alt": "Sur un vieil établi de chêne, un assemblage de deux poutres de chêne à tenon et mortaise, chevillé, posé à plat à côté d’une hache de charpentier et de quelques copeaux.",
     "objet3d": "Assemblage de charpente en chêne à tenon et mortaise, avec une hache de charpentier et des copeaux, sur un établi.",
     "racine": {
       "titre": "La réouverture de Notre-Dame de Paris",

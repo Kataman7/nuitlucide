@@ -36,6 +36,39 @@ describe('lecture du musée', () => {
   });
 });
 
+describe('fiches pauvres', () => {
+  it('dit pourquoi un fichier illisible n’a pas été lu', () => {
+    const dossier = dossierTemporaire();
+    writeFileSync(path.join(dossier, 'oeuvres.json'), '[{');
+    writeFileSync(path.join(dossier, 'salles.json'), '[]');
+    const logger = createLogger();
+    expect(chargerMusee({ dossier, logger }).oeuvres).toEqual([]);
+    const [alerte] = logger.list({ component: 'musee' });
+    expect(alerte.message).toMatch(/^oeuvres\.json illisible : .*JSON/);
+  });
+
+  it('nomme une salle sans nom par son identifiant', () => {
+    expect(creerMusee({ salles: [{ id: 'combles' }] }).salles).toEqual([{ id: 'combles', nom: 'combles', description: '' }]);
+  });
+
+  it('range les œuvres sans année en premier, puis par titre', () => {
+    const m = creerMusee({
+      oeuvres: [
+        { id: 'c', titre: 'Zèbre', annee: 2030 },
+        { id: 'a', titre: 'Écluse', annee: 2030 },
+        { id: 'b', titre: 'Sans date', racine: { titre: 'Fait sans date' } },
+      ],
+    });
+    expect(m.chercher().resultats.map((o) => o.id)).toEqual(['b', 'a', 'c']);
+    expect(m.chercher({ texte: 'fait' }).resultats.map((o) => o.id)).toEqual(['b']);
+    expect(m.chercher({ texte: 'zèbre écluse' }).resultats.map((o) => o.id)).toEqual(['a', 'c']);
+  });
+
+  it('ne devine aucune salle quand la demande ne contient que des mots vides', () => {
+    expect(musee().salle('la salle du musée')).toBeNull();
+  });
+});
+
 describe('recherche', () => {
   const m = musee();
 
