@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chargerMusee } from '../../src/data/musee.js';
 import { creerCaisse } from '../../www/jetons.js';
 import {
-  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, imageDe, porteur, probabilites, questionGuide, reglerTirage, rouleaux, texteRacine, tirer,
+  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, imageDe, ligneReleve, porteur, probabilites, questionGuide, reglerTirage, rouleaux, texteRacine, tirer,
 } from '../../www/machine.js';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
@@ -201,6 +201,21 @@ describe('la page de la machine', () => {
     expect(document.getElementById('resultat-rarete').textContent).toContain('Jackpot');
     expect(m.son.jackpot).toHaveBeenCalled();
     expect(m.caisse.jetons).toBe(3 - 1 + 3);
+    // Le relevé, le plus récent en haut : le gain du jackpot, puis la mise du tirage.
+    const lignes = [...document.querySelectorAll('#releve-liste li')].map((li) => [li.textContent, li.dataset.sens]);
+    expect(lignes).toEqual([['+3 · Un gain de la machine', 'gain'], ['−1 · Un tirage de la machine', 'mise']]);
+    expect(document.getElementById('releve-vide').hidden).toBe(true);
+  });
+
+  it('montre un relevé vide au départ, puis suit les jetons gagnés ailleurs', async () => {
+    const m = monter();
+    await m.pret;
+    expect(document.getElementById('releve-vide').hidden).toBe(false);
+    m.caisse.luciole(2014);
+    expect(document.getElementById('jetons-nombre').textContent).toBe('4');
+    expect(document.querySelector('#releve-liste li').textContent).toBe('+1 · Une luciole retrouvée');
+    expect(ligneReleve({ n: -2, motif: 'blackjack' })).toBe('−2 · blackjack');
+    expect(ligneReleve({ n: 1, motif: 'jeton rendu' })).toBe('+1 · Un jeton rendu par la machine');
   });
 
   it('montre le visuel de l’œuvre tirée quand elle en a un', async () => {
