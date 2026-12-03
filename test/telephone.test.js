@@ -111,8 +111,10 @@ describe('la connexion', () => {
     t.relais.recevoir({ t: 'fin' });
     t.relais.fermer();
     expect(t.etat()).toContain('L’écran s’est fermé');
-    expect(document.querySelector('#commandes').hidden).toBe(false);
+    expect(document.querySelector('#commandes').hidden).toBe(true);
     expect(document.querySelector('#rejoindre').hidden).toBe(false);
+    vi.advanceTimersByTime(5000);
+    expect(FauxRelais.ouverts).toHaveLength(1); // rien à reprendre quand l'écran est fermé
 
     document.querySelector('#code').value = 'x';
     t.rejoindre();
@@ -123,10 +125,47 @@ describe('la connexion', () => {
     expect(t.telephone.socket()).toBe(t.relais);
   });
 
-  it('cache les commandes quand la liaison tombe', () => {
+  it('reprend le même code toute seule quand la liaison tombe en pleine visite', () => {
     const t = connecter();
     t.relais.fermer();
     expect(document.querySelector('#commandes').hidden).toBe(true);
+    expect(t.etat()).toContain('Liaison coupée');
+    vi.advanceTimersByTime(1000);
+    expect(FauxRelais.ouverts).toHaveLength(2);
+    expect(FauxRelais.ouverts[1].url).toBe(t.relais.url);
+    FauxRelais.ouverts[1].recevoir({ t: 'pret', numero: 2 });
+    expect(document.querySelector('#commandes').hidden).toBe(false);
+    t.relais.recevoir({ t: 'fin' }); // l'ancienne liaison ne commande plus rien
+    t.relais.fermer();
+    expect(document.querySelector('#commandes').hidden).toBe(false);
+  });
+
+  it('attend le retour sur la page pour reprendre, et rallume l’écran', () => {
+    const t = connecter();
+    let allumages = 0;
+    t.fenetre.navigator.wakeLock.request = () => {
+      allumages += 1;
+      return Promise.reject(new Error('batterie faible'));
+    };
+    montrer('hidden');
+    montrer('visible');
+    expect(allumages).toBe(1);
+    montrer('hidden');
+    t.relais.fermer();
+    vi.advanceTimersByTime(5000);
+    expect(FauxRelais.ouverts).toHaveLength(1);
+    montrer('visible');
+    expect(FauxRelais.ouverts).toHaveLength(2);
+  });
+
+  it('dit quand la connexion n’aboutit pas, sans insister', () => {
+    const t = monter();
+    montrer('visible'); // rien à rallumer ni à reprendre avant la première connexion
+    t.rejoindre();
+    FauxRelais.ouverts[0].fermer();
+    expect(t.etat()).toContain('Connexion impossible');
+    vi.advanceTimersByTime(5000);
+    expect(FauxRelais.ouverts).toHaveLength(1);
   });
 
   it('prend tout l’écran en jeu, sans jamais demander au téléphone de bouger', () => {

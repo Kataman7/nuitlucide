@@ -17,6 +17,8 @@ const ZONE_MORTE = 0.12;
 const CADENCE = 20;
 // Le repos est répété une fois : un message perdu ne doit pas laisser le visiteur courir sans fin.
 const RAPPEL_REPOS = 150;
+// Après une coupure en pleine visite, délai avant de reprendre le même code.
+const DELAI_REPRISE = 1000;
 
 // Position du doigt par rapport au centre du stick → x et y dans le disque unité, au centième.
 export function vecteurJoystickTel(dx, dy, rayon) {
@@ -182,25 +184,22 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   };
   // Un appui long ouvrirait le menu du téléphone au milieu d'une course.
   commandes.addEventListener('contextmenu', (e) => e.preventDefault());
-  // Appel entrant, autre application, écran éteint : plus aucun doigt n'est posé.
-  const auChangement = () => {
-    if (doc.visibilityState === 'hidden') toutLacher();
-  };
-  doc.addEventListener('visibilitychange', auChangement);
-  fenetre.addEventListener?.('blur', toutLacher);
-  const arreter = () => {
-    doc.removeEventListener('visibilitychange', auChangement);
-    fenetre.removeEventListener?.('blur', toutLacher);
-  };
+  const garderAllume = () => fenetre.navigator.wakeLock?.request('screen').catch(() => {});
 
-  formulaire.addEventListener('submit', (e) => {
-    e.preventDefault();
+  let reprise = null; // essai programmé après une coupure
+  let coupee = false; // coupure survenue page cachée : on reprendra au retour
+  const rejoindre = () => {
+    horloge.clearTimeout(reprise);
+    coupee = false;
     const code = champ.value.trim().toUpperCase();
     if (!/^[A-Z0-9]{4}$/.test(code)) return dire(ERREURS['code-invalide']);
-    fenetre.navigator.wakeLock?.request('screen').catch(() => {}); // l'écran du téléphone reste allumé
-    ws = new WebSocketImpl(`${url}?role=telephone&code=${code}`);
+    garderAllume(); // l'écran du téléphone reste allumé
+    const liaison = new WebSocketImpl(`${url}?role=telephone&code=${code}`);
+    ws = liaison;
+    let expliquee = false; // l'écran ou le relais a déjà dit pourquoi ça s'arrête
     dire('Connexion…');
-    ws.addEventListener('message', (ev) => {
+    liaison.addEventListener('message', (ev) => {
+      if (liaison !== ws) return;
       let m;
       try {
         m = JSON.parse(ev.data);
@@ -216,18 +215,46 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       } else if (m.t === 'v') {
         fenetre.navigator.vibrate?.(m.ms);
       } else if (m.t === 'fin') {
+        expliquee = true;
         dire('L’écran s’est fermé. Scanne un nouveau QR pour recommencer.');
       } else if (m.t === 'erreur') {
+        expliquee = true;
         dire(ERREURS[m.raison] ?? 'Connexion refusée.');
       }
     });
-    ws.addEventListener('close', () => {
+    liaison.addEventListener('close', () => {
+      if (liaison !== ws) return; // une liaison plus récente a pris la suite
+      const enJeu = !commandes.hidden;
       toutLacher();
-      if (!etat.textContent.startsWith('L’écran')) commandes.hidden = true;
+      commandes.hidden = true;
       formulaire.hidden = false;
       doc.body.classList.remove('en-jeu');
+      if (expliquee) return;
+      if (!enJeu) return dire('Connexion impossible. Vérifie le réseau, puis réessaie.');
+      dire('Liaison coupée, je la reprends…');
+      if (doc.visibilityState === 'hidden') coupee = true;
+      else reprise = horloge.setTimeout(rejoindre, DELAI_REPRISE);
     });
+  };
+  formulaire.addEventListener('submit', (e) => {
+    e.preventDefault();
+    rejoindre();
   });
+
+  // Appel entrant, autre application, écran éteint : plus aucun doigt n'est posé. Au retour, la
+  // liaison tombée est reprise et l'écran reste de nouveau allumé.
+  const auChangement = () => {
+    if (doc.visibilityState === 'hidden') return toutLacher();
+    if (coupee) rejoindre();
+    else if (!commandes.hidden) garderAllume();
+  };
+  doc.addEventListener('visibilitychange', auChangement);
+  fenetre.addEventListener?.('blur', toutLacher);
+  const arreter = () => {
+    horloge.clearTimeout(reprise);
+    doc.removeEventListener('visibilitychange', auChangement);
+    fenetre.removeEventListener?.('blur', toutLacher);
+  };
 
   return { envoyer, socket: () => ws, arreter };
 }
