@@ -269,7 +269,7 @@ function creerTerre() {
         c = mix(c, vec3(0.95) * d * teinte * 2.6, nuages * 0.85);
         // reflet du Soleil sur l'eau
         vec3 hv = normalize(uSoleil + vVue);
-        c += pow(max(dot(n, hv), 0.0), 70.0) * (1.0 - terre) * (1.0 - nuages) * step(0.0, l) * vec3(1.0, 0.88, 0.7) * 1.6;
+        c += pow(max(dot(n, hv), 0.0), 320.0) * (1.0 - terre) * (1.0 - nuages) * step(0.0, l) * vec3(1.0, 0.88, 0.7) * 0.55;
         // les lumières des villes, la nuit : sobres, chaudes et fines
         float nuit = 1.0 - smoothstep(-0.12, 0.04, l);
         c += vec3(1.0, 0.76, 0.45) * lumieres * nuit * (1.0 - nuages * 0.75) * 0.75;

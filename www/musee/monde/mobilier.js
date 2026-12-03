@@ -8,6 +8,10 @@ import { toile } from '../moteur/hall.js';
 import { installerTorche } from '../moteur/torche.js';
 import { capVers, repere } from './baie.js';
 import { dessinerMur, TOILE_MUR } from './mur.js';
+import { ELEVATION_TERRE, RAYON_TERRE } from './orbite.js';
+
+// hauteur du Soleil (degrés) quand il passe le limbe : sa lumière est alors la plus orangée
+const LEVER = ((ELEVATION_TERRE + RAYON_TERRE) * 180) / Math.PI;
 
 // chêne sombre pour l'assise, laiton patiné pour le piètement (couleurs de sommet : une seule matière)
 const CHENE = new THREE.Color(0x5a3c24);
@@ -90,9 +94,9 @@ export function creerMurSouvenirs(place, torche, { doc = globalThis.document } =
 }
 
 // la flaque de soleil sur le sol de la baie : au lever, la lumière entre par la vitre, rasante et orangée,
-// rayée par l'ombre des meneaux ; elle raccourcit à mesure que le Soleil monte (un appel, additif)
+// rayée par l'ombre des meneaux s'il y en a ; elle raccourcit à mesure que le Soleil monte (un appel, additif)
 // cotes de la vitre lues sur la salle du moteur (allège, hauteur, piliers), sinon celles de plan.js
-export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.hauteur ?? 8, pilier = b.pilier ?? 1.5, meneaux = 8 } = {}) {
+export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.hauteur ?? 8, pilier = b.pilier ?? 1.5, meneaux = 0 } = {}) {
   const R = repere(b);
   const m = new THREE.ShaderMaterial({
     uniforms: { uForce: { value: 0 }, uChaud: { value: 0 }, uMeneaux: { value: meneaux } },
@@ -101,9 +105,9 @@ export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.haut
       void main() {
         float bords = smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x) * smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
         float f = fract(vUv.x * uMeneaux);
-        float ombre = smoothstep(0.012, 0.03, min(f, 1.0 - f));
+        float ombre = uMeneaux < 0.5 ? 1.0 : smoothstep(0.012, 0.03, min(f, 1.0 - f));
         vec3 c = mix(vec3(1.0, 0.5, 0.22), vec3(1.0, 0.84, 0.62), uChaud);
-        gl_FragColor = vec4(c * uForce * bords * ombre * 0.22, 1.0);
+        gl_FragColor = vec4(c * uForce * bords * ombre * 0.12, 1.0);
         #include <colorspace_fragment>
       }`,
     blending: THREE.AdditiveBlending,
@@ -130,7 +134,7 @@ export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.haut
       objet.position.set(R.origine[0] - R.avant[0] * d, 0.012, R.origine[1] - R.avant[1] * d);
       objet.scale.set(largeur, 1, d1 - d0);
       const deg = (e * 180) / Math.PI;
-      m.uniforms.uChaud.value = Math.min(1, Math.max(0, (deg - 25) / 15));
+      m.uniforms.uChaud.value = Math.min(1, Math.max(0, (deg - LEVER) / 15));
       m.uniforms.uForce.value = orbite.parLaBaie;
       return true;
     },

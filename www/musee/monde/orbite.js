@@ -9,10 +9,11 @@ const TOUR = Math.PI * 2;
 
 // un lever de soleil toutes les cinq minutes (l'orbite réelle dure 100 minutes : le temps est compressé)
 export const PERIODE = 300;
-// centre de la Terre : 8° sous l'horizon de la baie ; rayon apparent de 33° (orbite haute) : le limbe courbe
-// traverse toute la vitre, la Terre en remplit le bas et le Soleil se lève à 25° au-dessus de l'horizon
-export const ELEVATION_TERRE = -8 * DEG;
-export const RAYON_TERRE = 33 * DEG;
+// centre de la Terre : 14° sous l'horizon de la baie ; rayon apparent de 30° (orbite haute) : le limbe courbe
+// traverse toute la vitre, la Terre en remplit le bas et le Soleil se lève à 16° au-dessus de l'horizon,
+// visible depuis les bancs comme depuis le milieu de la salle (la vitre y monte jusqu'à 23°)
+export const ELEVATION_TERRE = -14 * DEG;
+export const RAYON_TERRE = 30 * DEG;
 // la Terre tourne aussi sur elle-même : un tour pour six orbites, chaque passage montre d'autres régions
 export const ORBITES_PAR_JOUR = 6;
 // en mouvement réduit, le ciel reste figé juste après le lever, quand la lumière est la plus belle
