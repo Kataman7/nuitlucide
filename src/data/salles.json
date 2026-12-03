@@ -1,0 +1,72 @@
+[
+  {
+    "id": "hall",
+    "nom": "Hall de l’oubli",
+    "type": "accueil",
+    "ordre": 0,
+    "description": "L’entrée du musée, plongée dans le noir. L’horloge sans chiffres, le plan des salles et le compteur des souvenirs réveillés. Ouvert de 16 h 39 à 8 h 01."
+  },
+  {
+    "id": "sante",
+    "nom": "Santé",
+    "type": "theme",
+    "ordre": 1,
+    "description": "Des vaccins conçus en quelques mois, des maladies qui reculent, des molécules qu’on a enfin appris à lire. La médecine de 2006 à 2046, du laboratoire au dispensaire."
+  },
+  {
+    "id": "climat",
+    "nom": "Climat et énergie",
+    "type": "theme",
+    "ordre": 2,
+    "description": "Le soleil devenu l’électricité la moins chère, une couche d’ozone qui se referme, des pays qui signent ensemble. Et l’eau, l’air et la chaleur qu’on apprendra à partager."
+  },
+  {
+    "id": "espace",
+    "nom": "Espace",
+    "type": "theme",
+    "ordre": 3,
+    "description": "L’ombre d’un trou noir, le premier vol sur une autre planète, un astéroïde poussé de côté. Ce que l’humanité a vu, touché et déplacé au-delà du ciel."
+  },
+  {
+    "id": "savoir",
+    "nom": "Savoir et numérique",
+    "type": "theme",
+    "ordre": 4,
+    "description": "Un web plus sûr, plus accessible, et des savoirs mis en commun. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer."
+  },
+  {
+    "id": "entraide",
+    "nom": "Entraide et actions humaines",
+    "type": "theme",
+    "ordre": 5,
+    "description": "Le meilleur de nos actions : des sauvetages, des chantiers, des aventures. Quand des inconnus, des bénévoles et des artisans font ensemble ce qu’aucun n’aurait fait seul."
+  },
+  {
+    "id": "nuit-info",
+    "nom": "20 ans de Nuit de l’Info",
+    "type": "special",
+    "ordre": 6,
+    "description": "Vingt éditions, de 2007 à 2026, de 16 h 39 au lever du soleil. Une carte par édition, et vingt lucioles cachées dans le noir du musée."
+  },
+  {
+    "id": "guide",
+    "nom": "Le guide-conservateur",
+    "type": "special",
+    "ordre": 7,
+    "description": "Le gardien de nuit a tout lu. Pose-lui une question : il cherche une œuvre, décrit une salle, propose une visite, et peut réveiller un souvenir pour toi."
+  },
+  {
+    "id": "machine",
+    "nom": "La machine à souvenirs",
+    "type": "special",
+    "ordre": 8,
+    "description": "Trois rouleaux : une époque, un domaine, un inventeur. Mise un jeton gagné en réveillant des souvenirs, et la machine t’emmène vers une œuvre. La banque gagne toujours, mais ici elle te fait découvrir."
+  },
+  {
+    "id": "labo",
+    "nom": "Le labo de vérification",
+    "type": "special",
+    "ordre": 9,
+    "description": "Ce souvenir est-il fiable ? Les sources, la règle de calcul, l’incohérence rejouée, et ta décision, conservée avec son motif."
+  }
+]
