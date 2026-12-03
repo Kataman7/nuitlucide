@@ -109,15 +109,23 @@ export async function chargerMaillage(chargeurs, url) {
   return maillage;
 }
 
-// remplace la forme procédurale d'une œuvre par l'objet de l'atelier : même éveil, même lampe
-export function poserObjet(oe, maillage, torche, entree) {
+// la matière de la lampe pour un objet de l'atelier (même éveil que l'œuvre), une seule fois : c'est elle qu'on compile
+export function habillerObjet(oe, maillage, torche) {
   const a = maillage.material;
+  if (a?.userData?.lampe) return a;
   const m = installerTorche(new THREE.MeshLambertMaterial({ map: a?.map ?? null, color: 0xffffff, emissive: 0xffd49a, emissiveIntensity: 0 }), torche, {
     eveil: oe.uEveil,
     brillance: [30, 0.25],
   });
+  m.userData.lampe = true;
   a?.dispose?.();
   maillage.material = m;
+  return m;
+}
+
+// remplace la forme procédurale d'une œuvre par l'objet de l'atelier : même éveil, même lampe
+export function poserObjet(oe, maillage, torche, entree) {
+  const m = habillerObjet(oe, maillage, torche);
   maillage.position.set(0, 0, 0);
   // la place donnée par le musée l'emporte : une œuvre suspendue reste sous le plafond, même modelée pour un socle
   const suspendue = oe.oeuvre.support === 'suspendu';
@@ -169,7 +177,9 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
     try {
       const m = await chargerMaillage(chargeurs, entree.glb);
       if (!m) return false;
-      if (m.material?.map) await envoyerTextures(moteur, [m.material.map]);
+      // la matière finale est envoyée et compilée avant l'échange (pas celle du GLB, remplacée ensuite)
+      habillerObjet(oe, m, torche);
+      if (m.material.map) await envoyerTextures(moteur, [m.material.map]);
       await moteur.garde.compiler(m).catch(() => {});
       poserObjet(oe, m, torche, entree);
       etat.oeuvres.push(oe.oeuvre.id);
