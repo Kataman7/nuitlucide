@@ -33,7 +33,7 @@ describe('protocole', () => {
 
   it('propose des invites et des ressources', async () => {
     const { app } = appMcp();
-    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'trois_heures_du_matin']);
+    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'reussite_reelle', 'trois_heures_du_matin']);
     const visite = await rpc(app, 'prompts/get', { name: 'visite_guidee', arguments: { theme: 'Espace' } });
     expect(visite.body.result.messages[0].content.text).toContain('Espace');
     const nuit = await rpc(app, 'prompts/get', { name: 'trois_heures_du_matin' });
@@ -42,6 +42,17 @@ describe('protocole', () => {
     expect(JSON.parse(plan.body.result.contents[0].text).oeuvres).toBe(7);
     const compteur = await rpc(app, 'resources/read', { uri: 'musee://compteur' });
     expect(JSON.parse(compteur.body.result.contents[0].text).total).toBe(0);
+  });
+
+  it('propose pour la réussite réelle les seules salles qui ont une source', async () => {
+    const { app } = appMcp();
+    const completer = async (value) => (await rpc(app, 'completion/complete', { ref: { type: 'ref/prompt', name: 'reussite_reelle' }, argument: { name: 'salle', value } })).body.result.completion.values;
+    expect(await completer('esp')).toEqual(['Espace']);
+    expect(await completer('santé')).toEqual([]);
+    const invite = await rpc(app, 'prompts/get', { name: 'reussite_reelle', arguments: { salle: 'Espace' } });
+    expect(invite.body.result.messages[0].content.text).toContain('salle « Espace »');
+    expect(invite.body.result.messages[0].content.text).toContain('Sépare clairement le fait réel du souvenir imaginé.');
+    expect((await rpc(app, 'prompts/get', { name: 'reussite_reelle', arguments: { salle: 'x'.repeat(61) } })).body.error).toBeDefined();
   });
 
   it('range chaque cartel dans une ressource, listée, complétée et lisible', async () => {

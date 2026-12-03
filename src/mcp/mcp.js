@@ -5,13 +5,14 @@
 // Sécurité : quatre outils lisent, deux agissent sans rien effacer (un compteur qui monte, une visite
 // publiée sous un code) ; chaque entrée est validée et bornée ; le débit est limité ; les réponses ne
 // contiennent que les fiches du musée, jamais de texte écrit par un autre visiteur.
+import { completable } from '@modelcontextprotocol/sdk/server/completable.js';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
-import { chargerMusee } from './musee.js';
+import { chargerMusee, normaliser } from './musee.js';
 import { creerSouvenirs, REFUS, routesSouvenirs } from './souvenirs.js';
 import { creerLimite, visiteurDe } from './stockage.js';
 import { AMBIANCES, creerVisites, ETAPES, REFUS_VISITES, routesVisites, versParcours } from './visites.js';
@@ -229,6 +230,22 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
     { title: 'Visite guidée', description: 'Une visite du musée sur le thème de ton choix', argsSchema: { theme: z.string().max(80) } },
     ({ theme }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: `Fais-moi visiter le musée Nuit Lucide sur le thème « ${theme} » : lance la visite, compose-la pour que je puisse la suivre dans le musée, raconte l’étape la plus belle avec sa racine réelle et sa source, puis propose-moi de la réveiller.` } }],
+    }),
+  );
+  // Les salles proposées à la saisie : celles qui mènent à au moins une racine sourcée.
+  const sallesEnracinees = (saisie) => musee.salles
+    .filter((s) => musee.dansSalle(s.id).some((o) => o.racine?.source))
+    .map((s) => s.nom)
+    .filter((nom) => normaliser(nom).startsWith(normaliser(saisie)));
+  server.registerPrompt(
+    'reussite_reelle',
+    {
+      title: 'La réussite bien réelle',
+      description: 'Derrière un souvenir imaginé, le fait réel et sa source',
+      argsSchema: { salle: completable(z.string().max(60), sallesEnracinees) },
+    },
+    ({ salle }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: `Dans la salle « ${salle} » du musée Nuit Lucide, cherche les souvenirs qui mènent à une source, choisis-en un et raconte sa racine : la réussite bien réelle, sa date et sa source. Sépare clairement le fait réel du souvenir imaginé.` } }],
     }),
   );
   server.registerPrompt(
