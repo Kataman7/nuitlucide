@@ -1,5 +1,6 @@
 // L'accueil pour le terminal : « curl -sL https://nuitlucide.fr » raconte le même musée que la
 // page web, sur 80 colonnes, à partir des mêmes collections (src/data/musee.js).
+import { sansBarreFinale } from './adresse.js';
 import { renderPage, wrap, WIDTH } from './terminal.js';
 
 const COLONNE = 8; // « 2031* » puis le texte, aligné sous le titre
@@ -32,7 +33,7 @@ const branchement = (adresse) => [
 ];
 
 export function pageAccueil(musee, { site }) {
-  const adresse = String(site).replace(/\/+$/, '');
+  const adresse = sansBarreFinale(site);
   const salles = musee.salles.map((s) => ({ ...s, oeuvres: [...musee.oeuvresDe(s.id)].sort((a, b) => a.annee - b.annee) }));
   const futurs = musee.oeuvres.filter((o) => o.type === 'futur').length;
   const reelles = musee.oeuvres.length - futurs;

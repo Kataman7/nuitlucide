@@ -5,6 +5,7 @@ import { createApp } from '../../src/app.js';
 import { chargerMusee } from '../../src/data/musee.js';
 import { createLogger } from '../../src/logs/logger.js';
 import { lignesOeuvre, pageAccueil } from '../../src/render/accueil.js';
+import { sansBarreFinale } from '../../src/render/adresse.js';
 import { displayWidth, WIDTH, wrap } from '../../src/render/terminal.js';
 
 const SITE = 'https://nuitlucide.fr';
@@ -12,6 +13,17 @@ const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' };
 const musee = chargerMusee();
 const page = pageAccueil(musee, { site: `${SITE}/` });
 const aPlat = page.replace(/\s+/g, ' ');
+
+describe('adresse du site', () => {
+  it.each([
+    ['https://nuitlucide.fr', 'https://nuitlucide.fr'],
+    ['https://nuitlucide.fr///', 'https://nuitlucide.fr'],
+    [`http://localhost:3000/a/b${'/'.repeat(5000)}`, 'http://localhost:3000/a/b'],
+    ['', ''],
+  ])('retire les barres finales', (avant, apres) => {
+    expect(sansBarreFinale(avant)).toBe(apres);
+  });
+});
 
 describe('accueil du terminal', () => {
   it('tient sur 80 colonnes, sans HTML', () => {
