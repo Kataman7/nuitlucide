@@ -39,7 +39,9 @@ describe('construction de edge/dist', () => {
     expect(existsSync(path.join(r.sortie, '.DS_Store'))).toBe(false);
     // @fontsource (non variable) est absent : il est sauté sans erreur.
     expect(r.copies).toEqual(['.', 'vendor/three', 'vendor/three/addons', 'vendor/fontsource-variable']);
-    expect(r.fichiers).toBe(6);
+    expect(r.fichiers).toBe(7);
+    // La liste des fichiers que sert le Worker : ni /vendor/ (servi sans lui) ni les fichiers de réglage.
+    expect(JSON.parse(lire('_fichiers.json'))).toEqual(['/index.html', '/musee/index.html']);
     expect(r.octets).toBeGreaterThan(0);
   });
 

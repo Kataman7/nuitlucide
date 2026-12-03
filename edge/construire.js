@@ -24,6 +24,18 @@ export const aGarder = (chemin) => {
   return info.isDirectory() || info.size <= TAILLE_MAX;
 };
 
+// Liste des fichiers servis par le Worker (hors /vendor/, servi sans lui) : il sait sans
+// essayer si une adresse est un fichier ou une route du serveur.
+export const LISTE = '_fichiers.json';
+
+function lister(dossier, base = dossier) {
+  return readdirSync(dossier).flatMap((nom) => {
+    const chemin = path.join(dossier, nom);
+    if (statSync(chemin).isDirectory()) return lister(chemin, base);
+    return [`/${path.relative(base, chemin).split(path.sep).join('/')}`];
+  });
+}
+
 function compter(dossier) {
   let fichiers = 0;
   let octets = 0;
@@ -60,6 +72,8 @@ export function construire({ racine, sortie = path.join(racine, 'edge', 'dist') 
     copies.push(destination);
   }
   writeFileSync(path.join(sortie, '_headers'), ENTETES_DIRECTS);
+  const fichiers = lister(sortie).filter((f) => !f.startsWith('/vendor/') && f !== '/_headers').sort((a, b) => a.localeCompare(b));
+  writeFileSync(path.join(sortie, LISTE), JSON.stringify(fichiers));
   return { sortie, copies, ...compter(sortie) };
 }
 

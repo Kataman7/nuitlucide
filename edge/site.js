@@ -11,6 +11,7 @@ import {
   candidats,
   cleSecours,
   clientTerminal,
+  dureeCacheEdge,
   gardableEnSecours,
   originEnPanne,
 } from './aiguillage.js';
@@ -32,7 +33,7 @@ const pageHtml = (reponse) => (reponse.headers.get('content-type') ?? '').includ
  * @param {(req: Request) => Promise<Response>} [deps.versOrigine] fetch vers le serveur d'origine
  * @param {() => Cache} [deps.cacheSecours] cache de l'edge (caches.default)
  */
-export function creerSite({ versOrigine = (r) => fetch(r), cacheSecours = () => caches.default, qr = renderSVG, code = tirerCode } = {}) {
+export function creerSite({ versOrigine = (r, init) => fetch(r, init), cacheSecours = () => caches.default, qr = renderSVG, code = tirerCode } = {}) {
   // ---------- Origine ----------
   function requeteOrigine(requete, url, env) {
     const base = env.ORIGINE ? new URL(env.ORIGINE) : url;
@@ -55,8 +56,10 @@ export function creerSite({ versOrigine = (r) => fetch(r), cacheSecours = () => 
   async function origine(requete, url, env, ctx) {
     const terminal = clientTerminal(url, requete.headers);
     let reponse = null;
+    // Jamais pour curl : le cache du datacenter ne distingue pas le rendu texte du rendu page.
+    const duree = terminal ? 0 : dureeCacheEdge(requete.method, url);
     try {
-      reponse = await versOrigine(requeteOrigine(requete, url, env));
+      reponse = await versOrigine(requeteOrigine(requete, url, env), duree ? { cf: { cacheEverything: true, cacheTtl: duree } } : undefined);
     } catch {
       reponse = null;
     }
@@ -77,8 +80,20 @@ export function creerSite({ versOrigine = (r) => fetch(r), cacheSecours = () => 
   }
 
   // ---------- Fichiers statiques ----------
+  // La liste écrite par edge/construire.js, lue une fois par instance ; sans elle, on essaie.
+  let liste = null;
+  function fichiersConnus(env, url) {
+    liste ??= env.ASSETS.fetch(new Request(new URL('/_fichiers.json', url)))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((l) => (Array.isArray(l) ? new Set(l) : null))
+      .catch(() => null);
+    return liste;
+  }
+
   async function statique(requete, url, env, ctx) {
-    for (const { fichier, rediriger } of candidats(url.pathname)) {
+    const connus = await fichiersConnus(env, url);
+    const essais = candidats(url.pathname).filter(({ fichier }) => !connus || connus.has(fichier));
+    for (const { fichier, rediriger } of essais) {
       const reponse = await env.ASSETS.fetch(new Request(new URL(fichier, url), { method: requete.method, headers: requete.headers }));
       if (reponse.status === 404) continue;
       if (rediriger) return Response.redirect(new URL(rediriger + url.search, url).toString(), 301);
