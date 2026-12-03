@@ -142,11 +142,18 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
   const manifeste = donne ?? (await lireManifeste(url, envoyer));
   if (!manifeste) return null;
   const chargeurs = await creerChargeurs(moteur.renderer, importer);
-  const etat = { salles: [], oeuvres: [], echecs: 0, version: manifeste.version ?? null, mesures: [] };
+  const etat = { salles: [], oeuvres: [], echecs: 0, version: manifeste.version ?? null, mesures: [], ajournees: [] };
   const demandees = new Set();
   const poserSalle = async (id, groupe, options) => {
     const entree = manifeste.salles?.[id];
     if (!entree) return false;
+    // une salle percée d'une porte ajoutée au plan après la cuisson (vers la baie…) garde son rendu procédural,
+    // tant que l'atelier ne l'a pas recuite avec cette porte (entrée `portes` du manifeste)
+    const cuites = entree.portes ?? [];
+    if ((options.portes ?? []).some((v) => !cuites.includes(v))) {
+      etat.ajournees.push(id);
+      return false;
+    }
     try {
       const t0 = performance.now();
       const scene = await chargerSalle(chargeurs, entree, torche);
@@ -192,7 +199,7 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
   const approcher = async (zone) => {
     if (!zone || demandees.has(zone.id)) return;
     demandees.add(zone.id);
-    if (zone.id !== 'hall') await poserSalle(zone.id, zone.groupe, { socles: false });
+    if (zone.id !== 'hall') await poserSalle(zone.id, zone.groupe, { socles: false, portes: (zone.rect?.portesFond ?? []).map((p) => p.vers) });
     for (const oe of salles()?.oeuvres ?? []) if (zone.groupe.getObjectById(oe.groupe.id)) await poserOeuvre(oe);
   };
   // le hall, ses socles cuits et ses œuvres
