@@ -37,6 +37,8 @@ describe('placement des lucioles', () => {
   it('prépare le final des fondateurs, caché au départ', () => {
     expect(FINAL).toContain('hidden');
     expect(FINAL).toContain('Pierre-Alain Muller');
+    // Le récit du sujet se referme : retour en 2026, juste avant la 20e édition.
+    expect(FINAL).toContain('Nous sommes le 3 décembre 2026, quelques minutes avant la 20<sup>e</sup> édition.');
     expect(corps).toContain('id="final"');
     expect(corps).toContain('/ 20 Nuits retrouvées');
   });

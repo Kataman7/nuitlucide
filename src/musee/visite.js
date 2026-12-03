@@ -196,6 +196,7 @@ export const FINAL = `<section id="final" class="final" aria-labelledby="titre-f
 <h2 id="titre-final" tabindex="-1">Les vingt Nuits sont retrouvées</h2>
 <p class="chapeau">Il est 16&nbsp;h&nbsp;39, tout le musée s’allume. Merci à Pierre-Alain Muller, Sébastien Mosser et Mireille Blay-Fornarino, qui ont lancé la Nuit de l’Info, et à toutes celles et ceux qui l’ont tenue éveillée depuis 2007.</p>
 <p>Vingt ans de Nuitudiants qui ont codé jusqu’au lever du soleil. Celle-ci est la vingtième.</p>
+<p class="final-retour">L’horloge a sauté vingt ans en arrière. Nous sommes le 3 décembre 2026, quelques minutes avant la 20<sup>e</sup> édition. Tu sais maintenant ce que 2046 garde en mémoire&nbsp;: il ne reste plus qu’à le construire.</p>
 </section>`;
 
 export function renderVisite(musee, editions = []) {
