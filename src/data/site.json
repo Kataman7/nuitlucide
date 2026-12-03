@@ -1,0 +1,26 @@
+{
+  "nom": "Nuit Lucide",
+  "adresse": "https://nuitlucide.fr",
+  "editeur": "Équipe LUCIA CAMINOS, étudiants de l’ESIEA Paris, pour la Nuit de l’Info 2026",
+  "directeur": "Gaspard Guillot",
+  "contact": "gaspard.guillot@et.esiea.fr",
+  "depot": "https://github.com/nuit-lucide/nuitlucide",
+  "medias": "medias.nuitlucide.fr",
+  "miseAJour": "2026-12-03",
+  "hebergeurs": [
+    {
+      "role": "Serveur d’application",
+      "nom": "OVH SAS",
+      "adresse": "2 rue Kellermann, 59100 Roubaix, France",
+      "telephone": "+33 9 72 10 10 07",
+      "lieu": "centre de données de Beauharnois (Québec, Canada)"
+    },
+    {
+      "role": "Diffusion, cache, médias et relais de la manette",
+      "nom": "Cloudflare, Inc.",
+      "adresse": "101 Townsend St, San Francisco, CA 94107, États-Unis",
+      "telephone": null,
+      "lieu": "réseau mondial, au plus près du visiteur"
+    }
+  ]
+}
