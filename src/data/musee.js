@@ -3,10 +3,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifierDisposition } from './disposition.js';
 
 export const TYPES = ['reelle', 'futur'];
 export const RARETES = ['commune', 'rare', 'légendaire'];
-export const TYPES_SALLE = ['accueil', 'theme', 'special'];
+// « couloir » : un passage du musée en 3D (la grande galerie), sans œuvre, absent de la visite sans 3D.
+export const TYPES_SALLE = ['accueil', 'theme', 'special', 'couloir'];
 export const BORNES = { reelle: [2006, 2026], futur: [2026, 2046] };
 export const MOTS = [60, 120];
 
@@ -46,6 +48,8 @@ export function verifierOeuvre(o, idsSalles) {
     if (!dateIso(o.sourceDate)) p.push(`${ou} : date de consultation de la source invalide`);
   }
   if (o?.visuel && (!o.credit || !o.alt)) p.push(`${ou} : visuel sans crédit ou sans texte alternatif`);
+  // L'objet physique que l'atelier modélise pour le musée en 3D, décrit en une phrase.
+  if (typeof o?.objet3d !== 'string' || o.objet3d.length < 30 || o.objet3d.length > 300) p.push(`${ou} : objet 3D non décrit`);
   return p;
 }
 
@@ -62,6 +66,7 @@ export function verifierMusee({ oeuvres, salles }) {
   const inventaires = oeuvres.map((o) => o.inventaire);
   if (new Set(inventaires).size !== inventaires.length) p.push('deux œuvres ont le même numéro d’inventaire');
   for (const o of oeuvres) p.push(...verifierOeuvre(o, idsSalles));
+  p.push(...verifierDisposition(salles, oeuvres));
   return p;
 }
 

@@ -21,12 +21,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "SALONS", "class_name": "SalonManette" },
-      { "name": "COMPTEUR", "class_name": "CompteurGuide" }
+      { "name": "COMPTEUR", "class_name": "CompteurGuide" },
+      { "name": "INSTANCES", "class_name": "InstanceMusee" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["SalonManette"] },
-    { "tag": "v2", "new_sqlite_classes": ["CompteurGuide"] }
+    { "tag": "v2", "new_sqlite_classes": ["CompteurGuide"] },
+    { "tag": "v3", "new_sqlite_classes": ["InstanceMusee"] }
   ],
   // Copies durables des lectures publiques (secours si l'origine tombe), recopiées toutes les 15 min.
   "kv_namespaces": [{ "binding": "SECOURS", "id": "4e889b1cfee345b9836c88ca51e03b5c" }],
@@ -42,7 +44,8 @@
       "durable_objects": {
         "bindings": [
           { "name": "SALONS", "class_name": "SalonManette" },
-          { "name": "COMPTEUR", "class_name": "CompteurGuide" }
+          { "name": "COMPTEUR", "class_name": "CompteurGuide" },
+          { "name": "INSTANCES", "class_name": "InstanceMusee" }
         ]
       },
       "kv_namespaces": [{ "binding": "SECOURS", "id": "4e889b1cfee345b9836c88ca51e03b5c" }],

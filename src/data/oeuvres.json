@@ -17,7 +17,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/crispr-2012",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une vitrine, de minuscules ciseaux de laiton ouverts sur une lame de microscope portant une goutte."
+    "alt": "Dans une vitrine, de minuscules ciseaux de laiton ouverts sur une lame de microscope portant une goutte.",
+    "objet3d": "Minuscules ciseaux chirurgicaux anciens en laiton, ouverts sur une lame de microscope en verre portant une goutte claire."
   },
   {
     "id": "vaccin-ebola-2019",
@@ -37,7 +38,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/vaccin-ebola-2019",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Une glacière de terrain cabossée, ouverte sur des flacons de vaccin posés dans le givre."
+    "alt": "Une glacière de terrain cabossée, ouverte sur des flacons de vaccin posés dans le givre.",
+    "objet3d": "Glacière de terrain cabossée en métal vert olive, couvercle ouvert, flacons de vaccin posés dans le givre entre des pains de glace."
   },
   {
     "id": "arn-messager-2020",
@@ -57,7 +59,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/arn-messager-2020",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un petit flacon de vaccin à capsule bleue dans un support de laiton, à côté d’une seringue vide."
+    "alt": "Un petit flacon de vaccin à capsule bleue dans un support de laiton, à côté d’une seringue vide.",
+    "objet3d": "Petit flacon de vaccin en verre à capsule bleue et étiquette vierge, dans un support de laiton, à côté d’une seringue vide."
   },
   {
     "id": "alphafold-2020",
@@ -77,7 +80,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/alphafold-2020",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Une sculpture de bois clair en rubans et en spirales, une protéine repliée tenue par des tiges de laiton."
+    "alt": "Une sculpture de bois clair en rubans et en spirales, une protéine repliée tenue par des tiges de laiton.",
+    "objet3d": "Sculpture en bois clair d’une protéine repliée, rubans et spirales tenus par de fines tiges de laiton, 60 cm de haut."
   },
   {
     "id": "vaccin-paludisme-2021",
@@ -97,7 +101,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/vaccin-paludisme-2021",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une vitrine, une moustiquaire blanche pliée à côté d’un flacon de vaccin et d’un petit carnet de vaccination."
+    "alt": "Dans une vitrine, une moustiquaire blanche pliée à côté d’un flacon de vaccin et d’un petit carnet de vaccination.",
+    "objet3d": "Moustiquaire blanche pliée, petit flacon de vaccin et carnet de vaccination d’enfant aux pages vierges."
   },
   {
     "id": "pansement-bleu-2031",
@@ -117,7 +122,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/pansement-bleu-2031",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une vitrine, un pansement ambré posé sur un plateau émaillé, un coin teinté de bleu, à côté d’un flacon de pigment violet."
+    "alt": "Dans une vitrine, un pansement ambré posé sur un plateau émaillé, un coin teinté de bleu, à côté d’un flacon de pigment violet.",
+    "objet3d": "Pansement ambré translucide en cellulose de kombucha séchée, un coin teinté de bleu, sur un plateau médical émaillé blanc, avec un flacon de pigment violet."
   },
   {
     "id": "test-goutte-2032",
@@ -137,7 +143,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/test-goutte-2032",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une vitrine, une bandelette de papier pliée, quadrillée de petits carrés roses et bleus, posée sur un linge à côté d’une pipette."
+    "alt": "Dans une vitrine, une bandelette de papier pliée, quadrillée de petits carrés roses et bleus, posée sur un linge à côté d’une pipette.",
+    "objet3d": "Bandelette de papier pliée en origami, quadrillée de quarante petits carrés dont quelques-uns roses et bleus, sur un linge de coton, avec une pipette de verre."
   },
   {
     "id": "antivenin-poche-2038",
@@ -157,7 +164,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/antivenin-poche-2038",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Une sacoche de toile ouverte d’où dépassent un sachet et une ampoule de poudre, à côté d’une mue de serpent."
+    "alt": "Une sacoche de toile ouverte d’où dépassent un sachet et une ampoule de poudre, à côté d’une mue de serpent.",
+    "objet3d": "Sacoche de terrain en toile ouverte, avec un sachet d’aluminium et une ampoule de poudre pâle, à côté d’une mue de serpent."
   },
   {
     "id": "accord-paris-2015",
@@ -178,7 +186,8 @@
     "visuel": "/assets/oeuvres/accord-paris-2015",
     "credit": "Département d’État des États-Unis, domaine public",
     "alt": "La salle plénière de la COP21 au Bourget : charpente rouge illuminée au-dessus de milliers de délégués.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Delegates_to_the_COP21_Climate_Change_Conference_Assemble_in_the_Plenary_Hall_Before_Speeches_By_French_President_Hollande,_Foreign_Minister_Fabius,_and_UN_Secretary-General_Ki-moon_(23069791503).jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Delegates_to_the_COP21_Climate_Change_Conference_Assemble_in_the_Plenary_Hall_Before_Speeches_By_French_President_Hollande,_Foreign_Minister_Fabius,_and_UN_Secretary-General_Ki-moon_(23069791503).jpg",
+    "objet3d": "Marteau de séance en bois clair sur son socle rond, posé sur un pupitre de conférence en chêne."
   },
   {
     "id": "batterie-lithium-2019",
@@ -198,7 +207,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/batterie-lithium-2019",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Une pile cylindrique coupée en deux qui montre ses feuilles de cuivre enroulées, à côté d’un vieux téléphone portable."
+    "alt": "Une pile cylindrique coupée en deux qui montre ses feuilles de cuivre enroulées, à côté d’un vieux téléphone portable.",
+    "objet3d": "Pile cylindrique coupée dans sa longueur, montrant ses feuilles de cuivre et d’aluminium enroulées, à côté d’un vieux téléphone portable."
   },
   {
     "id": "solaire-2020",
@@ -219,7 +229,8 @@
     "visuel": "/assets/oeuvres/solaire-2020",
     "credit": "AllTheUsernamesAreInUse, CC0",
     "alt": "Vue aérienne d’une grande centrale photovoltaïque près de Mead (Nebraska) : rangées de panneaux au milieu des champs.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mead,_Nebraska_solar_farm_aerial_2026_(cropped).jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mead,_Nebraska_solar_farm_aerial_2026_(cropped).jpg",
+    "objet3d": "Panneau photovoltaïque de taille réelle, cellules bleu nuit et cadre d’aluminium, incliné sur un support d’acier."
   },
   {
     "id": "fusion-nif-2022",
@@ -240,7 +251,8 @@
     "visuel": "/assets/oeuvres/fusion-nif-2022",
     "credit": "Lawrence Livermore National Security (LLNL), CC BY-SA 3.0",
     "alt": "L’intérieur de la chambre de cibles du NIF : une sphère bleue criblée de hublots, un instrument pointé vers le centre.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:National_Ignition_Facility%27s_target_chamber.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:National_Ignition_Facility%27s_target_chamber.jpg",
+    "objet3d": "Petit cylindre d’or de la taille d’une gomme, tenu par une fine pince au centre d’une sphère de verre de 40 cm."
   },
   {
     "id": "couche-ozone-2023",
@@ -261,7 +273,8 @@
     "visuel": "/assets/oeuvres/ozone-2023",
     "credit": "NASA Earth Observatory (Lauren Dauphin), domaine public",
     "alt": "Carte NASA du 21 septembre 2023 : le trou d’ozone, tache rouge, couvre l’Antarctique et dépasse ses côtes.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Ozone_geos5_2023264_1080p_black.png"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Ozone_geos5_2023264_1080p_black.png",
+    "objet3d": "Globe terrestre de 1,2 m suspendu au plafond, l’Antarctique en bas, entouré d’un anneau de verre bleu presque refermé."
   },
   {
     "id": "pave-orage-2030",
@@ -281,7 +294,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/pave-orage-2030",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Deux pavés de terre cuite criblés de trous et de coquilles broyées, l’un coupé en deux pour montrer ses pores."
+    "alt": "Deux pavés de terre cuite criblés de trous et de coquilles broyées, l’un coupé en deux pour montrer ses pores.",
+    "objet3d": "Deux pavés de terre cuite poreux mêlés de coquilles d’huîtres broyées, l’un coupé en deux pour montrer ses pores."
   },
   {
     "id": "tuile-mer-2034",
@@ -301,7 +315,8 @@
     "sourceDate": null,
     "visuel": "/assets/futur-tuile-dessalement",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Sur un socle de chêne, une tuile de céramique vert céladon percée de milliers de petits canaux, avec quelques cristaux de sel, à côté d’une carafe d’eau claire."
+    "alt": "Sur un socle de chêne, une tuile de céramique vert céladon percée de milliers de petits canaux, avec quelques cristaux de sel, à côté d’une carafe d’eau claire.",
+    "objet3d": "Tuile carrée de céramique céladon percée d’un nid d’abeilles de petits canaux, bord de cuivre, cristaux de sel au coin, à côté d’une carafe d’eau claire."
   },
   {
     "id": "recif-terre-cuite-2041",
@@ -321,7 +336,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/recif-terre-cuite-2041",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans un bac d’eau claire, une tuile hexagonale de terre cuite couverte de jeunes coraux roses et orangés."
+    "alt": "Dans un bac d’eau claire, une tuile hexagonale de terre cuite couverte de jeunes coraux roses et orangés.",
+    "objet3d": "Tuile hexagonale de terre cuite creusée de cavités, couverte de jeunes coraux roses et orangés, dans un bac d’eau claire."
   },
   {
     "id": "ondes-gravitationnelles-2015",
@@ -342,7 +358,8 @@
     "visuel": "/assets/oeuvres/ondes-gravitationnelles-2015",
     "credit": "LIGO Laboratory, domaine public",
     "alt": "Vue aérienne de LIGO Hanford : deux bras de 4 km à angle droit filent dans le désert depuis le bâtiment central.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:LIGO_Hanford_aerial_05.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:LIGO_Hanford_aerial_05.jpg",
+    "objet3d": "Maquette en L d’un détecteur d’ondes gravitationnelles : deux bras de 2 m à angle droit et un bâtiment central, sur une table basse."
   },
   {
     "id": "trou-noir-2019",
@@ -363,7 +380,8 @@
     "visuel": "/assets/oeuvres/trou-noir-2019",
     "credit": "Event Horizon Telescope Collaboration, CC BY 4.0",
     "alt": "Un anneau orange et flou de matière brûlante autour d’une ombre noire : le trou noir de la galaxie M87.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Black_hole_-_Messier_87.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Black_hole_-_Messier_87.jpg",
+    "objet3d": "Grand cadre rond de laiton noirci, 1,5 m de diamètre, contenant l’image de l’anneau orangé autour de l’ombre du trou noir, rétroéclairée."
   },
   {
     "id": "ingenuity-2021",
@@ -384,7 +402,8 @@
     "visuel": "/assets/oeuvres/ingenuity-2021",
     "credit": "NASA/JPL-Caltech/ASU/MSSS, domaine public",
     "alt": "L’hélicoptère Ingenuity posé sur le sol rouge de Mars, panneau solaire au sommet, son ombre portée à gauche.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mastcam-Z_Gives_Ingenuity_a_Close-up.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Mastcam-Z_Gives_Ingenuity_a_Close-up.jpg",
+    "objet3d": "Hélicoptère martien à l’échelle 1 : deux rotors contrarotatifs de 1,2 m, petit corps cubique, quatre pieds fins, panneau solaire au sommet, sur un sol de sable rouge."
   },
   {
     "id": "james-webb-2022",
@@ -405,7 +424,8 @@
     "visuel": "/assets/oeuvres/webb-2022",
     "credit": "NASA, ESA, CSA et STScI, domaine public",
     "alt": "Premier champ profond de James-Webb : des milliers de galaxies dorées sur fond noir, arcs tordus par l’amas SMACS 0723.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Webb%27s_First_Deep_Field.jpg",
+    "objet3d": "Segment hexagonal de miroir doré de 1,3 m, dressé sur son support de métal sombre."
   },
   {
     "id": "dart-2022",
@@ -426,7 +446,8 @@
     "visuel": "/assets/oeuvres/dart-2022",
     "credit": "NASA/Johns Hopkins APL, domaine public",
     "alt": "L’astéroïde Dimorphos vu par DART juste avant l’impact : un tas ovale de rochers gris dans le noir.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Dimorphos_North-Up_Image_Composition_reduced_bloom.png"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Dimorphos_North-Up_Image_Composition_reduced_bloom.png",
+    "objet3d": "Sonde cubique aux deux longs panneaux solaires, suspendue face à un rocher gris ovale d’un mètre, l’astéroïde Dimorphos."
   },
   {
     "id": "oreille-sahel-2037",
@@ -446,7 +467,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/oreille-sahel-2037",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Une vieille antenne parabolique repeinte de grands aplats de couleurs vives, un petit récepteur fixé à son bras."
+    "alt": "Une vieille antenne parabolique repeinte de grands aplats de couleurs vives, un petit récepteur fixé à son bras.",
+    "objet3d": "Vieille antenne parabolique de télévision repeinte de grands aplats géométriques de couleurs vives, un petit récepteur fixé à son bras."
   },
   {
     "id": "potager-lunaire-2039",
@@ -466,7 +488,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/potager-lunaire-2039",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Sous une cloche de verre poussiéreuse, une jeune laitue pousse dans un bac de poudre grise cerclé de laiton."
+    "alt": "Sous une cloche de verre poussiéreuse, une jeune laitue pousse dans un bac de poudre grise cerclé de laiton.",
+    "objet3d": "Cloche de verre poussiéreuse sur un bac cerclé de laiton plein de poudre grise, d’où sort une jeune laitue."
   },
   {
     "id": "filet-orbital-2043",
@@ -486,7 +509,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/filet-orbital-2043",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une haute vitrine, un grand filet de corde blanche noué à la main, un éclat de métal pris dans ses mailles."
+    "alt": "Dans une haute vitrine, un grand filet de corde blanche noué à la main, un éclat de métal pris dans ses mailles.",
+    "objet3d": "Grand filet de corde blanche noué à la main, pendu au plafond en drapé, un éclat de métal de satellite pris dans ses mailles."
   },
   {
     "id": "wcag-2008",
@@ -506,7 +530,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/wcag-2008",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Sous verre, une feuille embossée de points braille, une loupe et un casque audio usé."
+    "alt": "Sous verre, une feuille embossée de points braille, une loupe et un casque audio usé.",
+    "objet3d": "Feuille épaisse embossée de points braille, une loupe et un casque audio usé."
   },
   {
     "id": "wikidata-2012",
@@ -526,7 +551,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/wikidata-2012",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un tiroir de fichier en chêne ouvert sur des fiches reliées entre elles par des fils rouges."
+    "alt": "Un tiroir de fichier en chêne ouvert sur des fiches reliées entre elles par des fils rouges.",
+    "objet3d": "Meuble à fiches en chêne, un tiroir ouvert sur des fiches vierges reliées entre elles par des fils rouges."
   },
   {
     "id": "raspberry-pi-2012",
@@ -547,7 +573,8 @@
     "visuel": "/assets/oeuvres/raspberry-pi-2012",
     "credit": "Philipp Bohk, CC BY-SA 3.0",
     "alt": "Une carte Raspberry Pi modèle B de 2012 : circuit vert, ports USB, Ethernet, HDMI et sortie vidéo jaune.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:RaspberryPiModelBRev2.by.Philipp.Bohk.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:RaspberryPiModelBRev2.by.Philipp.Bohk.jpg",
+    "objet3d": "Carte électronique verte de la taille d’une carte de crédit, avec ses ports USB, Ethernet et HDMI, sur un petit pupitre incliné."
   },
   {
     "id": "lets-encrypt-2015",
@@ -567,7 +594,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/lets-encrypt-2015",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un vieux cadenas de laiton fermé et sa petite clé, posés sur un velours vert."
+    "alt": "Un vieux cadenas de laiton fermé et sa petite clé, posés sur un velours vert.",
+    "objet3d": "Vieux cadenas de laiton fermé et sa petite clé, posés sur un velours vert."
   },
   {
     "id": "software-heritage-2016",
@@ -587,7 +615,8 @@
     "sourceDate": "2026-12-03",
     "visuel": "/assets/oeuvres/software-heritage-2016",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une vitrine, une pile de disquettes, un ruban de papier perforé et un disque dur ouvert."
+    "alt": "Dans une vitrine, une pile de disquettes, un ruban de papier perforé et un disque dur ouvert.",
+    "objet3d": "Pile de disquettes, ruban de papier perforé et disque dur ouvert, rangés comme des strates d’archive."
   },
   {
     "id": "plage-braille-2028",
@@ -607,7 +636,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/plage-braille-2028",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Sous verre, une réglette de laiton et de bois hérissée d’une rangée de petits picots, des outils d’horloger à côté."
+    "alt": "Sous verre, une réglette de laiton et de bois hérissée d’une rangée de petits picots, des outils d’horloger à côté.",
+    "objet3d": "Réglette de laiton et de bois hérissée d’une rangée de petits picots, gouttes de cire visibles, outils d’horloger à côté."
   },
   {
     "id": "bibliotheque-pedales-2033",
@@ -627,7 +657,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/bibliotheque-pedales-2033",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un vieux vélo de facteur portant sur son porte-bagages une caisse en bois reliée à la dynamo de la roue."
+    "alt": "Un vieux vélo de facteur portant sur son porte-bagages une caisse en bois reliée à la dynamo de la roue.",
+    "objet3d": "Vieux vélo de facteur, une caisse en bois sur le porte-bagages reliée par un câble à la dynamo de la roue."
   },
   {
     "id": "bibliotheque-adn-2036",
@@ -647,7 +678,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/bibliotheque-adn-2036",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Dans une vitrine, une minuscule fiole bouchée tenue par un berceau de laiton, sur un coussin de velours, à côté d’un petit boîtier de céramique."
+    "alt": "Dans une vitrine, une minuscule fiole bouchée tenue par un berceau de laiton, sur un coussin de velours, à côté d’un petit boîtier de céramique.",
+    "objet3d": "Minuscule fiole de verre bouchée tenue par un berceau de laiton sur un coussin de velours bordeaux, à côté d’un petit boîtier de céramique."
   },
   {
     "id": "mineurs-san-jose-2010",
@@ -668,7 +700,8 @@
     "visuel": "/assets/oeuvres/san-jose-2010",
     "credit": "Secretaría de Comunicaciones (gouvernement du Chili), CC BY 2.0",
     "alt": "La capsule Fénix 2 suspendue de nuit au-dessus du puits de la mine San José, entourée de casques de sauveteurs.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Last_rescuers_(5081843488).jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Last_rescuers_(5081843488).jpg",
+    "objet3d": "Capsule de sauvetage cylindrique en acier de 4 m, peinte en blanc, rouge et bleu, dressée dans son cadre de levage."
   },
   {
     "id": "solar-impulse-2016",
@@ -689,7 +722,8 @@
     "visuel": "/assets/oeuvres/solar-impulse-2016",
     "credit": "Anthony Quintano, CC BY 2.0",
     "alt": "Solar Impulse 2 dans un hangar à Hawaï en 2016 : son aile immense, vue de dessous, s’étire au-dessus du sol.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Solar_Impulse_2_Oahu_Hawaii_April_2016_(25614148663).jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Solar_Impulse_2_Oahu_Hawaii_April_2016_(25614148663).jpg",
+    "objet3d": "Maquette d’avion solaire au vingtième : aile de 3,6 m couverte de cellules, quatre petites hélices, suspendue sous le plafond."
   },
   {
     "id": "tham-luang-2018",
@@ -710,7 +744,8 @@
     "visuel": "/assets/oeuvres/tham-luang-2018",
     "credit": "Mot Dang, CC BY 4.0",
     "alt": "L’entrée de la grotte de Tham Luang vue de l’intérieur : roche sombre et stalactites ouvertes sur la forêt.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tham_Luang_Nang_Non,_cave_mouth.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tham_Luang_Nang_Non,_cave_mouth.jpg",
+    "objet3d": "Masque de plongée intégral, bouteille d’air et rouleau de corde guide, posés sur un rocher sombre et humide."
   },
   {
     "id": "notre-dame-2024",
@@ -731,7 +766,8 @@
     "visuel": "/assets/oeuvres/notre-dame-2024",
     "credit": "Mariordo, CC BY-SA 4.0",
     "alt": "La nouvelle flèche de Notre-Dame et son coq doré, encadrées par les deux tours sculptées, sous un ciel bleu.",
-    "creditUrl": "https://commons.wikimedia.org/wiki/File:04_2024_New_Spire_Notre_Dame_Paris_8798.jpg"
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:04_2024_New_Spire_Notre_Dame_Paris_8798.jpg",
+    "objet3d": "Coq de cuivre doré aux ailes en flammes, au sommet d’une pointe de croix en métal, sur un socle de pierre."
   },
   {
     "id": "jetons-temps-2027",
@@ -751,7 +787,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/jetons-temps-2027",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Une coupelle de bois pleine de jetons de terre cuite, chacun marqué d’un petit cadran d’horloge sans chiffres."
+    "alt": "Une coupelle de bois pleine de jetons de terre cuite, chacun marqué d’un petit cadran d’horloge sans chiffres.",
+    "objet3d": "Coupelle de bois pleine de jetons de terre cuite marqués d’un petit cadran sans chiffres."
   },
   {
     "id": "grande-reparation-2029",
@@ -771,7 +808,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/grande-reparation-2029",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un vieux grille-pain chromé couvert de vis dépareillées et de pièces rapportées, une étiquette en carton au fil, à côté d’un carnet usé."
+    "alt": "Un vieux grille-pain chromé couvert de vis dépareillées et de pièces rapportées, une étiquette en carton au fil, à côté d’un carnet usé.",
+    "objet3d": "Vieux grille-pain chromé couvert de vis dépareillées et de pièces rapportées, étiquette de carton au fil, carnet d’entretien usé."
   },
   {
     "id": "sirene-voisins-2035",
@@ -791,7 +829,8 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/sirene-voisins-2035",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un vieux téléphone fêlé scellé dans un pot de terre cuite muni d’une grille de haut-parleur, fixé dans un pan de mur."
+    "alt": "Un vieux téléphone fêlé scellé dans un pot de terre cuite muni d’une grille de haut-parleur, fixé dans un pan de mur.",
+    "objet3d": "Vieux téléphone fêlé scellé dans un pot de terre cuite à grille de haut-parleur, fixé dans un pan de mur de plâtre."
   },
   {
     "id": "carnet-canicule-2045",
@@ -811,6 +850,7 @@
     "sourceDate": null,
     "visuel": "/assets/oeuvres/carnet-canicule-2045",
     "credit": "Image générée, direction artistique de Nuit Lucide",
-    "alt": "Un carnet d’écolier pendu à un clou par une ficelle, un crayon attaché, à côté d’une cruche de céramique."
+    "alt": "Un carnet d’écolier pendu à un clou par une ficelle, un crayon attaché, à côté d’une cruche de céramique.",
+    "objet3d": "Carnet d’écolier pendu à un clou par une ficelle, crayon attaché, au-dessus d’une tablette portant une cruche de céramique."
   }
 ]
