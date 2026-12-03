@@ -70,15 +70,23 @@ export async function chargerManifeste(url, recuperer = globalThis.fetch) {
 }
 
 // La voix : une réplique à la fois (la nouvelle remplace l'ancienne), sous-titrée.
-export function creerVoix({ manifeste = {}, contexte = null, sousTitre = () => {}, recuperer = globalThis.fetch, son = true } = {}) {
+// lecteur : le son partagé du musée ({ actif, jouer(url) }) ; à défaut, un contexte Web Audio.
+export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sousTitre = () => {}, recuperer = globalThis.fetch, son = true } = {}) {
   let actuelle = null;
   let debut = 0;
   let source = null;
   let actif = son;
   const tampons = new Map();
 
+  let audio = null;
   async function jouerSon(entree, n) {
-    if (!actif || !contexte || !entree?.url || !recuperer) return;
+    if (!actif || !entree?.url) return;
+    if (lecteur?.jouer) {
+      audio?.pause?.();
+      audio = lecteur.actif === false ? null : lecteur.jouer(entree.url);
+      return;
+    }
+    if (!contexte || !recuperer) return;
     try {
       if (!tampons.has(entree.url)) {
         const r = await recuperer(entree.url);
@@ -103,7 +111,10 @@ export function creerVoix({ manifeste = {}, contexte = null, sousTitre = () => {
     },
     basculer() {
       actif = !actif;
-      if (!actif) source?.stop?.();
+      if (!actif) {
+        source?.stop?.();
+        audio?.pause?.();
+      }
       return actif;
     },
     // Dit une réplique (id du manifeste ou de REPLIQUES), ou un texte libre (conseil, commentaire).
@@ -135,6 +146,7 @@ export function creerVoix({ manifeste = {}, contexte = null, sousTitre = () => {
     },
     taire() {
       source?.stop?.();
+      audio?.pause?.();
       actuelle = null;
       sousTitre(null);
     },

@@ -121,3 +121,31 @@ export function posesBoard(t, n, out = []) {
   return out;
 }
 export const potPoker = (t) => ({ x: t.x, z: t.z + 0.16 });
+
+// ---------- collisions : ce que le visiteur ne traverse pas ----------
+// Boîtes du repère de la salle { minX, maxX, minZ, maxZ }, tenues à l'écart des places assises
+// (le moteur pose le visiteur assis là où sont ses yeux : aucune boîte ne doit l'en repousser).
+export function boitesSalle(d) {
+  const b = (x0, x1, z0, z1) => ({ minX: x0, maxX: x1, minZ: z0, maxZ: z1 });
+  const boites = d.machines.map((m) => b(m.x - 0.47, m.x + 0.47, m.z - 0.3, m.z + 0.4));
+  for (const t of d.tables) {
+    const c = t.z + TABLE.centreZ;
+    boites.push(b(t.x - 0.8, t.x + 0.8, c - 0.1, c + 0.8));
+    const cr = croupierTable(t);
+    boites.push(b(cr.x - 0.3, cr.x + 0.3, cr.z - 0.25, cr.z + 0.25));
+  }
+  if (d.poker) {
+    const t = d.poker;
+    boites.push(b(t.x - 0.95, t.x + 0.95, t.z - 0.5, t.z + 0.5));
+    for (const p of placesPoker(t).slice(1)) boites.push(b(p.tabouret.x - 0.25, p.tabouret.x + 0.25, p.tabouret.z - 0.25, p.tabouret.z + 0.25));
+  }
+  return boites;
+}
+
+// Une boîte de la salle dans le repère du musée : la boîte englobante de ses quatre coins tournés.
+export function boiteMonde(b, repere) {
+  const coins = [versMonde({ x: b.minX, z: b.minZ }, repere), versMonde({ x: b.maxX, z: b.minZ }, repere), versMonde({ x: b.minX, z: b.maxZ }, repere), versMonde({ x: b.maxX, z: b.maxZ }, repere)];
+  const xs = coins.map((c) => c.x);
+  const zs = coins.map((c) => c.z);
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}

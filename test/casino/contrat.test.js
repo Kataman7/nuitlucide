@@ -1,0 +1,166 @@
+// @vitest-environment happy-dom
+// Le casino branché comme le fait le moteur (www/musee/moteur/modules.js) : collisions, compilation,
+// textures envoyées par la file, lecteur de sons partagé, Échap qui relève, manette du téléphone.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { creerModuleCasino } from '../../www/musee/casino/casino.js';
+import { assiseMachine, boiteMonde, boitesSalle, disposition, placesPoker, placesTable, repereDeZone } from '../../www/musee/casino/disposition.js';
+import { creerSons } from '../../www/musee/casino/sons.js';
+import { creerVoix } from '../../www/musee/casino/voix.js';
+import { fauxAudio, fauxCtx, MUSEE } from './aides.js';
+
+// la salle donnée par le moteur : au fond de la salle machine, porte à l'est
+const ZONE = { id: 'casino', x0: -37, x1: -17, z0: -58.5, z1: -44.5, hauteur: 6, porte: { x: -17, z: -51.5, axe: 'z', largeur: 2.6 } };
+const RAYON = 0.32;
+
+function distanceBoite(p, b) {
+  const dx = Math.max(b.minX - p.x, 0, p.x - b.maxX);
+  const dz = Math.max(b.minZ - p.z, 0, p.z - b.maxZ);
+  return Math.hypot(dx, dz);
+}
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  delete window.AudioContext;
+});
+
+describe('les collisions de la salle', () => {
+  const d = disposition({ largeur: 14, profondeur: 20 });
+  const boites = boitesSalle(d);
+  it('une boîte par machine, par table, pour le croupier et chaque automate', () => {
+    expect(boites).toHaveLength(4 + 2 + 1 + 3);
+  });
+  it('aucune place assise n’est repoussée par une boîte', () => {
+    const yeux = [...d.machines.map((m) => assiseMachine(m).yeux), ...placesTable(d.tables[0]).map((p) => p.yeux), placesPoker(d.poker)[0].yeux];
+    for (const p of yeux) for (const b of boites) expect(distanceBoite(p, b)).toBeGreaterThanOrEqual(RAYON);
+  });
+  it('tournées dans le repère du musée, les boîtes restent des boîtes alignées', () => {
+    const r = repereDeZone(ZONE);
+    const b = boiteMonde({ minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 }, r);
+    expect(b.maxX - b.minX).toBeCloseTo(1);
+    expect(b.maxZ - b.minZ).toBeCloseTo(2);
+    expect((b.minX + b.maxX) / 2).toBeCloseTo(-27);
+  });
+});
+
+describe('le module dans le moteur', () => {
+  async function monter(options = {}) {
+    const boites = [];
+    const envoyees = [];
+    const joues = [];
+    const base = fauxCtx(THREE, document);
+    const ctx = {
+      ...base,
+      plan: { places: [ZONE], zone: ZONE },
+      collisions: { ajouter: (b) => (boites.push(b), b), retirer: (b) => boites.splice(boites.indexOf(b), 1).length > 0 },
+      envoyer: (t) => envoyees.push(t),
+      compiler: vi.fn(async () => {}),
+      sons: { actif: true, jouer: (url) => (joues.push(url), { pause() {} }) },
+      ...options.ctx,
+    };
+    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null, manifesteVoix: options.manifeste ?? null });
+    const c = await module.monter(ctx);
+    return { module, ctx, c, boites, envoyees, joues };
+  }
+
+  it('dans l’aile de la salle machine : tournée vers la porte, collisions posées puis retirées', async () => {
+    const { module, ctx, c, boites, envoyees } = await monter();
+    expect(c.repere).toMatchObject({ cx: -27, cz: -51.5, largeur: 14, profondeur: 20 });
+    expect(c.groupe.rotation.y).toBeCloseTo(Math.PI / 2);
+    expect(boites).toHaveLength(10);
+    // toutes les boîtes sont dans la salle
+    for (const b of boites) {
+      expect(b.minX).toBeGreaterThanOrEqual(ZONE.x0);
+      expect(b.maxX).toBeLessThanOrEqual(ZONE.x1);
+      expect(b.minZ).toBeGreaterThanOrEqual(ZONE.z0);
+      expect(b.maxZ).toBeLessThanOrEqual(ZONE.z1);
+    }
+    expect(envoyees).toHaveLength(3);
+    expect(ctx.compiler).toHaveBeenCalledWith(c.groupe);
+    // les invitations sont aussi dans la salle
+    for (const i of ctx.interactionsFaites) {
+      expect(i.position.x).toBeGreaterThan(ZONE.x0);
+      expect(i.position.x).toBeLessThan(ZONE.x1);
+    }
+    module.demonter();
+    expect(boites).toHaveLength(0);
+  });
+  it('s’asseoir crée le son au premier geste, sauf si le musée l’a coupé', async () => {
+    const crees = [];
+    window.AudioContext = class {
+      constructor() {
+        crees.push(this);
+        Object.assign(this, fauxAudio());
+      }
+    };
+    const { c } = await monter();
+    c.asseoirMachine(0);
+    expect(crees).toHaveLength(1);
+    c.lever();
+    c.asseoirMachine(1);
+    expect(crees).toHaveLength(1);
+    const muet = await monter({ ctx: { sons: { actif: false, jouer: () => null } } });
+    muet.c.asseoirMachine(0);
+    expect(crees).toHaveLength(1);
+  });
+  it('un contexte audio impossible ne casse rien', async () => {
+    window.AudioContext = class {
+      constructor() {
+        throw new Error('bloqué');
+      }
+    };
+    const { c } = await monter();
+    expect(() => c.asseoirMachine(0)).not.toThrow();
+  });
+  it('les voix enregistrées passent par le lecteur du musée', async () => {
+    const manifeste = 'data:application/json,' + encodeURIComponent(JSON.stringify({ accueil: { url: '/audio/croupier/accueil.ogg', texte: 'Bienvenue.' } }));
+    const { c, joues } = await monter({ manifeste });
+    c.asseoirTable(0);
+    expect(joues).toContain('/audio/croupier/accueil.ogg');
+  });
+  it('la manette du téléphone : stick pour choisir, A pour valider, Menu pour se lever', async () => {
+    const { ctx, c } = await monter();
+    c.asseoirTable(0);
+    const envoyer = (detail) => window.dispatchEvent(new CustomEvent('manette', { detail }));
+    envoyer({ type: 'joystick', x: 0.9, y: 0 });
+    envoyer({ type: 'joystick', x: 0.95, y: 0 });
+    expect(ctx.ui.querySelector('.casino-action.choisi').dataset.action).toBe('miser-2');
+    envoyer({ type: 'joystick', x: 0, y: 0 });
+    envoyer({ type: 'joystick', x: 0, y: -0.9 });
+    expect(ctx.ui.querySelector('.casino-action.choisi').dataset.action).toBe('miser-1');
+    envoyer({ type: 'bouton', id: 'a', appui: true });
+    c.maj(0.1);
+    expect(c.table.vue.places[0].mise).toBe(1);
+    envoyer({ type: 'bouton', id: 'menu', appui: true });
+    expect(ctx.assises).toContain('libere');
+    envoyer({ type: 'bouton', id: 'a', appui: true });
+    envoyer(null);
+  });
+});
+
+describe('sons et voix branchés tard', () => {
+  it('les sons se branchent au premier geste', () => {
+    const s = creerSons(null);
+    expect(s.levier()).toBe(false);
+    expect(s.brancher(fauxAudio())).toBe(true);
+    expect(s.levier()).toBe(true);
+    expect(s.brancher(null)).toBe(false);
+  });
+  it('le lecteur coupé ne joue rien ; couper la voix arrête le lecteur', () => {
+    const pause = vi.fn();
+    const joues = [];
+    const lecteur = { actif: true, jouer: (u) => (joues.push(u), { pause }) };
+    const v = creerVoix({ manifeste: { carte: { url: '/c.ogg' } }, lecteur });
+    v.dire('carte', 0);
+    v.dire('carte', 1);
+    expect(joues).toEqual(['/c.ogg', '/c.ogg']);
+    expect(pause).toHaveBeenCalledTimes(1);
+    v.basculer();
+    expect(pause).toHaveBeenCalledTimes(2);
+    v.basculer();
+    lecteur.actif = false;
+    v.dire('carte', 2);
+    expect(joues).toHaveLength(2);
+    v.taire();
+  });
+});

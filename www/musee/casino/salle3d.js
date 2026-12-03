@@ -351,6 +351,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     cartes,
     jetons,
     feutres,
+    textures,
     poserRouleau,
     poserLevier,
     eclairer,

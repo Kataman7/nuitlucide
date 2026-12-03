@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { alea } from '../../machine.js';
 import { creerCaisse } from '../../jetons.js';
-import { assiseMachine, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
+import { assiseMachine, boiteMonde, boitesSalle, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
 import { creerCroupier } from './croupier3d.js';
 import { chargerStyle, creerInterface, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
@@ -76,12 +76,28 @@ export function creerModuleCasino({
     groupe.rotation.y = repere.angle;
     groupe.add(salle.racine, croupier.racine);
     ctx.scene.add(groupe);
+    // les programmes compilés et les textures envoyées hors du rendu, par la file du moteur
+    for (const tex of salle.textures) ctx.envoyer?.(tex);
+    void Promise.resolve(ctx.compiler?.(groupe)).catch(() => {});
+    // ce que le visiteur ne traverse pas : machines, tables, croupier, automates
+    const boites = boitesSalle(disp).map((b) => ctx.collisions?.ajouter(boiteMonde(b, repere)) ?? null);
 
     const caisse = ctx.jetons ?? creerCaisse();
     const ui = creerInterface(ctx.ui ?? doc.body, doc);
-    const sons = creerSons(ctx.sons ?? null);
+    // sons synthétisés : un contexte Web Audio créé au premier « s'asseoir » (un geste du visiteur),
+    // sauf si le son du musée est coupé
+    const Contexte = fenetre?.AudioContext ?? fenetre?.webkitAudioContext;
+    const sons = creerSons(null);
+    const reveillerSon = () => {
+      if (sons.actif || !Contexte || ctx.sons?.actif === false) return;
+      try {
+        sons.brancher(new Contexte());
+      } catch {
+        // pas de son : le jeu reste entier
+      }
+    };
     const manifeste = await chargerManifeste(manifesteVoix);
-    const voix = creerVoix({ manifeste, contexte: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t) });
+    const voix = creerVoix({ manifeste, lecteur: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t) });
     const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide });
     const places = placesTable(disp.tables[0]);
     const monde = (p) => versMonde(p, repere);
@@ -110,6 +126,7 @@ export function creerModuleCasino({
 
     function prendre(pose, quoi) {
       assis = quoi;
+      reveillerSon();
       ctx.assise?.prendre({
         position: monde(pose.yeux),
         // le point regardé, et le même regard en cap et inclinaison (deux formes possibles du contrat)
@@ -171,6 +188,20 @@ export function creerModuleCasino({
       else ui.valider();
     };
     fenetre?.addEventListener('keydown', surTouche);
+    // la manette du téléphone : bouton A = valider, stick gauche = choisir, Menu = se lever
+    let stick = 0;
+    const surManette = (e) => {
+      const d = e.detail;
+      if (!assis || !d) return;
+      if (d.type === 'bouton' && d.appui && d.id === 'a') ui.valider();
+      else if (d.type === 'bouton' && d.appui && (d.id === 'menu' || d.id === 'b')) liberer();
+      else if (d.type === 'joystick') {
+        const sens = Math.abs(d.x) > 0.6 ? Math.sign(d.x) : Math.abs(d.y) > 0.6 ? Math.sign(d.y) : 0;
+        if (sens && sens !== stick) ui.deplacer(sens);
+        stick = sens;
+      }
+    };
+    fenetre?.addEventListener('manette', surManette);
     // « Aller voir l'œuvre » : on se lève avant que le moteur n'emmène le visiteur devant elle
     const liberer = () => (ctx.assise?.liberer ?? ctx.assise?.rendre)?.call(ctx.assise);
     const surAncre = () => {
@@ -228,6 +259,8 @@ export function creerModuleCasino({
       },
       jeter() {
         fenetre?.removeEventListener('keydown', surTouche);
+        fenetre?.removeEventListener('manette', surManette);
+        for (const b of boites) if (b) ctx.collisions?.retirer?.(b);
         fenetre?.removeEventListener('hashchange', surAncre);
         quitterCaisse?.();
         for (const r of retraits) r();

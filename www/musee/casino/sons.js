@@ -34,6 +34,12 @@ export function creerSons(contexte = null) {
       actif = Boolean(contexte) && !actif;
       return actif;
     },
+    // Le contexte audio n'est créé qu'au premier geste du visiteur (s'asseoir) : on le branche alors.
+    brancher(c) {
+      contexte = c;
+      actif = Boolean(c);
+      return actif;
+    },
     levier: () => jouer(() => note(110, 0, 0.18, 0.08, 'square')),
     // le défilement : une suite de petits clics qui ralentit
     rouleaux: () => jouer(() => {
