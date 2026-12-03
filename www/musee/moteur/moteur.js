@@ -164,7 +164,10 @@ export function creerMoteur({
     }
   };
 
-  const perf = { fps: 0, hist: [], niveau: N.niveau, pretMs: null, premiereImageMs: null };
+  const perf = { fps: 0, hist: [], niveau: N.niveau, pretMs: null, premiereImageMs: null, repos: 0 };
+  // ?demande=0 : toujours 60 i/s, même immobile (comparaison)
+  const aDemande = params.get('demande') !== '0';
+  const REPOS_MS = 1500;
   const lentes = creerCompteurLentes();
   let parImage = null;
   let prec = 0;
@@ -187,12 +190,24 @@ export function creerMoteur({
     }
   }
 
+  // rendu à la demande : sans mouvement depuis 1,5 s, une image sur deux suffit (le GPU travaille deux fois moins)
+  // null : le jeu n'a encore rien signalé (sans signal, pas de repos : 60 i/s comme avant)
+  let dernierMouvement = null;
+  let reposDansSeconde = false;
+  const auRepos = (now) => aDemande && perf.pretMs !== null && dernierMouvement !== null && now - dernierMouvement > REPOS_MS;
+
   function seconde(now) {
     const fps = Math.round(nb / cumul);
     cumul = 0;
     nb = 0;
     const fpsEq = paliers.cadence30 ? fps * 2 : fps;
     perf.fps = fps;
+    // une seconde au repos ne dit rien de la fluidité : ni mesure, ni régulation
+    if (reposDansSeconde) {
+      reposDansSeconde = false;
+      perf.repos++;
+      return;
+    }
     perf.hist.push(fps);
     if (perf.hist.length > 600) perf.hist.shift();
     if (perf.pretMs === null || params.has('dpr')) return;
@@ -204,8 +219,10 @@ export function creerMoteur({
   }
 
   function image(now) {
-    // cadence 30 : un battement d'écran sur deux ne sert qu'à la file de travaux
-    if (paliers.cadence30 && now - tRendu < 1000 / 30 - 8) {
+    // cadence 30 (dernier recours) ou repos : un battement d'écran sur deux ne sert qu'à la file de travaux
+    const repos = auRepos(now);
+    if (repos) reposDansSeconde = true;
+    if ((paliers.cadence30 || repos) && now - tRendu < 1000 / 30 - 8) {
       file.executer();
       return;
     }
@@ -221,7 +238,7 @@ export function creerMoteur({
     parImage?.(dt, now / 1000);
     rendre();
     poserBarriere();
-    if (perf.pretMs !== null) lentes.image(ecart, paliers.cadence30);
+    if (perf.pretMs !== null) lentes.image(ecart, paliers.cadence30 || repos);
     if (perf.premiereImageMs === null) perf.premiereImageMs = Math.round(performance.now() - T0);
     // la mesure suit le vrai temps (dt est borné pour l'animation, pas pour compter les images)
     cumul += ecart / 1000;
@@ -259,7 +276,8 @@ export function creerMoteur({
       `GPU ${N.gpu || '?'} | écran ${fenetre.innerWidth}x${fenetre.innerHeight} DPR ${Number((fenetre.devicePixelRatio || 1).toFixed(2))} ` +
       `(rendu ${taille.x}x${taille.y}, DPR ${resolution.dpr.toFixed(2)}, ${resolution.info().changements} changements${msaa ? ', MSAA' : ''}${aaActif ? ', FXAA + netteté' : ''}) | ` +
       `niveau ${N.niveau} | palier ${paliers.courant} | cadence ${paliers.cadence30 ? 30 : 60} | i/s 30 s : médiane ${mediane}, p5 ${p5} | ${depuis} | ` +
-      `appels ${info.calls}, triangles ${info.triangles} | GPU en retard ${retard.images ? Math.round((100 * retard.enRetard) / retard.images) : 0} % | JS ${mem}`
+      `appels ${info.calls}, triangles ${info.triangles} | GPU en retard ${retard.images ? Math.round((100 * retard.enRetard) / retard.images) : 0} % | ` +
+      `au repos ${perf.repos} s (30 i/s) | JS ${mem}`
     );
   };
   perf.info = () => ({
@@ -296,6 +314,10 @@ export function creerMoteur({
     niveau: N.niveau,
     tactile,
     palierActif: (nom) => paliers.actif(nom),
+    // le jeu signale qu'il se passe quelque chose à l'écran (déplacement, regard, réveil en cours)
+    signalerMouvement(now = performance.now()) {
+      dernierMouvement = now;
+    },
     demarrer(f) {
       parImage = f;
       voulu = true;
