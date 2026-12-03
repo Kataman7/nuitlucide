@@ -219,7 +219,7 @@ describe('les deux sticks', () => {
       marche.dispatchEvent(e);
       return e.defaultPrevented;
     };
-    expect(marche.getAttribute('tabindex')).toBe('0');
+    expect(marche.tagName).toBe('BUTTON'); // il prend la main au clavier sans rien ajouter
     expect(touche('keydown', 'Tab')).toBe(false);
     expect(touche('keydown', 'ArrowUp')).toBe(true);
     touche('keydown', 'ArrowUp'); // répétition de la touche tenue

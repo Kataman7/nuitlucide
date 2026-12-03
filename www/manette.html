@@ -12,7 +12,7 @@
     .pupitre-centre { grid-area: centre; display: grid; gap: var(--e-3); justify-items: center; }
     .pupitre-rang { display: flex; flex-wrap: wrap; gap: var(--e-2); justify-content: center; align-items: center; }
     .pupitre-signes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
-    .stick { position: relative; width: clamp(8rem, 40vmin, 11rem); aspect-ratio: 1; border-radius: var(--rayon-rond); border: var(--trait) solid var(--brume); touch-action: none; --jx: 0; --jy: 0; }
+    .stick { position: relative; width: clamp(8rem, 40vmin, 11rem); aspect-ratio: 1; padding: 0; border-radius: var(--rayon-rond); border: var(--trait) solid var(--brume); touch-action: none; --jx: 0; --jy: 0; }
     .stick span { position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; border-radius: var(--rayon-rond); background: var(--lampe); translate: calc(-50% + var(--jx) * 75%) calc(-50% + var(--jy) * 75%); pointer-events: none; }
     #stick-marche { grid-area: marche; }
     #stick-regard { grid-area: regard; }
@@ -44,7 +44,7 @@
     </form>
     <p id="etat" role="status" aria-live="polite"></p>
     <div id="commandes" class="pupitre" hidden>
-      <div id="stick-marche" class="stick" data-stick="j" role="application" tabindex="0" aria-label="Stick gauche : pousse pour marcher, jusqu’au bord pour courir. Au clavier, les flèches."><span></span></div>
+      <button type="button" id="stick-marche" class="stick" data-stick="j" aria-label="Stick gauche : pousse pour marcher, jusqu’au bord pour courir. Au clavier, les flèches."><span></span></button>
       <div class="pupitre-centre">
         <div class="pupitre-rang" role="group" aria-label="Actions">
           <button type="button" data-bouton="lampe" aria-label="Lampe : allumer ou éteindre">Lampe</button>
@@ -62,7 +62,7 @@
           <button type="button" data-bouton="menu" aria-label="Menu du musée">Menu</button>
         </div>
       </div>
-      <div id="stick-regard" class="stick" data-stick="p" role="application" tabindex="0" aria-label="Stick droit : pousse pour tourner le regard. Au clavier, les flèches."><span></span></div>
+      <button type="button" id="stick-regard" class="stick" data-stick="p" aria-label="Stick droit : pousse pour tourner le regard. Au clavier, les flèches."><span></span></button>
     </div>
   </main>
   <script type="module">

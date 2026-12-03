@@ -184,7 +184,9 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   };
   // Un appui long ouvrirait le menu du téléphone au milieu d'une course.
   commandes.addEventListener('contextmenu', (e) => e.preventDefault());
-  const garderAllume = () => fenetre.navigator.wakeLock?.request('screen').catch(() => {});
+  const garderAllume = () => {
+    fenetre.navigator.wakeLock?.request('screen').catch(() => {}); // refusé (batterie faible) : tant pis
+  };
 
   let reprise = null; // essai programmé après une coupure
   let coupee = false; // coupure survenue page cachée : on reprendra au retour
