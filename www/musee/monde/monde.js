@@ -18,8 +18,34 @@ const FERMEE = { id: 'monde-borne-fermee', texte: 'L’exposition ouvre dans un 
 const TRANSCODEUR = '/vendor/three/addons/libs/basis/';
 
 // les textures de l'atelier pour le monde (clé `monde` du manifeste) : chargées une fois, à l'approche de la baie
+// la Terre réelle (NASA, domaine public) : Blue Marble NG de jour, lumières des villes en R, terre ferme en A ;
+// servie depuis le module, en attendant (ou à la place de) la clé `monde` du manifeste de l'atelier
+export const TEXTURES_TERRE = {
+  jour: new URL('./textures/terre-jour.webp', import.meta.url).href,
+  masques: new URL('./textures/terre-masques.webp', import.meta.url).href,
+};
+
+// images ordinaires (WebP) : décodées hors du fil principal (ImageBitmap), dans le sens des textures de three
+export async function chargerImagesTerre(entree, Chargeur = THREE.ImageBitmapLoader) {
+  const charger = (url, srgb) =>
+    new Chargeur()
+      .setOptions?.({ imageOrientation: 'flipY', premultiplyAlpha: 'none' })
+      .loadAsync(url)
+      .then((image) => {
+        const t = new THREE.Texture(image);
+        t.flipY = false;
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = 4;
+        t.needsUpdate = true;
+        return t;
+      });
+  const [jour, masques] = await Promise.all([charger(entree.jour, true), charger(entree.masques, false)]);
+  return { jour, masques, ciel: null, retourne: false, cicatrices: false };
+}
+
 export async function chargerTexturesMonde(renderer, entree, importer = (s) => import(/* @vite-ignore */ s)) {
   if (!renderer || !entree?.jour || !entree?.masques) return null;
+  if (!/\.ktx2$/i.test(entree.jour)) return chargerImagesTerre(entree);
   const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
   const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODEUR).setWorkerLimit(1).detectSupport(renderer);
   const [jour, masques, ciel] = await Promise.all([entree.jour, entree.masques, entree.ciel].map((u) => (u ? ktx2.loadAsync(u) : null)));
@@ -142,6 +168,17 @@ export function creerModuleMonde({
     return true;
   }
 
+  // une texture de la Terre au GPU par image ; toutes envoyées : la Terre les prend
+  function envoyerUneTexture(ctx) {
+    const t = st.aEnvoyer.shift();
+    if (t) {
+      if (ctx.renderer?.initTexture) ctx.renderer.initTexture(t);
+      return;
+    }
+    st.ciel.textures(st.texturesPretes);
+    st.texturesPretes = null;
+  }
+
   // une fois, quand le mobilier compilé arrive : tracé hors champ, puis posé dans sa zone
   function poserApresChauffe(ctx) {
     const lot = st.aChauffer.splice(0);
@@ -206,9 +243,12 @@ export function creerModuleMonde({
   async function textures(ctx) {
     try {
       const mf = await ctx.manifeste;
-      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde, importer);
-      if (t) await Promise.all([t.jour, t.masques, t.ciel].filter(Boolean).map((x) => ctx.envoyer?.(x)));
-      if (t && st) st.ciel.textures(t);
+      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde ?? TEXTURES_TERRE, importer);
+      // envoyées au GPU une par image (surImage), puis seulement branchées sur la Terre
+      if (t && st) {
+        st.aEnvoyer.push(...[t.jour, t.masques, t.ciel].filter(Boolean));
+        st.texturesPretes = t;
+      }
       return t;
     } catch {
       // pas de textures : la Terre procédurale reste
@@ -306,6 +346,8 @@ export function creerModuleMonde({
         texturesDemandees: false,
         dernierEvenement: null,
         aChauffer,
+        aEnvoyer: [],
+        texturesPretes: null,
         evenementDit: null,
       };
       ciel.etat.guerison = st.cible;
@@ -342,6 +384,7 @@ export function creerModuleMonde({
       if (!st) return;
       st.temps += dt;
       if (st.aChauffer.length) poserApresChauffe(ctx);
+      if (st.texturesPretes) envoyerUneTexture(ctx);
       if (!estPret) verifierPret();
       const o = st.orbite.maj(dt);
       const ev = st.evenements.maj(dt);

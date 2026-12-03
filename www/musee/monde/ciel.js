@@ -203,6 +203,7 @@ function creerTerre() {
     // les textures KTX2 ne sont pas retournées (flipY = false)
     uRetourne: { value: 0 },
     uCicatricesTexture: { value: 0 },
+    uNuagesTexture: { value: 0 },
     uSoleil: { value: new THREE.Vector3(0, 0, -1) },
     uGuerison: { value: 0.3 },
     uTemps: { value: 0 },
@@ -218,7 +219,7 @@ function creerTerre() {
         vVue = normalize(cameraPosition - pm.xyz);
         gl_Position = projectionMatrix * viewMatrix * pm; ${AU_FOND}
       }`,
-    fragmentShader: /* glsl */ `uniform sampler2D uJour, uMasques; uniform float uAvecTextures, uRetourne, uCicatricesTexture, uGuerison, uTemps;
+    fragmentShader: /* glsl */ `uniform sampler2D uJour, uMasques; uniform float uAvecTextures, uRetourne, uCicatricesTexture, uNuagesTexture, uGuerison, uTemps;
       uniform vec3 uSoleil; uniform vec4 uCicatrices[${CICATRICES.length}];
       varying vec3 vN; varying vec3 vLocal; varying vec2 vUv; varying vec3 vVue;
       ${BRUIT}
@@ -231,8 +232,10 @@ function creerTerre() {
           vec2 uv = vec2(vUv.x, mix(vUv.y, 1.0 - vUv.y, uRetourne));
           albedo = texture2D(uJour, uv).rgb;
           vec4 mq = texture2D(uMasques, uv);
-          lumieres = mq.r; terre = 1.0 - mq.a; cicatrice = mq.b * uCicatricesTexture;
-          nuages = texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g;
+          // A = terre ferme (pas l'eau : un alpha prémultiplié par le navigateur effacerait les villes)
+          // R = lumières de nuit, seuillées : on ne garde que les villes, pas le voile des continents
+          lumieres = smoothstep(0.24, 0.85, mq.r); terre = mq.a; cicatrice = mq.b * uCicatricesTexture;
+          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
         } else {
           // repli procédural, en attendant les textures : continents, banquise, déserts, forêts
           float f = fbm(p * 1.7 + 3.1);
@@ -270,7 +273,8 @@ function creerTerre() {
         // lumière : rasante et orangée au terminateur
         vec3 teinte = mix(vec3(1.0, 0.42, 0.18), vec3(1.0, 0.98, 0.95), smoothstep(0.0, 0.3, l));
         float d = max(l, 0.0);
-        vec3 c = albedo * d * teinte * 2.4;
+        // la Blue Marble est déjà claire : moins d'exposition qu'avec la Terre procédurale
+        vec3 c = albedo * d * teinte * mix(2.4, 1.75, uAvecTextures);
         c = mix(c, vec3(0.95) * d * teinte * 2.6, nuages * 0.85);
         // reflet du Soleil sur l'eau
         vec3 hv = normalize(uSoleil + vVue);
@@ -529,13 +533,14 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       return groupe;
     },
     // les textures de l'atelier (KTX2) : la Terre de 2046, ses masques, le panorama du ciel
-    textures({ jour = null, masques = null, ciel = null, retourne = false, cicatrices = false } = {}) {
+    textures({ jour = null, masques = null, ciel = null, retourne = false, cicatrices = false, nuages = false } = {}) {
       if (jour && masques) {
         ut.uJour.value = jour;
         ut.uMasques.value = masques;
         ut.uAvecTextures.value = 1;
         ut.uRetourne.value = retourne ? 1 : 0;
         ut.uCicatricesTexture.value = cicatrices ? 1 : 0;
+        ut.uNuagesTexture.value = nuages ? 1 : 0;
       }
       if (ciel) {
         uDome.uCarte.value = ciel;
