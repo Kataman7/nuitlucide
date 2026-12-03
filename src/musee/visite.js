@@ -33,18 +33,34 @@ export function dateCartel(o) {
   return dateLongue(o.date) || String(o.annee);
 }
 
-function visuel(o) {
+function visuel(o, classe = 'oeuvre-visuel') {
   if (!o.visuel) return '';
   const v = esc(o.visuel);
-  return `<figure class="oeuvre-visuel"><img src="${v}-800.webp" srcset="${v}-800.webp 800w, ${v}.webp 1600w" sizes="(min-width: 60rem) 38rem, 100vw" width="800" height="600" loading="lazy" decoding="async" alt="${esc(o.alt)}"></figure>`;
+  return `<figure class="${classe}"><img src="${v}-800.webp" srcset="${v}-800.webp 800w, ${v}.webp 1600w" sizes="(min-width: 60rem) 38rem, 100vw" width="800" height="600" loading="lazy" decoding="async" alt="${esc(o.alt)}"></figure>`;
 }
+
+const source = (s) => (s.source ? `Source&nbsp;: <a href="${esc(s.source)}">${typo(s.sourceNom)}</a>, consultée le ${dateLongue(s.sourceDate)}.` : '');
 
 function mentions(o) {
   const parts = [esc(o.inventaire)];
   if (o.type === 'futur') parts.push('Souvenir du futur, rien ne prouve encore qu’il aura lieu.');
-  if (o.source) parts.push(`Source&nbsp;: <a href="${esc(o.source)}">${typo(o.sourceNom)}</a>, consultée le ${dateLongue(o.sourceDate)}.`);
+  if (o.source) parts.push(source(o));
   if (o.credit) parts.push(`Visuel&nbsp;: ${typo(o.credit)}.`);
   return parts.join(' ');
+}
+
+// La racine : la réussite réelle, sourcée, dont le souvenir du futur est né. Sa photo
+// tient lieu de visuel tant que l'œuvre n'a pas le sien.
+export function renderRacine(r) {
+  if (!r) return '';
+  const quand = dateLongue(r.date) || String(r.annee);
+  const credit = r.credit ? ` Visuel&nbsp;: ${typo(r.credit)}.` : '';
+  return `<aside class="cartel-racine" aria-label="Ses racines">
+${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="racine-mot">Ses racines</span> ${typo(r.titre)}, ${typo(quand)}</p>
+<p class="racine-qui">${typo(r.qui)}. ${typo(r.resume)}</p>
+<details class="racine-histoire"><summary>L’histoire vraie</summary><p>${typo(r.texte)}</p></details>
+<p class="cartel-mentions">${source(r)}${credit}</p>
+</aside>`;
 }
 
 export function renderOeuvre(o) {
@@ -55,7 +71,7 @@ ${visuel(o)}<h3 id="titre-${esc(o.id)}" class="cartel-titre">${typo(o.titre)}</h
 <p class="cartel-date">${typo(dateCartel(o))}${o.lieu ? `, ${typo(o.lieu)}` : ''}</p>
 <p class="cartel-reveil">${typo(o.resume)}</p>
 <p class="cartel-texte">${typo(o.texte)}</p>
-<p class="cartel-mentions">${mentions(o)}</p>
+${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
 </article></li>`;
 }
 
@@ -196,7 +212,7 @@ export function renderVisite(musee, editions = []) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visite sans 3D · Nuit Lucide</title>
-<meta name="description" content="Toutes les salles et les ${total} œuvres du musée Nuit Lucide, en texte : réussites de l’Humanité de 2006 à 2026, sourcées, et souvenirs du futur jusqu’en 2046.">
+<meta name="description" content="Toutes les salles et les ${total} œuvres du musée Nuit Lucide, en texte : les réussites de l’Humanité de 2026 à 2046, et les réussites d’aujourd’hui, sourcées, dont elles sont nées.">
 <meta name="theme-color" content="#0b0f18">
 <link rel="stylesheet" href="/styles.css">
 </head>

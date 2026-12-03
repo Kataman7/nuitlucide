@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
@@ -7,6 +8,8 @@ const make = (opts = {}) => {
   const logger = createLogger();
   return { app: createApp({ logger, ...opts }), logger };
 };
+// Le titre attendu est lu dans les données : il suit le musée quand ses œuvres changent.
+const OEUVRES = JSON.parse(readFileSync(new URL('../src/data/oeuvres.json', import.meta.url), 'utf8'));
 const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' };
 const BROWSER = { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' };
 
@@ -19,7 +22,7 @@ describe('curl-moi ça', () => {
     expect(t.headers.vary).toMatch(/Accept/);
     expect(t.text).toContain('NUIT LUCIDE');
     expect(t.text).toContain('Ouvert de 16h39 à 8h01');
-    expect(t.text).toContain('La première image d’un trou noir');
+    expect(t.text).toContain(OEUVRES[0].titre);
     expect(t.text.split('\n').every((l) => [...l].length <= 80)).toBe(true);
     const h = await request(app).get('/').set(BROWSER);
     expect(h.headers['content-type']).toMatch(/text\/html/);

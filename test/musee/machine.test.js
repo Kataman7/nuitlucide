@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chargerMusee } from '../../src/data/musee.js';
 import { creerCaisse } from '../../www/jetons.js';
 import {
-  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, porteur, probabilites, questionGuide, reglerTirage, rouleaux, tirer,
+  alea, bande, commentaireDeRepli, sansAdresses, creerSon, demarrer, epoque, gain, GARANTIE, imageDe, porteur, probabilites, questionGuide, reglerTirage, rouleaux, texteRacine, tirer,
 } from '../../www/machine.js';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
@@ -33,9 +33,10 @@ describe('la mécanique', () => {
   });
 
   it('range une année dans son époque', () => {
-    expect(epoque(2006)).toBe('2006 → 2010');
-    expect(epoque(2026)).toBe('2021 → 2026');
-    expect(epoque(2046)).toBe('2037 → 2046');
+    expect(epoque(2026)).toBe('2026 → 2030');
+    expect(epoque(2033)).toBe('2031 → 2035');
+    expect(epoque(2040)).toBe('2036 → 2040');
+    expect(epoque(2046)).toBe('2041 → 2046');
     expect(epoque(1999)).toBe('1999 → 1999');
   });
 
@@ -60,8 +61,8 @@ describe('la mécanique', () => {
   });
 
   it('donne les trois rouleaux d’une œuvre', () => {
-    const r = rouleaux(musee.oeuvre('trou-noir-2019'), musee.salles);
-    expect(r.map((x) => x.valeur)).toEqual(['2016 → 2020', 'Espace', 'Collaboration Event Horizon Telescope']);
+    const r = rouleaux(musee.oeuvre('tuile-mer-2034'), musee.salles);
+    expect(r.map((x) => x.valeur)).toEqual(['2031 → 2035', musee.salle('climat').nom, 'Un atelier de céramistes et d’hydrologues']);
     expect(rouleaux({ ...commune, salle: 'inconnue' }, musee.salles)[1].valeur).toBe('inconnue');
   });
 
@@ -88,6 +89,23 @@ describe('la mécanique', () => {
     expect(questionGuide(commune)).toContain('Sans adresse web');
     expect(questionGuide(commune)).not.toContain('rareté commune');
     expect(questionGuide(commune)).toContain('Ne parle pas de sa rareté');
+  });
+
+  it('donne au guide et au visiteur la racine réelle du souvenir tiré', () => {
+    const film = musee.oeuvre('film-trou-noir-2036');
+    expect(questionGuide(film)).toContain('Il est né de « La première image d’un trou noir » (2019).');
+    expect(texteRacine(film)).toBe('Ses racines : La première image d’un trou noir, 2019.');
+    const tuile = musee.oeuvre('tuile-mer-2034');
+    expect(questionGuide(tuile)).not.toContain('Il est né de');
+    expect(texteRacine(tuile)).toBe('');
+  });
+
+  it('montre l’image de l’œuvre, sinon la photo de sa racine', () => {
+    const racine = { visuel: '/assets/r', alt: 'R' };
+    expect(imageDe({ visuel: '/assets/o', racine })).toEqual({ visuel: '/assets/o', racine });
+    expect(imageDe({ racine })).toBe(racine);
+    expect(imageDe({ racine: {} })).toBeNull();
+    expect(imageDe(null)).toBeNull();
   });
 
   it('écrit un commentaire de repli sans répéter la phrase de réveil', () => {

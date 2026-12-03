@@ -8,49 +8,61 @@ const oeuvres = brut('oeuvres.json');
 const salles = brut('salles.json');
 const musee = chargerMusee();
 
-const valide = () => structuredClone(oeuvres.find((o) => o.id === 'trou-noir-2019'));
-const futur = () => structuredClone(oeuvres.find((o) => o.type === 'futur'));
+const valide = () => structuredClone(oeuvres.find((o) => o.id === 'film-trou-noir-2036'));
+const futur = () => structuredClone(oeuvres.find((o) => !o.racine));
 const ids = salles.map((s) => s.id);
+const avecRacine = oeuvres.filter((o) => o.racine);
 
 describe('les données du musée', () => {
   it('sont conformes au schéma', () => {
     expect(verifierMusee({ oeuvres, salles })).toEqual([]);
   });
 
-  it('donnent une source https et une date de consultation à chaque œuvre réelle', () => {
-    for (const o of oeuvres.filter((x) => x.type === 'reelle')) {
-      expect(o.source, o.id).toMatch(/^https:\/\//);
-      expect(o.sourceDate, o.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(o.annee).toBeGreaterThanOrEqual(2006);
-      expect(o.annee).toBeLessThanOrEqual(2026);
+  it('racontent 40 souvenirs du futur, de 2026 à 2046, dont 24 nés d’une réussite réelle', () => {
+    expect(oeuvres).toHaveLength(40);
+    for (const o of oeuvres) {
+      expect(o.type, o.id).toBe('futur');
+      expect(o.annee, o.id).toBeGreaterThanOrEqual(2026);
+      expect(o.annee, o.id).toBeLessThanOrEqual(2046);
+    }
+    expect(avecRacine).toHaveLength(24);
+  });
+
+  it('donnent à chaque racine réelle une source https, datée, et une année d’avant 2027', () => {
+    for (const { id, racine } of avecRacine) {
+      expect(racine.source, id).toMatch(/^https:\/\//);
+      expect(racine.sourceNom, id).toBeTruthy();
+      expect(racine.sourceDate, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(racine.annee, id).toBeLessThanOrEqual(2026);
     }
   });
 
-  it('ont des œuvres réelles et des souvenirs du futur dans chaque salle thématique', () => {
+  it('gardent dans chaque salle thématique des souvenirs nés d’une racine et d’autres inventés de toutes pièces', () => {
     for (const s of musee.sallesThematiques()) {
-      const types = new Set(musee.oeuvresDe(s.id).map((o) => o.type));
-      expect([...types].sort(), s.id).toEqual(['futur', 'reelle']);
+      const sortes = new Set(musee.oeuvresDe(s.id).map((o) => Boolean(o.racine)));
+      expect(sortes.size, s.id).toBe(2);
+      expect(musee.oeuvresDe(s.id), s.id).toHaveLength(8);
     }
   });
 
   it('gardent ce que le guide cite : la salle Espace, l’entraide et le trou noir', () => {
     expect(musee.salle('espace').nom).toBe('Espace');
     expect(musee.salle('entraide')).not.toBeNull();
-    expect(musee.oeuvre('trou-noir-2019').titre).toBe('La première image d’un trou noir');
+    expect(musee.oeuvre('film-trou-noir-2036').racine.titre).toBe('La première image d’un trou noir');
   });
 
-  it('exposent 40 œuvres : 24 réelles de 2006 à 2026 et 16 souvenirs du futur', () => {
-    expect(oeuvres).toHaveLength(40);
-    expect(oeuvres.filter((o) => o.type === 'reelle')).toHaveLength(24);
-    expect(oeuvres.filter((o) => o.type === 'futur')).toHaveLength(16);
-  });
-
-  it('montrent chaque œuvre avec un visuel crédité et décrit', () => {
+  it('montrent chaque œuvre avec un visuel crédité et décrit, le sien ou celui de sa racine', () => {
     for (const o of oeuvres) {
-      expect(o.visuel, o.id).toMatch(/^\/assets\//);
-      expect(o.credit, o.id).toBeTruthy();
-      expect(o.alt, o.id).toBeTruthy();
+      const v = o.visuel ? o : o.racine;
+      expect(v?.visuel, o.id).toMatch(/^\/assets\//);
+      expect(v.credit, o.id).toBeTruthy();
+      expect(v.alt, o.id).toBeTruthy();
     }
+  });
+
+  it('ne parlent plus d’un musée qui commence en 2006 ailleurs que dans les racines', () => {
+    const sansRacines = JSON.stringify(oeuvres.map(({ racine, ...o }) => o));
+    expect(sansRacines).not.toMatch(/2006/);
   });
 
   it('ont au moins une légendaire, pour le jackpot de la machine', () => {
@@ -71,8 +83,8 @@ describe('le chargeur', () => {
 
   it('refuse des données non conformes', () => {
     const casse = valide();
-    delete casse.source;
-    expect(() => chargerMusee({ oeuvres: [casse], salles })).toThrow(/source absente/);
+    delete casse.racine.source;
+    expect(() => chargerMusee({ oeuvres: [casse], salles })).toThrow(/racine : source absente/);
   });
 });
 
@@ -88,19 +100,21 @@ describe('la vérification d’une œuvre', () => {
   });
 
   it('signale chaque défaut', () => {
-    const o = { ...valide(), id: 'Mauvais Id', titre: '', type: 'autre', rarete: 'épique', salle: 'cave', annee: 2050, resume: '', texte: 'trop court', qui: '', inventaire: 'X', sourceNom: '', sourceDate: 'hier', visuel: '/x', credit: null };
+    const o = { ...valide(), id: 'Mauvais Id', titre: '', type: 'reelle', rarete: 'épique', salle: 'cave', annee: 2012, resume: '', texte: 'trop court', qui: '', inventaire: 'X', visuel: '/x', credit: null };
     const p = verifierOeuvre(o, ids).join('\n');
-    for (const attendu of ['id invalide', 'titre manquant', 'type « autre »', 'rareté « épique »', 'salle « cave »', 'hors de 0-0', 'phrase de réveil', 'cartel de 2 mots', '« qui » manquant', 'inventaire invalide', 'visuel sans crédit']) {
+    for (const attendu of ['id invalide', 'titre manquant', 'type « reelle »', 'rareté « épique »', 'salle « cave »', 'hors de 2026-2046', 'phrase de réveil', 'cartel de 2 mots', '« qui » manquant', 'inventaire invalide', 'visuel sans crédit']) {
       expect(p).toContain(attendu);
     }
   });
 
-  it('exige les champs de source d’une œuvre réelle', () => {
-    const o = { ...valide(), source: 'http://non-chiffre.example', sourceNom: '', sourceDate: '2026-13-45' };
+  it('exige une racine réelle, sourcée et datée', () => {
+    const o = valide();
+    o.racine = { ...o.racine, titre: '', annee: 2031, source: 'http://non-chiffre.example', sourceNom: '', sourceDate: '2026-13-45', credit: null };
     const p = verifierOeuvre(o, ids).join('\n');
-    expect(p).toContain('non https');
-    expect(p).toContain('nom de la source');
-    expect(p).toContain('date de consultation');
+    for (const attendu of ['racine : titre', 'racine : année 2031', 'non https', 'nom de la source', 'date de consultation', 'racine : visuel sans crédit']) {
+      expect(p).toContain(attendu);
+    }
+    expect(verifierOeuvre({ ...valide(), racine: null }, ids).join()).toContain('racine : source absente');
   });
 
   it('borne les souvenirs du futur entre 2026 et 2046', () => {

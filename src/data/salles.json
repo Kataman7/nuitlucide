@@ -11,28 +11,28 @@
     "nom": "Santé",
     "type": "theme",
     "ordre": 1,
-    "description": "Des vaccins conçus en quelques mois, des maladies qui reculent, des molécules qu’on a enfin appris à lire. La médecine de 2006 à 2046, du laboratoire au dispensaire."
+    "description": "Des vaccins écrits en une semaine, des maladies rangées au musée, des remèdes pour les plus rares. La médecine de 2026 à 2046, du laboratoire au dispensaire, et ses racines d’aujourd’hui."
   },
   {
     "id": "climat",
     "nom": "Climat et énergie",
     "type": "theme",
     "ordre": 2,
-    "description": "Le soleil devenu l’électricité la moins chère, une couche d’ozone qui se referme, des pays qui signent ensemble. Et l’eau, l’air et la chaleur qu’on apprendra à partager."
+    "description": "Une courbe qui redescend, une batterie au sel, une ampoule allumée par la fusion. Et l’eau, l’air et la chaleur qu’on a appris à partager."
   },
   {
     "id": "espace",
     "nom": "Espace",
     "type": "theme",
     "ordre": 3,
-    "description": "L’ombre d’un trou noir, le premier vol sur une autre planète, un astéroïde poussé de côté. Ce que l’humanité a vu, touché et déplacé au-delà du ciel."
+    "description": "Le film d’un trou noir, le ciel d’une autre Terre, des ailes dans les grottes de Mars. Ce que l’humanité a vu, touché et cultivé au-delà du ciel."
   },
   {
     "id": "savoir",
     "nom": "Savoir et numérique",
     "type": "theme",
     "ordre": 4,
-    "description": "Un web plus sûr, plus accessible, et des savoirs mis en commun. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer."
+    "description": "Un web aux serrures neuves, un bouton pour lire autrement, des savoirs dans toutes les langues. Les outils que des collectifs ont construits pour que tout le monde puisse apprendre, lire et créer."
   },
   {
     "id": "entraide",

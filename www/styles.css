@@ -258,6 +258,15 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .cartel-texte { margin: 0 0 var(--e-4); }
 .cartel-mentions { margin: 0; font-size: var(--t-mention); color: var(--brume); font-variant-numeric: tabular-nums; }
 .cartel-mentions a { color: inherit; }
+/* La racine : la réussite réelle d'aujourd'hui, en trait plein, sous le souvenir du futur en pointillés. */
+.cartel-racine { margin: 0 0 var(--e-4); padding: var(--e-4); background: var(--nuit-800); border-left: var(--trait-focus) solid var(--nuit-500); }
+.racine-visuel { max-width: calc(var(--largeur-cartel) / 3); margin-bottom: var(--e-3); }
+.racine-titre { margin: 0 0 var(--e-2); font-weight: var(--graisse-forte); }
+.racine-mot { display: block; font-size: var(--t-mention); font-weight: var(--graisse-texte); }
+.racine-qui { margin: 0 0 var(--e-2); }
+.racine-histoire { margin: 0 0 var(--e-2); }
+.racine-histoire > summary { min-height: var(--cible); display: flex; align-items: center; cursor: pointer; color: var(--lampe); }
+.racine-histoire > p { margin: 0 0 var(--e-2); }
 [data-etat='eclaire'] .cartel, .cartel[data-etat='eclaire'],
 [data-etat='reveille'] .cartel, .cartel[data-etat='reveille'] {
   color: var(--lune);
