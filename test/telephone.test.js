@@ -172,6 +172,38 @@ describe('les deux sticks', () => {
     expect(marche.style.getPropertyValue('--jy')).toBe('0');
   });
 
+  it('se pousse aussi avec les flèches du clavier, en diagonale comprise', () => {
+    const t = connecter();
+    const marche = stick('#stick-marche');
+    const touche = (type, key) => {
+      const e = new KeyboardEvent(type, { key, cancelable: true });
+      marche.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(marche.getAttribute('tabindex')).toBe('0');
+    expect(touche('keydown', 'Tab')).toBe(false);
+    expect(touche('keydown', 'ArrowUp')).toBe(true);
+    touche('keydown', 'ArrowUp'); // répétition de la touche tenue
+    vi.advanceTimersByTime(60);
+    touche('keydown', 'ArrowRight');
+    vi.advanceTimersByTime(60);
+    touche('keyup', 'ArrowRight');
+    vi.advanceTimersByTime(60);
+    touche('keyup', 'ArrowUp');
+    touche('keyup', 'ArrowDown'); // jamais enfoncée
+    expect(t.relais.messages()).toEqual([
+      { t: 'j', x: 0, y: -1 },
+      { t: 'j', x: 0.71, y: -0.71 },
+      { t: 'j', x: 0, y: -1 },
+      { t: 'j', x: 0, y: 0 },
+    ]);
+    touche('keydown', 'ArrowLeft');
+    vi.advanceTimersByTime(60);
+    marche.dispatchEvent(new FocusEvent('blur'));
+    expect(t.relais.messages().at(-1)).toEqual({ t: 'j', x: 0, y: 0 });
+    expect(marche.style.getPropertyValue('--jx')).toBe('0');
+  });
+
   it('lâche les sticks quand la liaison tombe', () => {
     const t = connecter();
     const regard = stick('#stick-regard');

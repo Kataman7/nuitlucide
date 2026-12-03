@@ -59,34 +59,54 @@ export function cadencer(envoyer, { frequence = CADENCE, horloge = globalThis } 
   };
 }
 
-// Un stick suit un seul doigt à la fois : l'autre pouce pilote l'autre stick.
+const FLECHES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+
+// Un stick suit un seul doigt à la fois : l'autre pouce pilote l'autre stick. Au clavier, les flèches
+// le poussent, deux à la fois pour la diagonale.
 export function brancherStick(element, envoyer, { horloge = globalThis } = {}) {
   const cadence = cadencer(envoyer, { horloge });
+  const tenues = new Set();
   let doigt = null;
   let rappel = null;
   const montrer = ({ x, y }) => {
     element.style.setProperty('--jx', String(x));
     element.style.setProperty('--jy', String(y));
   };
-  const suivre = (e) => {
-    const r = element.getBoundingClientRect();
-    const rayon = (r.width || 1) / 2;
-    const v = vecteurJoystickTel(e.clientX - (r.left + rayon), e.clientY - (r.top + rayon), rayon);
+  const pousser = (v) => {
+    horloge.clearTimeout(rappel);
     montrer(v);
     cadence.proposer(v);
   };
-  const relacher = () => {
-    if (doigt === null) return;
-    doigt = null;
+  const reposer = () => {
     const repos = { x: 0, y: 0 };
     montrer(repos);
     cadence.imposer(repos);
     rappel = horloge.setTimeout(() => envoyer(repos), RAPPEL_REPOS);
   };
+  const suivre = (e) => {
+    const r = element.getBoundingClientRect();
+    const rayon = (r.width || 1) / 2;
+    pousser(vecteurJoystickTel(e.clientX - (r.left + rayon), e.clientY - (r.top + rayon), rayon));
+  };
+  const auClavier = () => {
+    let x = 0;
+    let y = 0;
+    for (const fleche of tenues) {
+      x += FLECHES[fleche][0];
+      y += FLECHES[fleche][1];
+    }
+    pousser(vecteurJoystickTel(x, y, 1));
+  };
+  const relacher = () => {
+    if (doigt === null && tenues.size === 0) return;
+    doigt = null;
+    tenues.clear();
+    reposer();
+  };
   element.addEventListener('pointerdown', (e) => {
     if (doigt !== null) return;
     e.preventDefault();
-    horloge.clearTimeout(rappel);
+    tenues.clear();
     doigt = e.pointerId;
     suivre(e);
     element.setPointerCapture?.(e.pointerId); // le doigt peut sortir du stick sans le lâcher
@@ -99,6 +119,19 @@ export function brancherStick(element, envoyer, { horloge = globalThis } = {}) {
       if (e.pointerId === doigt) relacher();
     });
   }
+  element.addEventListener('keydown', (e) => {
+    if (!Object.hasOwn(FLECHES, e.key)) return;
+    e.preventDefault(); // la page ne défile pas pendant qu'on marche
+    if (doigt !== null || tenues.has(e.key)) return;
+    tenues.add(e.key);
+    auClavier();
+  });
+  element.addEventListener('keyup', (e) => {
+    if (!tenues.delete(e.key)) return;
+    if (tenues.size) auClavier();
+    else reposer();
+  });
+  element.addEventListener('blur', relacher);
   return { relacher };
 }
 
