@@ -14,7 +14,7 @@ import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
 import { creerPokerSolo } from './pokerSolo.js';
 import { bandes as bandesDe } from './rouleaux.js';
-import { creerSalle } from './salle3d.js';
+import { creerSalle, toileCartes, toileRouleaux, toileTapis } from './salle3d.js';
 import { creerSons } from './sons.js';
 import { creerTableReseau } from './tableReseau.js';
 import { creerTableSolo } from './tableSolo.js';
@@ -30,6 +30,8 @@ export const AIDE = {
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
 const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
+// une respiration : rend la main au navigateur le temps d'une image
+export const souffle = () => new Promise((ok) => setTimeout(ok, 0));
 
 // Cap et inclinaison du regard (convention du moteur : cap 0 = vers −z), d'un point vers un autre,
 // les deux dans le repère de la salle.
@@ -67,7 +69,18 @@ export function creerModuleCasino({
     const repere = Number.isFinite(zone?.x0) ? repereDeZone(zone) : REPERE_DEFAUT;
     const disp = disposition({ largeur: repere.largeur, profondeur: repere.profondeur });
     const bandes = bandesDe(musee.salles);
-    const salle = creerSalle({ disposition: disp, salles: musee.salles, bandes, doc, ...(ctx.creerCanvas ? { creerCanvas: ctx.creerCanvas } : {}) });
+    // le montage respire entre ses étapes (une tâche chacune) : aucune image du musée ne dépasse 100 ms
+    const creerCanvas = ctx.creerCanvas ?? ((l, h) => Object.assign(doc.createElement('canvas'), { width: l, height: h }));
+    const toiles = {};
+    await souffle();
+    toiles.rouleaux = toileRouleaux(creerCanvas, bandes, musee.salles);
+    await souffle();
+    toiles.tapis = toileTapis(creerCanvas);
+    await souffle();
+    toiles.cartes = toileCartes(creerCanvas);
+    await souffle();
+    const salle = creerSalle({ disposition: disp, salles: musee.salles, bandes, doc, creerCanvas, toiles });
+    await souffle();
     const poseCroupier = croupierTable(disp.tables[0]);
     const croupier = creerCroupier(poseCroupier);
     const groupe = new THREE.Group();
@@ -75,27 +88,18 @@ export function creerModuleCasino({
     groupe.position.set(repere.cx, 0, repere.cz);
     groupe.rotation.y = repere.angle;
     groupe.add(salle.racine, croupier.racine);
-    ctx.scene.add(groupe);
-    // les programmes compilés et les textures envoyées hors du rendu, par la file du moteur
+    // textures envoyées et programmes compilés hors du rendu, par la file du moteur, AVANT que la salle
+    // n'entre dans la scène : sinon la première image qui la montre compile tout d'un coup (vu : 333 ms)
     for (const tex of salle.textures) ctx.envoyer?.(tex);
-    void Promise.resolve(ctx.compiler?.(groupe)).catch(() => {});
+    await Promise.resolve(ctx.compiler?.(groupe)).catch(() => {});
+    ctx.scene.add(groupe);
     // ce que le visiteur ne traverse pas : machines, tables, croupier, automates
     const boites = boitesSalle(disp).map((b) => ctx.collisions?.ajouter(boiteMonde(b, repere)) ?? null);
 
     const caisse = ctx.jetons ?? creerCaisse();
     const ui = creerInterface(ctx.ui ?? doc.body, doc);
-    // sons synthétisés : un contexte Web Audio créé au premier « s'asseoir » (un geste du visiteur),
-    // sauf si le son du musée est coupé
-    const Contexte = fenetre?.AudioContext ?? fenetre?.webkitAudioContext;
-    const sons = creerSons(null);
-    const reveillerSon = () => {
-      if (sons.actif || !Contexte || ctx.sons?.actif === false) return;
-      try {
-        sons.brancher(new Contexte());
-      } catch {
-        // pas de son : le jeu reste entier
-      }
-    };
+    // les sons et les voix passent par le lecteur partagé du musée (coupé avec le reste du musée)
+    const sons = creerSons(ctx.sons ?? null);
     const manifeste = await chargerManifeste(manifesteVoix);
     const voix = creerVoix({ manifeste, lecteur: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t) });
     const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide });
@@ -133,7 +137,6 @@ export function creerModuleCasino({
     function prendre(pose, quoi) {
       assis = quoi;
       assisA = horloge();
-      reveillerSon();
       ctx.assise?.prendre({
         position: monde(pose.yeux),
         // le point regardé, et le même regard en cap et inclinaison (deux formes possibles du contrat)

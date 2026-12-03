@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { creerSons } from '../../www/musee/casino/sons.js';
+import { existsSync } from 'node:fs';
+import { creerSons, DOSSIER_SONS, SONS } from '../../www/musee/casino/sons.js';
 import { amplitudeA, chargerManifeste, creerVoix, enveloppeTexte, FREQUENCE, REPLIQUES } from '../../www/musee/casino/voix.js';
 import { fauxAudio } from './aides.js';
 
@@ -78,18 +79,28 @@ describe('la voix du croupier', () => {
   });
 });
 
-describe('les sons synthétisés', () => {
-  it('jouent sur le contexte partagé, se coupent, et se taisent sans contexte', () => {
-    const s = creerSons(fauxAudio());
+describe('les sons du casino', () => {
+  it('passent par le lecteur partagé du musée, se coupent, et se taisent sans lecteur', () => {
+    const joues = [];
+    const lecteur = { actif: true, jouer: (url, o) => (joues.push([url, o.volume]), {}) };
+    const s = creerSons(lecteur);
     expect(s.actif).toBe(true);
     for (const f of ['levier', 'rouleaux', 'jackpot', 'carte', 'jeton']) expect(s[f]()).toBe(true);
     expect(s.arret(2)).toBe(true);
+    expect(s.arret(9)).toBe(true);
+    expect(joues.map(([u]) => u)).toEqual(['levier', 'rouleaux', 'jackpot', 'carte', 'jeton', 'arret-3', 'arret-3'].map((n) => `${DOSSIER_SONS}${n}.wav`));
+    expect(SONS).toHaveLength(8);
     expect(s.basculer()).toBe(false);
     expect(s.carte()).toBe(false);
+    expect(s.basculer()).toBe(true);
+    lecteur.actif = false;
+    expect(s.levier()).toBe(false);
+    expect(s.actif).toBe(false);
     const muet = creerSons(null);
     expect(muet.levier()).toBe(false);
     expect(muet.basculer()).toBe(false);
-    const casse = creerSons({ ...fauxAudio(), createOscillator: () => { throw new Error('non'); } });
-    expect(casse.levier()).toBe(false);
+  });
+  it('chaque son a son fichier', () => {
+    for (const n of SONS) expect(existsSync(`www/musee/casino/sons/${n}.wav`)).toBe(true);
   });
 });

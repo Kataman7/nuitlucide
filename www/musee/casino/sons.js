@@ -1,56 +1,32 @@
-// Les sons du casino, synthétisés en Web Audio sur le contexte partagé du musée : le cliquetis des
-// rouleaux, le cran de l'arrêt, trois notes de célesta au jackpot, le froissé d'une carte, le
-// tintement d'un jeton. Courts, doux, jamais de sirène ; rien ne joue sans un geste du visiteur.
+// Les sons du casino : le claquement du levier, le cliquetis des rouleaux, le cran de chaque arrêt,
+// trois notes de célesta au jackpot, le froissé d'une carte, le tintement d'un jeton. Courts, doux,
+// jamais de sirène. Précalculés en WAV (www/musee/casino/sons/) et joués par le lecteur partagé du
+// musée (ctx.sons) : aucun AudioContext à créer (près de 300 ms sur un portable), et le bouton
+// « son » du musée les coupe comme le reste.
 
-export function creerSons(contexte = null) {
-  let actif = Boolean(contexte);
-  const note = (freq, debut, duree, volume, type = 'triangle') => {
-    const t = contexte.currentTime + debut;
-    const osc = contexte.createOscillator();
-    const env = contexte.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(volume, t + 0.008);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + duree);
-    osc.connect(env).connect(contexte.destination);
-    osc.start(t);
-    osc.stop(t + duree + 0.02);
-  };
-  const jouer = (f) => {
-    if (!actif || !contexte) return false;
-    try {
-      f();
-      return true;
-    } catch {
-      return false;
-    }
+export const DOSSIER_SONS = '/musee/casino/sons/';
+export const SONS = ['levier', 'rouleaux', 'arret-1', 'arret-2', 'arret-3', 'jackpot', 'carte', 'jeton'];
+
+// lecteur : { actif, jouer(url, { volume }) } (le son partagé du musée), ou rien (silence).
+export function creerSons(lecteur = null, dossier = DOSSIER_SONS) {
+  let actif = true;
+  const jouer = (nom, volume = 0.8) => {
+    if (!actif || !lecteur?.jouer || lecteur.actif === false) return false;
+    return Boolean(lecteur.jouer(`${dossier}${nom}.wav`, { volume }));
   };
   return {
     get actif() {
-      return actif;
+      return actif && Boolean(lecteur?.jouer) && lecteur.actif !== false;
     },
     basculer() {
-      actif = Boolean(contexte) && !actif;
-      return actif;
+      actif = !actif;
+      return this.actif;
     },
-    // Le contexte audio n'est créé qu'au premier geste du visiteur (s'asseoir) : on le branche alors.
-    brancher(c) {
-      contexte = c;
-      actif = Boolean(c);
-      return actif;
-    },
-    levier: () => jouer(() => note(110, 0, 0.18, 0.08, 'square')),
-    // le défilement : une suite de petits clics qui ralentit
-    rouleaux: () => jouer(() => {
-      for (let i = 0; i < 10; i += 1) note(1800, i * 0.06 + i * i * 0.004, 0.02, 0.025, 'square');
-    }),
-    arret: (i) => jouer(() => note(660 + i * 110, 0, 0.08, 0.08)),
-    jackpot: () => jouer(() => [1046.5, 1318.5, 1568].forEach((f, i) => note(f, i * 0.18, 1.2, 0.12))),
-    carte: () => jouer(() => note(2400, 0, 0.03, 0.03, 'sawtooth')),
-    jeton: () => jouer(() => {
-      note(3100, 0, 0.06, 0.05);
-      note(4200, 0.03, 0.05, 0.03);
-    }),
+    levier: () => jouer('levier'),
+    rouleaux: () => jouer('rouleaux', 0.6),
+    arret: (i) => jouer(`arret-${Math.min(2, Math.max(0, i)) + 1}`),
+    jackpot: () => jouer('jackpot'),
+    carte: () => jouer('carte', 0.6),
+    jeton: () => jouer('jeton', 0.7),
   };
 }

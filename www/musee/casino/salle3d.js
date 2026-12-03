@@ -140,7 +140,30 @@ export const TENUES_AUTOMATES = [{ chapeau: '#7a1f2b', ruban: '#c9a45c' }, { cha
 // Crée le canvas du navigateur (ou celui fourni par les tests).
 const canvasDoc = (doc) => (l, h) => Object.assign(doc.createElement('canvas'), { width: l, height: h });
 
-export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.document, creerCanvas = canvasDoc(doc) } = {}) {
+// Les trois toiles peintes du casino. Chacune prend quelques millisecondes : le module les peint une
+// par tâche (entre deux images) avant de construire la salle.
+export const toileRouleaux = (creerCanvas, bandes, salles) => canvasPeint(creerCanvas, ATLAS_ROULEAUX, (g) => peindreRouleaux(g, bandes, salles));
+export const toileTapis = (creerCanvas) =>
+  canvasPeint(creerCanvas, ATLAS_TAPIS, (g) => {
+    peindreTapis(g, ANGLES_PLACES);
+    peindreTapisPoker(g);
+  });
+export const toileCartes = (creerCanvas) =>
+  canvasPeint(creerCanvas, ATLAS_CARTES, (g) => {
+    peindreCartes(g);
+    g.fillStyle = TEINTES.bordeaux;
+    g.fillRect(PLAQUE.x, PLAQUE.y, PLAQUE.l, PLAQUE.h);
+    g.fillStyle = TEINTES.lampe;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    texteAjuste(g, PLAQUE.texte, PLAQUE.x + PLAQUE.l / 2, PLAQUE.y + PLAQUE.h / 2, PLAQUE.l - 60, 96, 760);
+    g.fillStyle = TEINTES.laiton;
+    g.fillRect(PLAQUE_MACHINE.x, PLAQUE_MACHINE.y, PLAQUE_MACHINE.l, PLAQUE_MACHINE.h);
+    g.fillStyle = TEINTES.encre;
+    texteAjuste(g, PLAQUE_MACHINE.texte, PLAQUE_MACHINE.x + PLAQUE_MACHINE.l / 2, PLAQUE_MACHINE.y + PLAQUE_MACHINE.h / 2, PLAQUE_MACHINE.l - 40, 96, 760);
+  });
+
+export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.document, creerCanvas = canvasDoc(doc), toiles = {} } = {}) {
   const racine = new THREE.Group();
   racine.name = 'casino';
   const { machines, tables } = disposition;
@@ -171,7 +194,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   racine.add(decor);
 
   // ---- rouleaux : une texture pour les trois, un maillage instancié par rouleau (une instance par machine)
-  const texRouleaux = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_ROULEAUX, (g) => peindreRouleaux(g, bandes, salles)));
+  const texRouleaux = new THREE.CanvasTexture(toiles.rouleaux ?? toileRouleaux(creerCanvas, bandes, salles));
   texRouleaux.colorSpace = THREE.SRGBColorSpace;
   texRouleaux.anisotropy = 4;
   const matRouleaux = new THREE.MeshBasicMaterial({ map: texRouleaux });
@@ -191,10 +214,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   racine.add(lumieres);
 
   // ---- tapis des tables : une texture (blackjack en haut, poker en bas), un seul maillage
-  const texTapis = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_TAPIS, (g) => {
-    peindreTapis(g, ANGLES_PLACES);
-    peindreTapisPoker(g);
-  }));
+  const texTapis = new THREE.CanvasTexture(toiles.tapis ?? toileTapis(creerCanvas));
   texTapis.colorSpace = THREE.SRGBColorSpace;
   const geosFeutre = tables.map((t) => feutreGeometrie().translate(t.x, 0, t.z));
   if (disposition.poker) geosFeutre.push(feutrePokerGeometrie().translate(disposition.poker.x, 0, disposition.poker.z));
@@ -204,19 +224,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   const feutres = [feutre];
 
   // ---- cartes (et la plaque de la salle, peinte dans l'atlas des cartes)
-  const texCartes = new THREE.CanvasTexture(canvasPeint(creerCanvas, ATLAS_CARTES, (g) => {
-    peindreCartes(g);
-    g.fillStyle = TEINTES.bordeaux;
-    g.fillRect(PLAQUE.x, PLAQUE.y, PLAQUE.l, PLAQUE.h);
-    g.fillStyle = TEINTES.lampe;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    texteAjuste(g, PLAQUE.texte, PLAQUE.x + PLAQUE.l / 2, PLAQUE.y + PLAQUE.h / 2, PLAQUE.l - 60, 96, 760);
-    g.fillStyle = TEINTES.laiton;
-    g.fillRect(PLAQUE_MACHINE.x, PLAQUE_MACHINE.y, PLAQUE_MACHINE.l, PLAQUE_MACHINE.h);
-    g.fillStyle = TEINTES.encre;
-    texteAjuste(g, PLAQUE_MACHINE.texte, PLAQUE_MACHINE.x + PLAQUE_MACHINE.l / 2, PLAQUE_MACHINE.y + PLAQUE_MACHINE.h / 2, PLAQUE_MACHINE.l - 40, 96, 760);
-  }));
+  const texCartes = new THREE.CanvasTexture(toiles.cartes ?? toileCartes(creerCanvas));
   texCartes.colorSpace = THREE.SRGBColorSpace;
   texCartes.anisotropy = 8;
   // après les cartes : la plaque de la salle, puis une plaque par machine
@@ -339,6 +347,8 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     jetons.instanceMatrix.needsUpdate = true;
     if (jetons.instanceColor) jetons.instanceColor.needsUpdate = true;
   }
+  // la couleur par instance existe dès la création : la compilation anticipée couvre la bonne variante
+  jetons.setColorAt(0, TEINTES_JETONS[0]);
   poserJetons([]);
 
   const textures = [texRouleaux, texTapis, texCartes];

@@ -5,9 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
 import { assiseMachine, boiteMonde, boitesSalle, disposition, placesPoker, placesTable, repereDeZone } from '../../www/musee/casino/disposition.js';
-import { creerSons } from '../../www/musee/casino/sons.js';
 import { creerVoix } from '../../www/musee/casino/voix.js';
-import { fauxAudio, fauxCtx, MUSEE } from './aides.js';
+import { fauxCtx, MUSEE } from './aides.js';
 
 // la salle donnée par le moteur : au fond de la salle machine, porte à l'est
 const ZONE = { id: 'casino', x0: -37, x1: -17, z0: -58.5, z1: -44.5, hauteur: 6, porte: { x: -17, z: -51.5, axe: 'z', largeur: 2.6 } };
@@ -21,7 +20,6 @@ function distanceBoite(p, b) {
 
 afterEach(() => {
   document.body.innerHTML = '';
-  delete window.AudioContext;
 });
 
 describe('les collisions de la salle', () => {
@@ -77,6 +75,8 @@ describe('le module dans le moteur', () => {
     }
     expect(envoyees).toHaveLength(3);
     expect(ctx.compiler).toHaveBeenCalledWith(c.groupe);
+    // la salle n'entre dans la scène qu'une fois compilée
+    expect(c.groupe.parent).toBe(ctx.scene);
     // les invitations sont aussi dans la salle
     for (const i of ctx.interactionsFaites) {
       expect(i.position.x).toBeGreaterThan(ZONE.x0);
@@ -85,32 +85,11 @@ describe('le module dans le moteur', () => {
     module.demonter();
     expect(boites).toHaveLength(0);
   });
-  it('s’asseoir crée le son au premier geste, sauf si le musée l’a coupé', async () => {
-    const crees = [];
-    window.AudioContext = class {
-      constructor() {
-        crees.push(this);
-        Object.assign(this, fauxAudio());
-      }
-    };
-    const { c } = await monter();
+  it('les sons du casino passent par le lecteur du musée, sans contexte audio à créer', async () => {
+    const { c, joues } = await monter();
     c.asseoirMachine(0);
-    expect(crees).toHaveLength(1);
-    c.lever();
-    c.asseoirMachine(1);
-    expect(crees).toHaveLength(1);
-    const muet = await monter({ ctx: { sons: { actif: false, jouer: () => null } } });
-    muet.c.asseoirMachine(0);
-    expect(crees).toHaveLength(1);
-  });
-  it('un contexte audio impossible ne casse rien', async () => {
-    window.AudioContext = class {
-      constructor() {
-        throw new Error('bloqué');
-      }
-    };
-    const { c } = await monter();
-    expect(() => c.asseoirMachine(0)).not.toThrow();
+    c.agir('interagir');
+    expect(joues).toContain('/musee/casino/sons/levier.wav');
   });
   it('les voix enregistrées passent par le lecteur du musée', async () => {
     const manifeste = 'data:application/json,' + encodeURIComponent(JSON.stringify({ accueil: { url: '/audio/croupier/accueil.ogg', texte: 'Bienvenue.' } }));
@@ -162,14 +141,7 @@ describe('le geste qui fait asseoir', () => {
   });
 });
 
-describe('sons et voix branchés tard', () => {
-  it('les sons se branchent au premier geste', () => {
-    const s = creerSons(null);
-    expect(s.levier()).toBe(false);
-    expect(s.brancher(fauxAudio())).toBe(true);
-    expect(s.levier()).toBe(true);
-    expect(s.brancher(null)).toBe(false);
-  });
+describe('les voix par le lecteur', () => {
   it('le lecteur coupé ne joue rien ; couper la voix arrête le lecteur', () => {
     const pause = vi.fn();
     const joues = [];
