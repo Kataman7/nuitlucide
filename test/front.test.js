@@ -164,6 +164,38 @@ describe('accueil : secrets', () => {
   });
 });
 
+describe('accueil : un souvenir au hasard', () => {
+  const oeuvres = [
+    { id: 'a-2010', titre: 'Œuvre A', annee: 2010, type: 'reelle' },
+    { id: 'b-2040', titre: 'Œuvre B', annee: 2040, type: 'futur' },
+  ];
+
+  it('tire une œuvre et propose d’aller la voir, dans la visite ou en 3D', async () => {
+    const { module } = await demarrer();
+    const oeuvre = await module.souvenirAuHasard(document, { charger: () => Promise.resolve({ oeuvres }), hasard: () => 0.9 });
+    expect(oeuvre.id).toBe('b-2040');
+    const sortie = document.getElementById('hasard-resultat');
+    expect(sortie.hidden).toBe(false);
+    expect(sortie.textContent).toContain('« Œuvre B » (vers 2040)');
+    const liens = [...sortie.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(liens).toEqual(['/visite#oeuvre-b-2040', '/musee/#oeuvre-b-2040']);
+  });
+
+  it('dit quand le hasard ne trouve rien', async () => {
+    const { module } = await demarrer();
+    expect(await module.souvenirAuHasard(document, { charger: () => Promise.reject(new Error('hors ligne')) })).toBeNull();
+    expect(document.getElementById('hasard-resultat').textContent).toContain('n’a rien trouvé');
+    expect(await module.souvenirAuHasard(document, { charger: () => Promise.resolve({ oeuvres: [] }) })).toBeNull();
+  });
+
+  it('se lance au clic, en anglais aussi', async () => {
+    await demarrer({ lang: 'en' });
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ oeuvres: [oeuvres[0]] }) })));
+    document.getElementById('hasard').click();
+    await vi.waitFor(() => expect(document.getElementById('hasard-resultat').textContent).toContain('Chance picked « Œuvre A » (2010).'));
+  });
+});
+
 describe('accueil : langue', () => {
   it('démarre en français et bascule en anglais', async () => {
     await demarrer();

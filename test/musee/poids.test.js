@@ -35,6 +35,7 @@ describe('premier écran de l’accueil', () => {
       poids('www', 'app.js'),
       poids('www', 'lampe.js'),
       poids('www', 'code.js'),
+      poids('www', 'hasard.js'),
       poids('www', 'assets', 'hall-musee.webp'),
       ...polices.map((p) => poids('node_modules', '@fontsource-variable', p)),
     ];
