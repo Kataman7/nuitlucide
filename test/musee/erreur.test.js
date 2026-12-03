@@ -2,11 +2,10 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { createStore } from '../../src/data/store.js';
 import { createLogger } from '../../src/logs/logger.js';
 import { render404 } from '../../src/musee/erreur.js';
 
-const app = createApp({ store: createStore([]), logger: createLogger() });
+const app = createApp({ logger: createLogger() });
 const navigateur = { Accept: 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0' };
 
 describe('404', () => {

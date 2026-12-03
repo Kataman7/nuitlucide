@@ -56,7 +56,7 @@ describe('service worker', () => {
 
   it('ignore les requêtes non GET et celles des autres sites', async () => {
     const { handlers } = await chargerSw();
-    const post = evenement(requete('/api/items', 'POST'));
+    const post = evenement(requete('/api/musee', 'POST'));
     handlers.fetch(post);
     const ailleurs = evenement(requete('/x.js', 'GET', 'https://cdn.exemple'));
     handlers.fetch(ailleurs);
@@ -66,7 +66,7 @@ describe('service worker', () => {
 
   // API, pages, styles et scripts suivent la même règle : réseau d'abord, copie en cache,
   // et la version enregistrée seulement hors ligne.
-  it.each(['/api/items', '/styles.css', '/'])('%s : réseau d’abord, copie en cache', async (chemin) => {
+  it.each(['/api/musee', '/styles.css', '/'])('%s : réseau d’abord, copie en cache', async (chemin) => {
     const { handlers, fetchMock, cache } = await chargerSw({ enCache: 'ancienne-version' });
     const res = { ok: true, clone: () => `copie ${chemin}` };
     fetchMock.mockResolvedValue(res);
@@ -77,7 +77,7 @@ describe('service worker', () => {
     expect(cache.put).toHaveBeenCalledWith(e.request, `copie ${chemin}`);
   });
 
-  it.each(['/api/items', '/'])('%s : la version enregistrée sert hors ligne', async (chemin) => {
+  it.each(['/api/musee', '/'])('%s : la version enregistrée sert hors ligne', async (chemin) => {
     const { handlers, fetchMock } = await chargerSw({ enCache: 'version-enregistree' });
     fetchMock.mockRejectedValue(new Error('hors ligne'));
     const e = evenement(requete(chemin));

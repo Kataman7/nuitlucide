@@ -2,7 +2,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { createStore } from '../../src/data/store.js';
 import { NOM_SERVEUR } from '../../src/mcp/mcp.js';
 import { creerMusee } from '../../src/mcp/musee.js';
 import { creerSouvenirs } from '../../src/mcp/souvenirs.js';
@@ -178,7 +177,7 @@ describe('un cartel piégé', () => {
 
 describe('dans l’application complète', () => {
   it('branche le serveur MCP et le compteur sans configuration', async () => {
-    const app = createApp({ store: createStore([]) });
+    const app = createApp();
     expect((await rpc(app, 'tools/list')).body.result.tools.map((t) => t.name)).toEqual(OUTILS);
     const salle = await outil(app, 'decrire_salle', { salle: 'Espace' });
     expect(salle.erreur).toBe(false);
