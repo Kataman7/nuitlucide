@@ -60,7 +60,7 @@ describe('mentions légales et confidentialité', () => {
 
   it('décrivent chaque traitement réel du site, avec sa durée', () => {
     const noms = TRAITEMENTS.map((t) => t[0]).join(' ');
-    for (const mot of ['audience', 'Journal', 'guide', 'anti-robots', 'souvenirs', 'labo', 'Manette']) expect(noms).toContain(mot);
+    for (const mot of ['audience', 'Journal', 'guide', 'anti-robots', 'Visites composées', 'souvenirs', 'labo', 'Manette']) expect(noms).toContain(mot);
     expect(renderConfidentialite(site)).toContain('challenges.cloudflare.com');
     for (const t of TRAITEMENTS) expect(t).toHaveLength(5);
     const html = renderConfidentialite(site);
