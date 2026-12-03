@@ -42,6 +42,11 @@ describe('accueil du terminal', () => {
     const futur = petit([{ annee: 2031, type: 'futur', titre: 'Un titre', resume: 'Une phrase.', racine: { titre: 'Un fait', annee: 2020 } }]);
     expect(futur).toContain('Il fait nuit, en 2046 : 1 souvenirs');
     expect(futur).toContain('Né d’un fait réel : Un fait (2020).');
+    expect(futur).toContain('Ces souvenirs sont imaginés, et 1 d’entre eux est né d’une réussite bien réelle, notée dessous.');
+    const sans = petit([{ annee: 2031, type: 'futur', titre: 'T', resume: 'r' }, { annee: 2032, type: 'futur', titre: 'U', resume: 's' }]);
+    expect(sans).toContain('Ces souvenirs sont imaginés.');
+    const deux = petit([1, 2].map((n) => ({ annee: 2030 + n, type: 'futur', titre: `T${n}`, resume: 'r', racine: { titre: `F${n}` } })));
+    expect(deux).toContain('et 2 d’entre eux sont nés d’une réussite');
     expect(futur).not.toContain('2031*');
   });
 
