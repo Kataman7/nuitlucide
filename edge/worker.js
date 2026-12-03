@@ -5,6 +5,7 @@ import { creerSite } from './site.js';
 export { CompteurGuide } from './garde.js';
 export { SalonManette } from './manette/salon.js';
 export { InstanceMusee } from './multi/instance.js';
+export { TableBlackjack } from './casino/table.js';
 
 const servir = creerSite();
 
