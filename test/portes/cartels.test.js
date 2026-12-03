@@ -1,0 +1,61 @@
+// Les salles et les cartels au terminal : mêmes collections, 80 colonnes, commandes copiables.
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { chargerMusee } from '../../src/mcp/musee.js';
+import { pageOeuvre, pageSalle } from '../../src/render/cartels.js';
+import { displayWidth, WIDTH } from '../../src/render/terminal.js';
+import { appMcp, musee } from './outils.js';
+
+const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' };
+const SITE = 'https://nuitlucide.fr';
+const aPlat = (texte) => texte.replace(/\s+/g, ' ');
+const tropLarges = (texte) => texte.split('\n').filter((l) => displayWidth(l) > WIDTH);
+
+describe('les cartels au terminal', () => {
+  it('raconte une œuvre avec sa racine et sa source, sur 80 colonnes', async () => {
+    const r = await request(appMcp().app).get('/oeuvre/jardin-orbital').set(CURL);
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toContain('text/plain');
+    expect(tropLarges(r.text)).toEqual([]);
+    expect(aPlat(r.text)).toContain('Souvenir du futur, imaginé pour le musée.');
+    expect(aPlat(r.text)).toContain('Ses racines : une réussite bien réelle');
+    expect(aPlat(r.text)).toContain('La salade cultivée dans la station spatiale (2015)');
+    expect(r.text).toContain('Source (NASA) : https://science.nasa.gov/mission/station/');
+    expect(r.text).toContain('https://musee.test/visite#oeuvre-jardin-orbital');
+  });
+
+  it('donne la source d’une réussite réelle qui n’a pas de racine', () => {
+    const fixtures = musee();
+    const reelle = fixtures.oeuvres.find((o) => !o.racine && o.source);
+    const page = pageOeuvre(reelle, { musee: fixtures, site: SITE });
+    expect(page).toContain(reelle.source);
+    expect(page).not.toContain('imaginé pour le musée');
+  });
+
+  it('liste une salle avec la commande de chaque cartel', async () => {
+    const { app } = appMcp();
+    const r = await request(app).get('/salle/Espace').set(CURL);
+    expect(tropLarges(r.text)).toEqual([]);
+    for (const o of musee().dansSalle('espace')) expect(r.text).toContain(`  curl -sL https://musee.test/oeuvre/${o.id}`);
+    expect(aPlat(r.text)).toContain('Ses racines : La salade cultivée dans la station spatiale (2015)');
+  });
+
+  it.each([
+    ['/salle/espace', '/visite#salle-espace'],
+    ['/oeuvre/jardin-orbital', '/visite#oeuvre-jardin-orbital'],
+  ])('renvoie un navigateur de %s vers la visite', async (chemin, vers) => {
+    const r = await request(appMcp().app).get(chemin).set('Accept', 'text/html');
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toBe(vers);
+  });
+
+  it.each(['/salle/cave', '/oeuvre/inconnue', `/oeuvre/${'a'.repeat(81)}`])('laisse passer ce qui n’existe pas : %s', async (chemin) => {
+    expect((await request(appMcp().app).get(chemin).set(CURL)).status).toBe(404);
+  });
+
+  it('tient sur 80 colonnes pour toutes les salles et œuvres du musée', () => {
+    const vrai = chargerMusee();
+    const pages = [...vrai.salles.map((s) => pageSalle(s, { musee: vrai, site: SITE })), ...vrai.oeuvres.map((o) => pageOeuvre(o, { musee: vrai, site: SITE }))];
+    expect(pages.flatMap(tropLarges)).toEqual([]);
+  });
+});
