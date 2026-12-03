@@ -71,6 +71,21 @@ describe('page du labo', () => {
     expect(doc.querySelector('#rejeu-chute-2020').hidden).toBe(true);
   });
 
+  it('mène aux trois temps du contrôle par une adresse chacun', async () => {
+    const origine = Element.prototype.scrollIntoView;
+    const vu = vi.fn();
+    Element.prototype.scrollIntoView = function () {
+      vu(this.id);
+    };
+    window.location.hash = '#registre';
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect([...doc.querySelectorAll('nav[aria-label="Les trois temps du contrôle"] a')].map((a) => a.getAttribute('href'))).toEqual(['#resultat', '#cas-en-cours-2026', '#registre']);
+    for (const id of ['resultat', 'cas-en-cours-2026', 'registre']) expect(doc.getElementById(id)).not.toBeNull();
+    expect(vu).toHaveBeenCalledWith('registre');
+    Element.prototype.scrollIntoView = origine;
+    window.location.hash = '';
+  });
+
   it('enregistre la décision et le motif, sans jamais l’interpréter comme du HTML', async () => {
     const fetchImpl = vi.fn((url, options) => {
       if (url === '/api/labo') return reponse(200, bilan());
@@ -90,7 +105,8 @@ describe('page du labo', () => {
     await envoyer();
     const [, options] = fetchImpl.mock.calls.find(([, o]) => o?.method === 'POST');
     expect(JSON.parse(options.body)).toEqual({ cas: 'en-cours-2026', choix: 'accepter', motif: 'Chiffre provisoire.' });
-    expect(form.querySelector('[role="status"]').textContent).toBe('Décision n° 1 enregistrée. Résultat retenu : ×30,6.');
+    expect(form.querySelector('[role="status"]').textContent).toBe('Décision n° 1 enregistrée. Résultat retenu : ×30,6. Voir dans le registre');
+    expect(form.querySelector('[role="status"] a').getAttribute('href')).toBe('#registre');
     expect(doc.querySelector('[data-labo="registre"] img')).toBeNull();
     expect(doc.querySelector('[data-labo="registre"]').textContent).toContain('<img src=x onerror=1>');
     expect(plat(doc.querySelector('[data-decision-de="en-cours-2026"]').textContent)).toContain('correction acceptée');

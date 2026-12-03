@@ -17,8 +17,15 @@
   <main id="contenu">
     <h1>Le labo de vérification</h1>
     <p class="chapeau">Un chiffre du musée passe sous la lampe. D’où vient-il ? Que devient-il quand une donnée cloche ? Et toi, que décides-tu ?</p>
+    <nav aria-label="Les trois temps du contrôle">
+      <ul class="inline">
+        <li><a href="#resultat">1. Le résultat</a></li>
+        <li><a href="#cas-en-cours-2026">2. L’incohérence rejouée</a></li>
+        <li><a href="#registre">3. Les décisions gardées</a></li>
+      </ul>
+    </nav>
 
-    <section class="labo-resultat" aria-labelledby="t-resultat">
+    <section id="resultat" class="labo-resultat" aria-labelledby="t-resultat">
       <h2 id="t-resultat">Le résultat</h2>
       <p class="compteur">
         <span class="compteur-nombre" data-labo="facteur">…</span>
@@ -56,7 +63,7 @@
       <div data-labo="cas"></div>
     </section>
 
-    <section aria-labelledby="t-registre">
+    <section id="registre" aria-labelledby="t-registre">
       <h2 id="t-registre">Le registre des décisions</h2>
       <p>Il reste sur le serveur du musée. Il se lit aussi <a href="/api/labo/decisions">en JSON</a>.</p>
       <ol class="labo-registre" data-labo="registre"></ol>
