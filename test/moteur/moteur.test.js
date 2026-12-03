@@ -614,3 +614,35 @@ describe('creerMoteur : ?perf=1', () => {
     expect(document.querySelector('#resume-perf')).toBeNull();
   });
 });
+
+describe('rendu à la demande', () => {
+  it('au repos, une image sur deux, et ces secondes ne comptent ni pour la mesure ni pour la régulation', () => {
+    const { m, parImage, images } = monter();
+    m.pret();
+    // aucun mouvement depuis longtemps
+    m.signalerMouvement(-1e9);
+    const avant = parImage.mock.calls.length;
+    const hist = m.perf.hist.length;
+    images(120);
+    const rendues = parImage.mock.calls.length - avant;
+    expect(rendues).toBeLessThanOrEqual(62);
+    expect(rendues).toBeGreaterThanOrEqual(58);
+    expect(m.perf.repos).toBeGreaterThan(0);
+    expect(m.perf.hist.length).toBe(hist);
+    expect(m.perf.resume()).toContain('au repos');
+    // un mouvement : toutes les images à nouveau
+    m.signalerMouvement(1e12);
+    const a2 = parImage.mock.calls.length;
+    images(60);
+    expect(parImage.mock.calls.length - a2).toBe(60);
+  });
+
+  it('?demande=0 rend toujours toutes les images', () => {
+    const { m, parImage, images } = monter({ params: 'demande=0' });
+    m.pret();
+    m.signalerMouvement(-1e9);
+    const avant = parImage.mock.calls.length;
+    images(60);
+    expect(parImage.mock.calls.length - avant).toBe(60);
+  });
+});

@@ -220,6 +220,7 @@ export function lancerJeu({
   torche.facteur = 0;
   let seconde = -1;
   let zoneCourante = 'hall';
+  const dernierePose = { yaw: NaN, pitch: NaN };
   const cadre = new THREE.Frustum();
   const vueProj = new THREE.Matrix4();
   const voit = (b) => cadre.intersectsBox(b);
@@ -242,6 +243,12 @@ export function lancerJeu({
       camera.updateProjectionMatrix();
     }
     deplacer(pos, dx, dz, RAYON, monde.boites);
+    // rendu à la demande : on signale tout ce qui bouge à l'écran (déplacement, regard, allumage de la lampe)
+    if (dx || dz || etat.yaw !== dernierePose.yaw || etat.pitch !== dernierePose.pitch || torche.facteur < 1) {
+      moteur.signalerMouvement?.();
+      dernierePose.yaw = etat.yaw;
+      dernierePose.pitch = etat.pitch;
+    }
     camera.position.set(pos.x, HAUTEUR_YEUX + (calme ? 0 : balancement(etat)), pos.z);
     orienterCamera(camera, etat);
     camera.updateMatrixWorld();
@@ -267,7 +274,10 @@ export function lancerJeu({
         if (!parId.has(oe.oeuvre.id)) parId.set(oe.oeuvre.id, oe.oeuvre);
         const e = torche.eclairage(oe.centre, oe.rayon);
         const vu = e > 0 && aVue(main, oe.centre, monde.murs);
-        oe.maj(reveil.maj(oe.oeuvre.id, vu ? e : 0, dt), dt, calme ? 0 : t);
+        const r = reveil.maj(oe.oeuvre.id, vu ? e : 0, dt);
+        // un réveil ou un endormissement en cours se joue à pleine cadence
+        if ((r.eveil > 0 && r.eveil < 1) || (r.progres > 0 && !r.eveillee)) moteur.signalerMouvement?.();
+        oe.maj(r, dt, calme ? 0 : t);
       }
     }
     lucioles?.maj(dt, t);

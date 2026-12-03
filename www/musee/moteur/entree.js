@@ -20,6 +20,31 @@ export function sansWebGL(doc = globalThis.document) {
 // panneau de la manette (QR et liaison), servi à la racine du site
 export const URL_MANETTE = '/manette.js';
 
+// modules du jeu, demandés tous en même temps au clic (sinon ils arrivent en cascade, import après import)
+export const MODULES = [
+  '/vendor/three/three.module.js',
+  '/vendor/three/addons/controls/PointerLockControls.js',
+  '/vendor/three/addons/utils/BufferGeometryUtils.js',
+  ...['jeu', 'moteur', 'chargement', 'regulateur', 'controles', 'collisions', 'torche', 'reveil', 'cartel', 'hall', 'plan', 'salles3d', 'liens', 'bornes', 'editions3d', 'lucioles3d'].map(
+    (m) => `/musee/moteur/${m}.js`,
+  ),
+];
+
+export function precharger(doc = globalThis.document, modules = MODULES) {
+  const tete = doc?.head;
+  if (!tete) return 0;
+  let n = 0;
+  for (const href of modules) {
+    if (tete.querySelector(`link[rel="modulepreload"][href="${href}"]`)) continue;
+    const l = doc.createElement('link');
+    l.rel = 'modulepreload';
+    l.href = href;
+    tete.append(l);
+    n++;
+  }
+  return n;
+}
+
 export function monterEntree({
   doc = globalThis.document,
   fenetre = globalThis.window,
@@ -55,6 +80,7 @@ export function monterEntree({
     if (!tactile) {
       demanderVerrou(canvas);
     }
+    precharger(doc);
     lance = charger()
       .then(({ lancerJeu }) => {
         fenetre.__musee = lancerJeu({ canvas, doc, fenetre });
