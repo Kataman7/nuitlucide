@@ -4,22 +4,28 @@
 html, body { height: 100%; }
 body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webkit-tap-highlight-color: transparent; }
 
-/* ---- accueil */
-.accueil {
-  position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--e-4);
-  padding: var(--e-6) var(--marge);
-  background: radial-gradient(ellipse 55% 45% at 30% 42%, var(--lampe-tache), var(--nuit-transparent) 70%), var(--nuit-800);
+/* ---- écran d'entrée : le hall endormi derrière, une seule colonne calée à gauche
+   (classe propre : .accueil appartient à la page d'accueil du site) */
+.entree-musee { position: fixed; inset: 0; max-width: none; margin: 0; padding: 0; overflow: hidden; background: var(--nuit-800); }
+.entree-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--filtre-oubli); }
+.entree-musee::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, var(--nuit-voile) 0%, var(--nuit-voile) 30%, var(--nuit-transparent) 75%);
 }
-.accueil .musee-nom { margin: 0; color: var(--brume); }
-.accueil h1 { margin: 0; max-width: 12ch; font-size: var(--t-titre-2); line-height: var(--interligne-titre); --flair: var(--flair-reveille); }
-.accueil .chapo { margin: 0; font-size: var(--t-chapeau); color: var(--brume); }
-.accueil .bouton { align-self: flex-start; margin-top: var(--e-4); }
-.touches { margin: 0; color: var(--brume); }
+.entree-tete { position: absolute; z-index: 2; top: var(--e-5); left: var(--marge); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e-1) var(--e-3); }
+.entree-horaires { color: var(--brume); font-size: var(--t-mention); }
+.entree-texte {
+  position: absolute; z-index: 2; left: var(--marge); right: var(--marge); bottom: var(--e-7);
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-4); max-width: 40rem;
+}
+.entree-texte h1 { margin: 0; max-width: 12ch; font-size: var(--t-titre-2); line-height: var(--interligne-titre); --flair: var(--flair-reveille); }
+.entree-texte .chapo { margin: 0; font-size: var(--t-chapeau); color: var(--lune); }
+.entree-texte .bouton { margin-top: var(--e-3); }
+.touches { margin: 0; color: var(--brume); font-size: var(--t-mention); }
 .touches.mobile, .tactile .touches.pc { display: none; }
 .tactile .touches.mobile { display: block; }
 .message:empty { display: none; }
 .message { margin: 0; color: var(--lampe); }
-.accueil .lien { align-self: flex-start; }
 
 /* ---- scène */
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: none; touch-action: none; outline: none; }
@@ -33,7 +39,7 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
   position: fixed; inset: 0; display: none; pointer-events: none;
   background: radial-gradient(ellipse 75% 70% at 50% 50%, var(--nuit-transparent) 55%, var(--nuit-voile) 130%);
 }
-.en-visite .accueil { display: none; }
+.en-visite .entree-musee { display: none; }
 .en-visite #scene, .en-visite .vignette { display: block; }
 .en-visite .voile { display: grid; }
 .hud { display: none; }
