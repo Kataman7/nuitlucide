@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { ATLAS_CARTES, ATLAS_ROULEAUX, ATLAS_TAPIS, canvasPeint, CASE_CARTE, peindreCartes, peindreRouleaux, peindreTapis, peindreTapisPoker, texteAjuste, TEINTES, uvCarte } from './atlas.js';
 import { ANGLES_PLACES, assiseMachine, croupierTable, HAUTEUR_TABLE, placesPoker, placesTable, POKER, ROULEAUX, TABLE } from './disposition.js';
 import { formesBuste } from './croupier3d.js';
+import { atlasDe, boiteFeutre, feutreDe, geometrieDe, materiauCuit } from './objets.js';
 import { boite, carteGeometrie, cylindre, fusionner, materiauAtlas, poser, rouleauGeometrie, sphere, teinter } from './fabrique.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const CARTES_MAX = 44;
 export const JETONS_MAX = 64;
@@ -198,7 +200,10 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   texRouleaux.colorSpace = THREE.SRGBColorSpace;
   texRouleaux.anisotropy = 4;
   const matRouleaux = new THREE.MeshBasicMaterial({ map: texRouleaux });
-  const rouleaux = [0, 1, 2].map((col) => {
+  // où sont les rouleaux et le pivot du levier : ceux des formes de repli, puis ceux de la machine de l'atelier
+  const R = { x: [...ROULEAUX.x], y: ROULEAUX.y, z: ROULEAUX.z, rayon: ROULEAUX.rayon, largeur: ROULEAUX.largeur };
+  const pivot = { ...PIVOT_LEVIER };
+  let rouleaux = [0, 1, 2].map((col) => {
     const im = new THREE.InstancedMesh(rouleauGeometrie(ROULEAUX.rayon, ROULEAUX.largeur, col), matRouleaux, machines.length);
     im.name = `casino-rouleau-${col + 1}`;
     racine.add(im);
@@ -206,10 +211,10 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   });
 
   // ---- leviers et bandeaux lumineux
-  const leviers = new THREE.InstancedMesh(fusionner(formesLevier()), new THREE.MeshBasicMaterial({ vertexColors: true }), machines.length);
+  let leviers = new THREE.InstancedMesh(fusionner(formesLevier()), new THREE.MeshBasicMaterial({ vertexColors: true }), machines.length);
   leviers.name = 'casino-leviers';
   racine.add(leviers);
-  const lumieres = new THREE.InstancedMesh(fusionner(formesLumieres()), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), machines.length);
+  let lumieres = new THREE.InstancedMesh(fusionner(formesLumieres()), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), machines.length);
   lumieres.name = 'casino-lumieres';
   racine.add(lumieres);
 
@@ -236,7 +241,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   racine.add(cartes);
 
   // ---- jetons
-  const jetonGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.007, 16);
+  const jetonGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.007, 12);
   const jetons = new THREE.InstancedMesh(jetonGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), JETONS_MAX);
   jetons.name = 'casino-jetons';
   jetons.frustumCulled = false;
@@ -254,26 +259,33 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   const TEINTES_JETONS = COULEURS_JETONS.map((c) => new THREE.Color(c));
   const uvBuf = cartesGeo.attributes.aCase;
 
+  // les derniers angles posés : un rouleau ou un levier remplacé reprend sa pose
+  const angles = machines.map(() => [0, 0, 0]);
+  const anglesLevier = machines.map(() => 0);
+  const eclats = machines.map(() => 0);
   function poserRouleau(i, r, angle) {
     const m = machines[i];
+    angles[i][r] = angle;
     e.set(angle, 0, 0);
     q.setFromEuler(e);
-    v.set(m.x + ROULEAUX.x[r], ROULEAUX.y, m.z + ROULEAUX.z);
+    v.set(m.x + R.x[r], R.y, m.z + R.z);
     m4.compose(v, q, un);
     rouleaux[r].setMatrixAt(i, m4);
     rouleaux[r].instanceMatrix.needsUpdate = true;
   }
   function poserLevier(i, angle) {
     const m = machines[i];
+    anglesLevier[i] = angle;
     e.set(angle, 0, 0);
     q.setFromEuler(e);
-    v.set(m.x + PIVOT_LEVIER.x, PIVOT_LEVIER.y, m.z + PIVOT_LEVIER.z);
+    v.set(m.x + pivot.x, pivot.y, m.z + pivot.z);
     m4.compose(v, q, un);
     leviers.setMatrixAt(i, m4);
     leviers.instanceMatrix.needsUpdate = true;
   }
   // éclat : 0 (éteint) à 1 (jackpot) ; teinte chaude de la lampe
   function eclairer(i, eclat) {
+    eclats[i] = eclat;
     coul.copy(LAMPE).multiplyScalar(0.35 + 0.9 * eclat);
     lumieres.setColorAt(i, coul);
     if (lumieres.instanceColor) lumieres.instanceColor.needsUpdate = true;
@@ -351,17 +363,131 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   jetons.setColorAt(0, TEINTES_JETONS[0]);
   poserJetons([]);
 
+  // Les objets de l'atelier : construits à part (rien n'est encore affiché), puis activer() les échange
+  // avec les formes de repli une fois leurs programmes compilés. Rend null s'il manque l'essentiel.
+  function adopterObjets(objets) {
+    const atlas = atlasDe(Object.values(objets).filter(Boolean));
+    if (!atlas || !objets.machine) return null;
+    const mat = materiauCuit(atlas);
+    const groupe = new THREE.Group();
+    groupe.name = 'casino-objets';
+    const statiques = [];
+    const placer = (g, x, z, angle = 0) => {
+      const c = g.clone();
+      if (angle) c.rotateY(angle);
+      return c.translate(x, 0, z);
+    };
+    // machines : corps et bouton fusionnés ; levier et rouleaux restent mobiles
+    const corps = geometrieDe(objets.machine, null, objets.machine, ['levier']);
+    for (const m of machines) statiques.push(placer(corps, m.x, m.z));
+    const noeudLevier = objets.machine.getObjectByName('levier');
+    const fenetres = [1, 2, 3].map((k) => objets.machine.getObjectByName(`fenetre_${k}`));
+    const nouveauxR = fenetres.every(Boolean)
+      ? { x: fenetres.map((f) => f.position.x), y: fenetres[0].position.y, z: fenetres[0].position.z - 0.015, rayon: 0.1, largeur: 0.14 }
+      : { ...R };
+    const nouveauxRouleaux = [0, 1, 2].map((col) => {
+      const im = new THREE.InstancedMesh(rouleauGeometrie(nouveauxR.rayon, nouveauxR.largeur, col), matRouleaux, machines.length);
+      im.name = `casino-rouleau-${col + 1}`;
+      return im;
+    });
+    const nouveauLevier = noeudLevier ? new THREE.InstancedMesh(geometrieDe(objets.machine, 'levier', noeudLevier), mat, machines.length) : null;
+    if (nouveauLevier) nouveauLevier.name = 'casino-leviers';
+    // le panneau du jackpot, sur le fronton au-dessus des fenêtres
+    const bandeau = new THREE.BoxGeometry(0.4, 0.09, 0.01).translate(0, 1.56, 0.232);
+    const nouvellesLumieres = new THREE.InstancedMesh(bandeau, lumieres.material, machines.length);
+    nouvellesLumieres.name = 'casino-lumieres';
+    // tables : calées sur la disposition (corde du blackjack, centre du poker), feutre peint par le casino
+    const feutresGLB = [];
+    if (objets.table_blackjack) {
+      const b = boiteFeutre(objets.table_blackjack);
+      const dz = b ? TABLE.centreZ - b.min.z : 0;
+      const g = geometrieDe(objets.table_blackjack);
+      const f = feutreDe(objets.table_blackjack, 'blackjack');
+      for (const t of tables) {
+        statiques.push(placer(g, t.x, t.z + dz));
+        if (f) feutresGLB.push(placer(f, t.x, t.z + dz));
+      }
+    }
+    if (objets.table_poker && disposition.poker) {
+      const b = boiteFeutre(objets.table_poker);
+      const c = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3();
+      const t = disposition.poker;
+      statiques.push(placer(geometrieDe(objets.table_poker), t.x - c.x, t.z - c.z));
+      const f = feutreDe(objets.table_poker, 'poker');
+      if (f) feutresGLB.push(placer(f, t.x - c.x, t.z - c.z));
+    }
+    // tabourets : machines, places du blackjack, place du visiteur au poker (les automates sont debout)
+    if (objets.tabouret) {
+      const g = geometrieDe(objets.tabouret);
+      const sieges = [...machines.map((m) => assiseMachine(m).tabouret), ...tables.flatMap((t) => placesTable(t).map((p) => p.tabouret))];
+      if (disposition.poker) sieges.push(placesPoker(disposition.poker)[0].tabouret);
+      for (const p of sieges) statiques.push(placer(g, p.x, p.z));
+    }
+    // les automates du poker : le croupier de l'atelier, debout, tourné vers la table
+    if (objets.croupier && disposition.poker) {
+      const g = geometrieDe(objets.croupier);
+      for (const p of placesPoker(disposition.poker).slice(1)) statiques.push(placer(g, p.tabouret.x, p.tabouret.z, p.angle + Math.PI));
+    }
+    const decorObjets = new THREE.Mesh(mergeGeometries(statiques, false), mat);
+    decorObjets.name = 'casino-objets-decor';
+    decorObjets.matrixAutoUpdate = false;
+    const feutreObjets = feutresGLB.length ? new THREE.Mesh(mergeGeometries(feutresGLB, false), feutre.material) : null;
+    for (const o of [decorObjets, feutreObjets, ...nouveauxRouleaux, nouveauLevier, nouvellesLumieres]) if (o) groupe.add(o);
+    for (const g of [corps, ...statiques, ...feutresGLB]) g.dispose();
+    return {
+      groupe,
+      // l'échange : les formes de repli sortent, les objets entrent, chaque pièce mobile reprend sa pose
+      activer() {
+        decor.visible = false;
+        if (feutreObjets) feutre.visible = false;
+        for (const im of rouleaux) {
+          racine.remove(im);
+          im.geometry.dispose();
+        }
+        racine.remove(lumieres);
+        lumieres.geometry.dispose();
+        Object.assign(R, nouveauxR);
+        rouleaux = nouveauxRouleaux;
+        lumieres = nouvellesLumieres;
+        if (nouveauLevier) {
+          racine.remove(leviers);
+          leviers = nouveauLevier;
+          Object.assign(pivot, { x: noeudLevier.position.x, y: noeudLevier.position.y, z: noeudLevier.position.z });
+        }
+        racine.add(groupe);
+        machines.forEach((m, i) => {
+          for (let r = 0; r < 3; r += 1) poserRouleau(i, r, angles[i][r]);
+          poserLevier(i, anglesLevier[i]);
+          m4.makeTranslation(m.x, 0, m.z);
+          lumieres.setMatrixAt(i, m4);
+          eclairer(i, eclats[i]);
+          // la machine de l'atelier a sa propre plaque « Modèle 2046 »
+          cartes.setMatrixAt(plaque + 1 + i, zero);
+        });
+        cartes.instanceMatrix.needsUpdate = true;
+        return true;
+      },
+    };
+  }
+
   const textures = [texRouleaux, texTapis, texCartes];
   return {
     racine,
     decor,
-    rouleaux,
-    leviers,
-    lumieres,
     cartes,
     jetons,
     feutres,
     textures,
+    adopterObjets,
+    get rouleaux() {
+      return rouleaux;
+    },
+    get leviers() {
+      return leviers;
+    },
+    get lumieres() {
+      return lumieres;
+    },
     poserRouleau,
     poserLevier,
     eclairer,

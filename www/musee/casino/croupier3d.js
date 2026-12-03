@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { HAUTEUR_TABLE } from './disposition.js';
 import { cylindre, fusionner, sphere, boite } from './fabrique.js';
+import { atlasDe, materiauCuit } from './objets.js';
 
 const PORCELAINE = '#ece3d3';
 const HABIT = '#1b1a24';
@@ -95,6 +96,13 @@ export function creerCroupier({ x, z, angle = 0 }) {
   let capVoulu = 0;
   let tGeste = DUREE_GESTE;
   let ouverture = 0;
+  // les nœuds animés : ceux du repli, puis ceux du modèle de l'atelier (dont la mâchoire s'ouvre vers −x)
+  let nTete = tete;
+  let nMachoire = machoire;
+  let nBras = bras;
+  let sens = 1;
+  let yeux = null;
+  const AMBRE = new THREE.Color(0xffdd95);
   return {
     racine,
     tete,
@@ -116,14 +124,45 @@ export function creerCroupier({ x, z, angle = 0 }) {
     maj(dt, t, amplitude = 0, calme = false) {
       cap += (capVoulu - cap) * Math.min(1, dt * SUIVI_TETE);
       ouverture += (amplitude * OUVERTURE - ouverture) * Math.min(1, dt * 30);
-      tete.rotation.set(calme ? 0 : Math.sin(t * 0.7) * 0.03, cap, 0);
-      machoire.rotation.x = ouverture;
+      nTete.rotation.set(calme ? 0 : Math.sin(t * 0.7) * 0.03, cap, 0);
+      nMachoire.rotation.x = sens * ouverture;
       tGeste += dt;
-      bras.rotation.x = -1.1 * geste(tGeste);
+      nBras.rotation.x = -1.1 * geste(tGeste);
+      // les yeux d'ambre s'allument quand il parle
+      if (yeux) yeux.color.copy(AMBRE).multiplyScalar(0.55 + 1.2 * ouverture / OUVERTURE);
       return ouverture > 0.002 || tGeste < DUREE_GESTE || Math.abs(capVoulu - cap) > 0.002;
     },
     get cap() {
       return cap;
+    },
+    get modele() {
+      return nTete !== tete;
+    },
+    // Le croupier de l'atelier (GLB : corps, tete, machoire, bras_droit, yeux) : préparé à part ;
+    // activer() le met à la place de la forme de repli.
+    adopter(scene) {
+      const atlas = atlasDe([scene]);
+      const t = scene.getObjectByName('tete');
+      const m = scene.getObjectByName('machoire');
+      const b = scene.getObjectByName('bras_droit');
+      if (!atlas || !t || !m || !b) return null;
+      const cuit = materiauCuit(atlas);
+      const ambre = new THREE.MeshBasicMaterial({ color: AMBRE, toneMapped: false });
+      scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const avant = o.material;
+        o.material = avant?.name === 'yeux' ? ambre : cuit;
+        avant?.dispose?.();
+      });
+      return {
+        objet: scene,
+        activer() {
+          for (const o of [corps, tete, bras]) o.visible = false;
+          racine.add(scene);
+          [nTete, nMachoire, nBras, sens, yeux] = [t, m, b, -1, ambre];
+          return true;
+        },
+      };
     },
     jeter() {
       for (const m of [corps, crane, machoire, bras]) m.geometry.dispose();

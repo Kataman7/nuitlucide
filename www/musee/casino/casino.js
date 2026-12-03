@@ -14,6 +14,7 @@ import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
 import { creerPokerSolo } from './pokerSolo.js';
 import { bandes as bandesDe } from './rouleaux.js';
+import { chargerObjets, entreesCasino, MANIFESTE_OBJETS } from './objets.js';
 import { creerSalle, toileCartes, toileRouleaux, toileTapis } from './salle3d.js';
 import { creerSons } from './sons.js';
 import { creerTableReseau } from './tableReseau.js';
@@ -48,6 +49,13 @@ export function orientation(de, vers, repere = REPERE_DEFAUT) {
 const demanderGuideDefaut = (question) =>
   fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json() : { oeuvres: [], salles: [] }));
+// les chargeurs GLB du moteur (meshopt, KTX2), créés à la demande (adresse en variable : chargée par le navigateur)
+export const URL_ASSETS = '/musee/moteur/assets.js';
+const chargeurMoteur = async (renderer) => {
+  const { creerChargeurs } = await import(/* @vite-ignore */ URL_ASSETS);
+  const ch = await creerChargeurs(renderer);
+  return (url) => ch.gltf.loadAsync(url);
+};
 
 export function creerModuleCasino({
   chargerMusee = chargerMuseeDefaut,
@@ -57,6 +65,9 @@ export function creerModuleCasino({
   reseau = true,
   WS = globalThis.WebSocket,
   style = URL_STYLE,
+  // les objets de l'atelier 3D : un chargeur (renderer) => (url) => gltf, ou null pour garder les formes de repli
+  chargeurObjets = chargeurMoteur,
+  manifesteObjets = MANIFESTE_OBJETS,
 } = {}) {
   let c = null;
 
@@ -290,7 +301,34 @@ export function creerModuleCasino({
         ui.jeter();
       },
     };
+    c.objets = remplacerParObjets(ctx, c).catch(() => false);
     return c;
+  }
+
+  // Les objets de l'atelier arrivent après coup : chargés, envoyés au GPU, compilés, puis échangés d'un coup
+  // avec les formes de repli. En cas d'échec, rien ne change.
+  async function remplacerParObjets(ctx, etat) {
+    if (!chargeurObjets || !ctx.renderer) return false;
+    const entrees = (await entreesCasino(Promise.resolve(ctx.manifeste))) ?? (await entreesCasino(manifesteObjets));
+    if (!entrees) return false;
+    const charger = await chargeurObjets(ctx.renderer);
+    const objets = await chargerObjets(entrees, charger);
+    if (c !== etat) return false;
+    const decor = etat.salle.adopterObjets(objets);
+    const croupier = objets.croupier ? etat.croupier.adopter(objets.croupier) : null;
+    if (!decor) return false;
+    const attente = new THREE.Group();
+    attente.add(decor.groupe);
+    if (croupier) attente.add(croupier.objet);
+    attente.traverse((o) => {
+      if (o.material?.map) ctx.envoyer?.(o.material.map);
+    });
+    await Promise.resolve(ctx.compiler?.(attente)).catch(() => {});
+    if (c !== etat) return false;
+    decor.activer();
+    croupier?.activer();
+    ctx.signalerMouvement?.();
+    return true;
   }
 
   return {

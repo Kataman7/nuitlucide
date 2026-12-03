@@ -30,7 +30,7 @@ export function disposition({ largeur = 20, profondeur = 14 } = {}) {
 export function assiseMachine(m) {
   return {
     tabouret: { x: m.x, z: m.z + 0.78 },
-    yeux: { x: m.x, y: 1.36, z: m.z + 1.05 },
+    yeux: { x: m.x, y: 1.28, z: m.z + 1.05 },
     regard: { x: m.x + 0.12, y: ROULEAUX.y + 0.02, z: m.z + ROULEAUX.z },
     invite: { x: m.x, y: 1.1, z: m.z + 0.6 },
   };
