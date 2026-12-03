@@ -49,8 +49,24 @@ describe('les cartels au terminal', () => {
     expect(r.headers.location).toBe(vers);
   });
 
-  it.each(['/salle/cave', '/oeuvre/inconnue', `/oeuvre/${'a'.repeat(81)}`])('laisse passer ce qui n’existe pas : %s', async (chemin) => {
-    expect((await request(appMcp().app).get(chemin).set(CURL)).status).toBe(404);
+  it.each(['/salle/cave', '/oeuvre/inconnue', `/oeuvre/${'a'.repeat(81)}`])('rend le plan des salles pour %s, sans recopier la saisie', async (chemin) => {
+    const r = await request(appMcp().app).get(chemin).set(CURL);
+    expect(r.status).toBe(404);
+    expect(r.text).toContain('  curl -sL https://musee.test/salle/espace');
+    expect(r.text).not.toContain(chemin);
+    expect(tropLarges(r.text)).toEqual([]);
+  });
+
+  it('laisse un navigateur à la page d’erreur du site', async () => {
+    const r = await request(appMcp().app).get('/salle/cave').set('Accept', 'text/html');
+    expect(r.status).toBe(404);
+    expect(r.headers['content-type']).toContain('text/html');
+  });
+
+  it('dit qu’une salle sans cartel se parcourt ailleurs, et mène au contrôle du labo', async () => {
+    const r = await request(appMcp({ musee: chargerMusee() }).app).get('/salle/labo').set(CURL);
+    expect(aPlat(r.text)).toContain('Aucun cartel à lire ici');
+    expect(r.text).toContain('Le contrôle au terminal : https://musee.test/labo');
   });
 
   it('tient sur 80 colonnes pour toutes les salles et œuvres du musée', () => {
