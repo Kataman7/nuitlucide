@@ -233,6 +233,8 @@ export function creerModuleMonde({
       if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
         st.dejaVenu = true;
         st.orbite.recaler(8);
+        // la révélation, sous-titrée (la voix seulement si le visiteur a mis le son) ; elle ne se répète pas
+        dire(st.suite.suivante('baie'));
       }
       // les textures lourdes de la Terre, à l'approche seulement
       if (!st.texturesDemandees && procheDeLaBaie(pos, st.baie, 45)) {
