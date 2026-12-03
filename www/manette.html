@@ -9,13 +9,15 @@
   <style>
     /* La manette : deux sticks et des boutons (jetons de /styles.css). */
     .pupitre { display: grid; gap: var(--e-4); justify-items: center; grid-template-columns: 1fr 1fr; grid-template-areas: "centre centre" "marche regard"; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    .pupitre-centre { grid-area: centre; display: flex; gap: var(--e-4); justify-content: center; }
+    .pupitre-centre { grid-area: centre; display: grid; gap: var(--e-3); justify-items: center; }
+    .pupitre-rang { display: flex; flex-wrap: wrap; gap: var(--e-2); justify-content: center; align-items: center; }
     .stick { position: relative; width: clamp(8rem, 40vmin, 11rem); aspect-ratio: 1; border-radius: var(--rayon-rond); border: var(--trait) solid var(--brume); touch-action: none; --jx: 0; --jy: 0; }
     .stick span { position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; border-radius: var(--rayon-rond); background: var(--lampe); translate: calc(-50% + var(--jx) * 75%) calc(-50% + var(--jy) * 75%); pointer-events: none; }
     #stick-marche { grid-area: marche; }
     #stick-regard { grid-area: regard; }
     .pupitre button { min-width: var(--bouton-hauteur); min-height: var(--bouton-hauteur); touch-action: none; }
     .pupitre .touche-a { width: 5rem; height: 5rem; border-radius: var(--rayon-rond); font-size: var(--t-chapeau); }
+    .pupitre button[data-appui] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
   </style>
 </head>
 <body class="page-manette">
@@ -30,8 +32,21 @@
     <div id="commandes" class="pupitre" hidden>
       <div id="stick-marche" class="stick" data-stick="j" role="img" aria-label="Stick gauche : pousse pour marcher, jusqu’au bord pour courir"><span></span></div>
       <div class="pupitre-centre">
-        <button type="button" data-bouton="lampe" aria-label="Lampe : allumer ou éteindre">Lampe</button>
-        <button type="button" class="touche-a" data-bouton="a" aria-label="A : ouvrir ce que tu éclaires">A</button>
+        <div class="pupitre-rang" role="group" aria-label="Actions">
+          <button type="button" data-bouton="lampe" aria-label="Lampe : allumer ou éteindre">Lampe</button>
+          <button type="button" class="touche-a" data-bouton="a" aria-label="A : agir sur ce que tu éclaires">A</button>
+          <button type="button" data-bouton="courir" aria-label="Courir : garde le doigt appuyé">Courir</button>
+        </div>
+        <div class="pupitre-rang" role="group" aria-label="Faire signe aux autres visiteurs">
+          <button type="button" data-bouton="signe-1">Salut !</button>
+          <button type="button" data-bouton="signe-2">Regarde ici</button>
+          <button type="button" data-bouton="signe-3">Bravo !</button>
+          <button type="button" data-bouton="signe-4">Suis-moi</button>
+        </div>
+        <div class="pupitre-rang" role="group" aria-label="Réglages">
+          <button type="button" data-bouton="son" aria-label="Son : couper ou remettre">Son</button>
+          <button type="button" data-bouton="menu" aria-label="Menu du musée">Menu</button>
+        </div>
       </div>
       <div id="stick-regard" class="stick" data-stick="p" role="img" aria-label="Stick droit : pousse pour tourner le regard"><span></span></div>
     </div>

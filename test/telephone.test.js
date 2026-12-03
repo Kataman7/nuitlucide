@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nettoyer } from '../src/manette/manette.js';
+import { EMOTES } from '../www/musee/multi/protocole.js';
+import { TEXTES_EMOTES } from '../www/musee/multi/calque.js';
 import { cadencer, codeDepuisChemin, demarrerTelephone, vecteurJoystickTel } from '../www/telephone.js';
 
 const page = readFileSync(path.resolve('www/manette.html'), 'utf8')
@@ -197,5 +199,46 @@ describe('les boutons', () => {
     geste(lampe, 'pointerdown', 0, 0);
     geste(lampe, 'pointerup', 0, 0);
     expect(t.relais.messages()).toEqual([{ t: 'b', id: 'lampe', appui: true }, { t: 'b', id: 'lampe', appui: false }]);
+  });
+
+  it('propose tout ce que la manette doit faire, avec les noms des signes du musée', () => {
+    monter();
+    const ids = [...document.querySelectorAll('[data-bouton]')].map((b) => b.dataset.bouton);
+    expect(ids).toEqual(['lampe', 'a', 'courir', 'signe-1', 'signe-2', 'signe-3', 'signe-4', 'son', 'menu']);
+    expect(EMOTES.map((_, i) => document.querySelector(`[data-bouton="signe-${i + 1}"]`).textContent)).toEqual(EMOTES.map((e) => TEXTES_EMOTES[e]));
+    for (const id of ids) expect(nettoyer(JSON.stringify({ t: 'b', id, appui: true }))).toEqual({ t: 'b', id, appui: true });
+  });
+
+  it('garde « courir » enfoncé jusqu’à ce que le doigt le quitte, sans doublon', () => {
+    const t = connecter();
+    const courir = document.querySelector('[data-bouton="courir"]');
+    geste(courir, 'pointerdown', 0, 0);
+    geste(courir, 'pointerdown', 0, 0);
+    expect(courir.hasAttribute('data-appui')).toBe(true);
+    geste(courir, 'pointerleave', 0, 0);
+    geste(courir, 'pointerup', 0, 0);
+    expect(t.relais.messages().map((m) => m.appui)).toEqual([true, false]);
+    expect(courir.hasAttribute('data-appui')).toBe(false);
+  });
+
+  it('se commande aussi au clavier, et lâche tout quand la liaison tombe', () => {
+    const t = connecter();
+    const a = document.querySelector('[data-bouton="a"]');
+    const touche = (type, key) => a.dispatchEvent(new KeyboardEvent(type, { key, cancelable: true }));
+    touche('keydown', 'Tab');
+    touche('keydown', 'Enter');
+    touche('keydown', 'Enter'); // répétition de la touche tenue
+    touche('keyup', 'Enter');
+    touche('keydown', ' ');
+    t.relais.fermer();
+    expect(t.relais.messages().map((m) => m.appui)).toEqual([true, false, true]);
+    expect(a.hasAttribute('data-appui')).toBe(false);
+  });
+
+  it('n’ouvre pas le menu du téléphone sur un appui long', () => {
+    connecter();
+    const appui = new Event('contextmenu', { bubbles: true, cancelable: true });
+    document.querySelector('[data-bouton="courir"]').dispatchEvent(appui);
+    expect(appui.defaultPrevented).toBe(true);
   });
 });

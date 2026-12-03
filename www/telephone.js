@@ -102,6 +102,29 @@ export function brancherStick(element, envoyer, { horloge = globalThis } = {}) {
   return { relacher };
 }
 
+// Un bouton dit quand il est pressé et quand il est lâché (« courir » se garde enfoncé), au doigt
+// comme au clavier. Un doigt qui glisse hors du bouton le lâche.
+export function brancherBouton(bouton, envoyer) {
+  const id = bouton.dataset.bouton;
+  let appuye = false;
+  const changer = (appui) => {
+    if (appui === appuye) return;
+    appuye = appui;
+    bouton.toggleAttribute('data-appui', appui);
+    envoyer({ t: 'b', id, appui });
+  };
+  bouton.addEventListener('pointerdown', () => changer(true));
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) bouton.addEventListener(type, () => changer(false));
+  for (const type of ['keydown', 'keyup']) {
+    bouton.addEventListener(type, (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault();
+      changer(type === 'keydown');
+    });
+  }
+  return { relacher: () => changer(false) };
+}
+
 export function demarrerTelephone(doc = globalThis.document, { fenetre = globalThis.window, WebSocketImpl = globalThis.WebSocket, url = urlSocket(fenetre.location), horloge = globalThis } = {}) {
   const formulaire = doc.querySelector('#rejoindre');
   const champ = doc.querySelector('#code');
@@ -120,10 +143,12 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   // « j » : marcher (au bord, courir) ; « p » : regarder, en vitesse de rotation.
   const sticks = [...doc.querySelectorAll('[data-stick]')].map((el) => brancherStick(el, (v) => envoyer({ t: el.dataset.stick, ...v }), { horloge }));
 
-  for (const bouton of doc.querySelectorAll('[data-bouton]')) {
-    bouton.addEventListener('pointerdown', () => envoyer({ t: 'b', id: bouton.dataset.bouton, appui: true }));
-    bouton.addEventListener('pointerup', () => envoyer({ t: 'b', id: bouton.dataset.bouton, appui: false }));
-  }
+  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer));
+  const toutLacher = () => {
+    for (const c of [...sticks, ...boutons]) c.relacher();
+  };
+  // Un appui long ouvrirait le menu du téléphone au milieu d'une course.
+  commandes.addEventListener('contextmenu', (e) => e.preventDefault());
 
   formulaire.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -153,7 +178,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       }
     });
     ws.addEventListener('close', () => {
-      for (const s of sticks) s.relacher();
+      toutLacher();
       if (!etat.textContent.startsWith('L’écran')) commandes.hidden = true;
       formulaire.hidden = false;
     });
