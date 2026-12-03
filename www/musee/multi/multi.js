@@ -1,14 +1,14 @@
 // Le musée partagé : les autres visiteurs, leurs lampes, leurs signes et le réveil commun.
 // Branché par le moteur (www/musee/moteur/jeu.js) avec ?multi=1 ; ?multi=12 simule 11 visiteurs
 // sans réseau, pour mesurer la fluidité. Seul, ou si le serveur ne répond pas, rien ne change.
-import { HAUTEUR_LAMPE, aEnvoyer, direction, oeuvreVisee, pointAuBord, torchesProches } from './calcul.js';
+import { HAUTEUR_LAMPE, aEnvoyer, direction, oeuvreVisee, pointAuBord, reserveTorches, torchesProchesDans } from './calcul.js';
 import { monterCalque } from './calque.js';
 import { creerEtincelles } from './etincelles.js';
 import { creerTampon } from './lissage.js';
 import { lirePosition } from './protocole.js';
 import { creerRepere, pointVise } from './repere.js';
 import { ouvrirReseau } from './reseau.js';
-import { creerSilhouettes } from './silhouettes.js';
+import { MAX_AUTRES, creerSilhouettes } from './silhouettes.js';
 
 const VISEE_MS = 200;
 const DUREE_SIGNE = 2500;
@@ -29,14 +29,32 @@ export const eclatSigne = (signe, t) => (signe ? 1 + 1.2 * Math.max(0, 1 - (t - 
 
 // Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée.
 const CENTRE_SIMULATION = { x: 0, z: 2 };
-export function simulerAutres(n, t, centre = CENTRE_SIMULATION) {
-  return Array.from({ length: n }, (_, k) => {
+const NOMS_SIMULES = Array.from({ length: 12 }, (_, k) => `Simulée ${k + 2}`);
+/** Écrit n visiteurs simulés dans vues (réutilisées), rend leur nombre. */
+export function simulerDans(vues, n, t, centre = CENTRE_SIMULATION) {
+  const m = Math.min(n, vues.length);
+  for (let k = 0; k < m; k++) {
     const a = t * 0.25 + (k * 2 * Math.PI) / n;
     const r = 3 + (k % 3);
-    const x = centre.x + Math.cos(a) * r;
-    const z = centre.z + Math.sin(a) * r;
-    return { i: k + 2, nom: `Simulée ${k + 2}`, v: [x, 1.62, z, -a, -0.1, 1] };
-  });
+    const vue = vues[k];
+    vue.i = k + 2;
+    vue.nom = NOMS_SIMULES[k];
+    vue.signe = null;
+    vue.eclat = 1;
+    const v = vue.v;
+    v[0] = centre.x + Math.cos(a) * r;
+    v[1] = 1.62;
+    v[2] = centre.z + Math.sin(a) * r;
+    v[3] = -a;
+    v[4] = -0.1;
+    v[5] = 1;
+  }
+  return m;
+}
+export function simulerAutres(n, t, centre = CENTRE_SIMULATION) {
+  const vues = Array.from({ length: n }, () => ({ v: new Array(6) }));
+  simulerDans(vues, n, t, centre);
+  return vues.map(({ i, nom, v }) => ({ i, nom, v }));
 }
 
 export function brancherMulti(
@@ -160,38 +178,74 @@ export function brancherMulti(
       });
   if (simulation) calque.presence(simulation + 1, 'la luciole qui mesure');
 
-  // ---- à chaque image
+  // ---- à chaque image, sans rien allouer : tout ce qui sert est préparé ici une fois
   const ecran = new THREE.Vector3();
+  const vues = Array.from({ length: MAX_AUTRES }, () => ({
+    i: 0,
+    nom: '',
+    v: new Array(6).fill(0),
+    signe: null,
+    eclat: 1,
+    ecran: { x: 0, y: 0, visible: false, nettete: 1, bord: null },
+    bordCalcule: { x: 0, y: 0, angle: 0 },
+  }));
+  const torches = reserveTorches();
+  const torchesVue = [];
+  let nVues = 0;
+  let tImage = 0;
+  const remplir = (a, i) => {
+    if (nVues >= vues.length) return;
+    const vue = vues[nVues];
+    if (!a.tampon.echantillon(tImage, vue.v)) return;
+    vue.i = i;
+    vue.nom = a.nom;
+    vue.signe = a.signe && a.signe.jusqua > tImage ? a.signe.e : null;
+    vue.eclat = eclatSigne(a.signe, tImage);
+    nVues += 1;
+  };
   function image() {
     const t = horloge();
-    const liste = simulation
-      ? simulerAutres(simulation, t / 1000)
-      : [...autres].map(([i, a]) => ({ i, nom: a.nom, v: a.tampon.echantillon(t), signe: a.signe && a.signe.jusqua > t ? a.signe.e : null, eclat: eclatSigne(a.signe, t) })).filter((a) => a.v);
-    silhouettes.maj(liste);
+    tImage = t;
+    nVues = 0;
+    if (simulation) nVues = simulerDans(vues, simulation, t / 1000);
+    else autres.forEach(remplir);
+    silhouettes.maj(vues, nVues);
     // vrai s'il y a quelque chose à animer : le moteur, qui rend à la demande, redessine alors l'image
-    const anime = [liste.length > 0, repere.maj(t, camera), etincelles.maj(t / 1000)].some(Boolean);
+    let anime = nVues > 0;
+    if (repere.maj(t, camera)) anime = true;
+    if (etincelles.maj(t / 1000)) anime = true;
     const largeur = fenetre?.innerWidth ?? 0;
     const hauteur = fenetre?.innerHeight ?? 0;
-    calque.placer(
-      liste.map((a) => {
-        ecran.set(a.v[0], a.v[1] + 0.35, a.v[2]);
-        const distance = ecran.distanceTo(camera.position);
-        const nettete = netteteNom(distance);
-        ecran.project(camera);
-        const dansChamp = ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
-        const visible = nettete > 0 && dansChamp;
-        // hors champ mais pas trop loin : un repère au bord de l'écran, dans sa direction
-        const bord = !dansChamp && distance <= PORTEE_REPERES ? pointAuBord(ecran.x, ecran.y, ecran.z > 1, largeur, hauteur) : null;
-        return { i: a.i, nom: a.nom, signe: a.signe, ecran: { x: ((ecran.x + 1) / 2) * largeur, y: ((1 - ecran.y) / 2) * hauteur, visible, nettete, bord } };
-      }),
-    );
-    torchesAutres?.definir(torchesProches(camera.position, liste));
+    for (let k = 0; k < nVues; k++) {
+      const a = vues[k];
+      ecran.set(a.v[0], a.v[1] + 0.35, a.v[2]);
+      const distance = ecran.distanceTo(camera.position);
+      const nettete = netteteNom(distance);
+      ecran.project(camera);
+      const dansChamp = ecran.z < 1 && Math.abs(ecran.x) < 1.1 && Math.abs(ecran.y) < 1.1;
+      const e = a.ecran;
+      e.x = ((ecran.x + 1) / 2) * largeur;
+      e.y = ((1 - ecran.y) / 2) * hauteur;
+      e.visible = nettete > 0 && dansChamp;
+      e.nettete = nettete;
+      // hors champ mais pas trop loin : un repère au bord de l'écran, dans sa direction
+      e.bord = !dansChamp && distance <= PORTEE_REPERES ? pointAuBord(ecran.x, ecran.y, ecran.z > 1, largeur, hauteur, 28, a.bordCalcule) : null;
+    }
+    calque.placer(vues, nVues);
+    if (torchesAutres) {
+      const n = torchesProchesDans(camera.position, vues, nVues, torches);
+      torchesVue.length = n;
+      for (let k = 0; k < n; k++) torchesVue[k] = torches[k];
+      torchesAutres.definir(torchesVue);
+    }
     if (!liaison) return anime;
-    // ma position, au rythme demandé, seulement si je ne suis pas seul
-    const v = lirePosition([camera.position.x, camera.position.y, camera.position.z, etat?.yaw ?? 0, etat?.pitch ?? 0, torche?.allumee ? 1 : 0]);
-    if (aEnvoyer({ v, precedent: moi.precedent, depuis: t - moi.envoi, hz: moi.hz, seuls: moi.n < 2 }) && liaison.envoyer({ t: 'p', v })) {
-      moi.envoi = t;
-      moi.precedent = v;
+    // ma position, au rythme demandé, seulement si je ne suis pas seul (calculée seulement quand elle part)
+    if (moi.n >= 2 && t - moi.envoi >= 1000 / moi.hz) {
+      const v = lirePosition([camera.position.x, camera.position.y, camera.position.z, etat?.yaw ?? 0, etat?.pitch ?? 0, torche?.allumee ? 1 : 0]);
+      if (aEnvoyer({ v, precedent: moi.precedent, depuis: t - moi.envoi, hz: moi.hz, seuls: false }) && liaison.envoyer({ t: 'p', v })) {
+        moi.envoi = t;
+        moi.precedent = v;
+      }
     }
     // l'œuvre que vise ma lampe, pour le réveil commun
     if (t - moi.visee >= VISEE_MS) {

@@ -13,9 +13,23 @@ export function signeDe(s) {
   return Number.isInteger(n) && n >= 1 && n <= EMOTES.length ? EMOTES[n - 1] : null;
 }
 
-export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.document, fenetre = globalThis.window } = {}) {
+export const DUREE_OEUVRES = 2000;
+
+export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.document, fenetre = globalThis.window, horloge = () => globalThis.performance.now() } = {}) {
   let multi = null;
   let rappel = null;
+  let desabonner = null;
+  // ctx.oeuvres() reconstruit sa liste à chaque appel : on la garde 2 s
+  let oeuvres = null;
+  let lueA = -Infinity;
+  const oeuvresDe = (ctx) => {
+    const t = horloge();
+    if (!oeuvres || t - lueA >= DUREE_OEUVRES) {
+      oeuvres = ctx.oeuvres?.() ?? [];
+      lueA = t;
+    }
+    return oeuvres;
+  };
   return {
     nom: 'multi',
     monter(ctx) {
@@ -37,7 +51,7 @@ export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.do
           },
         },
         torche: ctx.torche,
-        oeuvres: () => ctx.oeuvres?.() ?? [],
+        oeuvres: () => oeuvresDe(ctx),
         reveil: ctx.reveiller ? { maj: (id) => ctx.reveiller(id) } : undefined,
         torchesAutres: ctx.torchesAutres,
         surImage: (f) => {
@@ -45,7 +59,8 @@ export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.do
         },
       });
       // les signes envoyés par la manette (boutons signe-1 à signe-4)
-      ctx.entrees?.surSigne?.((s) => {
+      // surSigne rend une fonction de désabonnement, appelée au démontage
+      desabonner = ctx.entrees?.surSigne?.((s) => {
         const e = signeDe(s);
         if (e) multi?.signe(e);
       });
@@ -54,6 +69,8 @@ export function creerModuleMulti({ brancher = brancherMulti, doc = globalThis.do
       return Boolean(rappel?.());
     },
     demonter() {
+      if (typeof desabonner === 'function') desabonner();
+      desabonner = null;
       multi?.arreter();
       multi = null;
       rappel = null;
