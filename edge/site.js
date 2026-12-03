@@ -33,6 +33,24 @@ function avecEntetes(reponse, entetes) {
 
 const pageHtml = (reponse) => (reponse.headers.get('content-type') ?? '').includes('text/html');
 
+// Ajoute un fragment HTML à la fin de <body>, en flux (HTMLRewriter du runtime Workers).
+const ajouterAuCorps = (reponse, fragment) =>
+  new HTMLRewriter()
+    .on('body', {
+      element(corps) {
+        corps.append(fragment, { html: true });
+      },
+    })
+    .transform(reponse);
+
+// Attend que le visiteur soit entré dans le musée, puis branche le client du musée partagé.
+export const SCRIPT_ESSAI_MULTI = `<script type="module">
+import * as THREE from 'three';
+const { brancherMulti } = await import('/musee/multi/multi.js');
+const jeu = await new Promise((ok) => { const t = setInterval(() => { if (window.__musee) { clearInterval(t); ok(window.__musee); } }, 300); });
+window.__multi = brancherMulti({ THREE, scene: jeu.moteur.scene, camera: jeu.moteur.camera, etat: jeu.etat, torche: jeu.torche, oeuvres: jeu.monde.oeuvres, reveil: jeu.reveil, tactile: jeu.moteur.tactile });
+</script>`;
+
 /**
  * @param {object} deps
  * @param {(req: Request) => Promise<Response>} [deps.versOrigine] fetch vers le serveur d'origine
@@ -45,6 +63,7 @@ export function creerSite({
   qr = renderSVG,
   code = tirerCode,
   horloge = Date.now,
+  reecrire = ajouterAuCorps,
 } = {}) {
   // ---------- Origine ----------
   function requeteOrigine(requete, url, env) {
@@ -123,6 +142,17 @@ export function creerSite({
     return reponse;
   }
 
+  // ---------- Essai du musée partagé avant son intégration au moteur ----------
+  // Seulement là où MULTI_ESSAI est posé (préproduction), sur /musee/?multi=… : le client est
+  // branché sur le jeu déjà lancé (window.__musee), sans toucher aux fichiers du moteur.
+  const essaiMulti = (env, url, fichier) => env.MULTI_ESSAI === '1' && fichier === '/musee/index.html' && url.searchParams.has('multi');
+  function injecterMulti(reponse) {
+    const sansCache = new Response(reponse.body, reponse);
+    sansCache.headers.delete('etag');
+    sansCache.headers.set('Cache-Control', 'no-store');
+    return reecrire(sansCache, SCRIPT_ESSAI_MULTI);
+  }
+
   // ---------- Fichiers statiques ----------
   // La liste écrite par edge/construire.js, lue une fois par instance ; sans elle, on essaie.
   let liste = null;
@@ -148,7 +178,8 @@ export function creerSite({
       if (requete.method === 'GET' && reponse.status === 200 && page) compterVue(requete, url, env, ctx);
       // Une page a aussi une version texte pour curl, à la même adresse.
       const negociation = page ? { Vary: 'Accept, User-Agent' } : {};
-      return avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique') });
+      const servie = avecEntetes(reponse, { ...ENTETES_SECURITE, ...negociation, 'Cache-Control': cachePour(fichier), ...marque(env, 'statique') });
+      return essaiMulti(env, url, fichier) ? injecterMulti(servie) : servie;
     }
     return origine(requete, url, env, ctx); // pas de fichier : peut-être une route du serveur
   }
