@@ -42,9 +42,15 @@ function versRacine(r) {
     resume: chaine(r.resume),
     texte: chaine(r.texte),
     qui: chaine(r.qui),
+    date: chaine(r.date) || null,
+    lieu: chaine(r.lieu) || null,
     source: adresse(r.source),
     sourceNom: chaine(r.sourceNom) || null,
     sourceDate: chaine(r.sourceDate) || null,
+    visuel: chaine(r.visuel) || null,
+    credit: chaine(r.credit) || null,
+    creditUrl: adresse(r.creditUrl),
+    alt: chaine(r.alt) || null,
   };
 }
 

@@ -44,6 +44,8 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   const salles = () => musee.salles.map((s) => ({ id: s.id, nom: s.nom }));
   const enBref = ({ titre, annee, source }) => ({ titre, annee, source });
   const apercu = (o) => ({ id: o.id, titre: o.titre, annee: o.annee, salle: musee.nomSalle(o.salle), type: o.type, resume: o.resume, ...(o.source ? { source: o.source } : {}), ...(o.racine ? { racine: enBref(o.racine) } : {}), lien: lien('oeuvre', o.id) });
+  // Les visuels du site sont rangés par chemin : un assistant a besoin de l'adresse entière.
+  const image = (v) => (v?.startsWith('/') ? `${site}${v}` : (v ?? undefined));
   const inconnue = (id) => refus(`Aucune œuvre « ${id} » dans le musée. Utilise chercher_oeuvre pour trouver son identifiant.`);
 
   server.registerTool(
@@ -102,7 +104,7 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
     {
       title: 'Raconter une œuvre',
       description:
-        'Renvoie le cartel complet d’une œuvre : le souvenir tel qu’on le raconte en 2046, qui l’a fait, sa racine (la réussite bien réelle dont il est né, avec sa source datée), son nombre de réveils et le lien pour la voir. À utiliser avant de raconter une œuvre en détail, pour citer la source de sa racine.',
+        'Renvoie le cartel complet d’une œuvre : le souvenir tel qu’on le raconte en 2046, qui l’a fait, sa racine (la réussite bien réelle dont il est né, avec sa date, son lieu, sa photo créditée et sa source datée), son nombre de réveils et le lien pour la voir. À utiliser avant de raconter une œuvre en détail, pour citer la source de sa racine.',
       inputSchema: { id: identifiant },
       annotations: LECTURE,
     },
@@ -121,9 +123,9 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
         lieu: o.lieu ?? undefined,
         inventaire: o.inventaire ?? undefined,
         ...(futur ? { avertissement } : { sourceNom: o.sourceNom ?? undefined, sourceDate: o.sourceDate ?? undefined }),
-        racine: o.racine ?? undefined,
+        racine: o.racine ? { ...o.racine, visuel: image(o.racine.visuel) } : undefined,
         rarete: o.rarete,
-        visuel: o.visuel?.startsWith('/') ? `${site}${o.visuel}` : (o.visuel ?? undefined),
+        visuel: image(o.visuel),
         credit: o.credit ?? undefined,
         reveils: souvenirs.reveilsDe(o.id),
       });

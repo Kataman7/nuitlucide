@@ -115,6 +115,7 @@ describe('raconter_oeuvre', () => {
     const r = await outil(app, 'raconter_oeuvre', { id: 'jardin-orbital' });
     expect(r.phrase).toContain('Né d’un fait réel : La salade cultivée dans la station spatiale (2015).');
     expect(r.donnees.racine).toMatchObject({ sourceNom: 'NASA', sourceDate: '2015-08-10', source: 'https://science.nasa.gov/mission/station/' });
+    expect(r.donnees.racine).toMatchObject({ date: '10 août 2015', lieu: 'Station spatiale internationale', visuel: 'https://musee.test/assets/laitue.webp', credit: 'NASA', alt: 'Une laitue sous des lampes roses.' });
     expect(r.donnees.avertissement).toContain('Sa racine, elle, est un fait réel');
   });
 });
