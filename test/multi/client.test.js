@@ -184,6 +184,10 @@ describe('brancherMulti', () => {
     t += 150;
     rappels[0](0.016, t / 1000);
     expect(torches.at(-1)).toHaveLength(2);
+    const premiere = torches.at(-1)[0];
+    rappels[0](0.016, t / 1000);
+    expect(torches.at(-1)).toBe(torches.at(-2)); // le même tableau, réutilisé d'une image à l'autre
+    expect(torches.at(-1)[0]).toBe(premiere);
     expect(document.querySelectorAll('.multi-nom')).toHaveLength(2);
     expect(document.body.textContent).toContain('Salut !');
     // je bouge : ma position part, puis l'œuvre que vise ma lampe

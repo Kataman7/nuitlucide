@@ -14,7 +14,7 @@ const salles = lire('salles.json');
 const listeOeuvres = Array.isArray(oeuvres) ? oeuvres : oeuvres.oeuvres;
 const listeSalles = Array.isArray(salles) ? salles : salles.salles;
 
-const TYPES = new Set(['evenement', 'salle', 'oeuvre', 'endormie', 'radio', 'secret', 'ambiance', 'effet', 'croupier', 'assise', 'evenement-monde', 'borne']);
+const TYPES = new Set(['evenement', 'salle', 'oeuvre', 'endormie', 'radio', 'secret', 'ambiance', 'effet', 'croupier', 'assise', 'evenement-monde', 'borne', 'audiodescription']);
 // Baie d'observation et borne des souvenirs du futur (station orbitale) : clés attendues par le monde.
 const CLES_MONDE = { assise: new Set(['baie', 'galerie']), 'evenement-monde': new Set(['aurore', 'vaisseau']), borne: new Set(['souvenir-futur', 'souvenir-futur-merci']) };
 const EVENEMENTS = new Set(['entree-avec-son', 'premiers-pas', 'relance', 'dix-reveils', 'tous-reveilles', 'hasard', 'code-1639', 'final-1639', 'reveil-commun', 'erreur-404']);
@@ -66,7 +66,7 @@ describe('manifeste des voix', () => {
     for (const { id, declencheur: d } of voix.sons) {
       expect(TYPES.has(d.type), id).toBe(true);
       if (d.type === 'salle' || d.type === 'ambiance') expect(idsSalles.has(d.cle), id).toBe(true);
-      if (d.type === 'oeuvre') expect(idsOeuvres.has(d.cle), id).toBe(true);
+      if (d.type === 'oeuvre' || d.type === 'audiodescription') expect(idsOeuvres.has(d.cle), id).toBe(true);
       if (d.type === 'evenement') expect(EVENEMENTS.has(d.cle), id).toBe(true);
       if (d.type === 'secret') expect(SECRETS.has(d.cle), id).toBe(true);
       if (d.type === 'effet') expect(EFFETS.has(d.cle), id).toBe(true);
@@ -79,6 +79,16 @@ describe('manifeste des voix', () => {
     const parOeuvre = voix.sons.filter((s) => s.declencheur.type === 'oeuvre');
     expect(new Set(parOeuvre.map((s) => s.declencheur.cle)).size).toBe(parOeuvre.length);
     for (const s of parOeuvre) expect(s.spatial, s.id).toBe(true);
+  });
+
+  it('décrit à l’oreille chaque œuvre, une seule fois, en rappelant qu’elle vient du futur', () => {
+    const pistes = voix.sons.filter((s) => s.declencheur.type === 'audiodescription');
+    expect(new Set(pistes.map((s) => s.declencheur.cle)).size).toBe(pistes.length);
+    for (const s of pistes) {
+      const o = listeOeuvres.find((x) => x.id === s.declencheur.cle);
+      expect(s.texte.startsWith(o.titre.replace(/\s*\.$/, '')), s.id).toBe(true);
+      expect(s.texte, s.id).toMatch(/souvenir du futur/);
+    }
   });
 
   it('présente chaque souvenir du futur comme tel', () => {

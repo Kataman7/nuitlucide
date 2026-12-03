@@ -26,7 +26,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 // la page d'entrée, avec un document qui fabrique des canevas avec ou sans WebGL 2
 function page({ webgl = true, bouton = true, scene = true, message = true } = {}) {
   document.body.innerHTML = [
-    bouton ? '<button id="entrer" type="button">Entrer</button>' : '',
+    bouton ? '<button id="entrer" type="button">Entrer</button><button id="entrer-sans-son" type="button">Sans le son</button>' : '',
     scene ? '<canvas id="scene"></canvas>' : '',
     message ? '<p id="message"></p>' : '',
   ].join('');
@@ -122,9 +122,43 @@ describe('entrer dans le musée', () => {
     expect(canvas.requestPointerLock).toHaveBeenCalledTimes(1);
     expect(canvas.requestPointerLock.mock.invocationCallOrder[0]).toBeLessThan(charger.mock.invocationCallOrder[0]);
     expect(await promesse).toBe(resultat);
-    expect(lancerJeu).toHaveBeenCalledWith({ canvas, doc, fenetre: souris });
+    expect(lancerJeu).toHaveBeenCalledWith({ canvas, doc, fenetre: souris, audio: null });
     // le jeu lancé reste joignable depuis la fenêtre
     expect(souris.__musee).toBe(resultat);
+  });
+
+  it('« Entrer avec le son » crée le contexte audio dans le clic ; « sans le son », aucun', async () => {
+    const { doc, canvas } = page();
+    const { charger, lancerJeu } = jeuSimule();
+    class FauxContexte {
+      resume = vi.fn(() => Promise.resolve());
+    }
+    const fenetre = { ...souris, AudioContext: FauxContexte };
+    monterEntree({ doc, fenetre, charger });
+    document.querySelector('#entrer').click();
+    await new Promise((r) => setTimeout(r, 0));
+    const { audio } = lancerJeu.mock.calls[0][0];
+    expect(audio).toBeInstanceOf(FauxContexte);
+    expect(audio.resume).toHaveBeenCalled();
+    // un contexte qui refuse de naître : on entre quand même, sans le son
+    const casse = page();
+    const autre = jeuSimule();
+    monterEntree({ doc: casse.doc, fenetre: { ...souris, AudioContext: class {
+      constructor() {
+        throw new Error('refus');
+      }
+    } }, charger: autre.charger });
+    document.querySelector('#entrer').click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(autre.lancerJeu.mock.calls[0][0].audio).toBeNull();
+    // sans le son
+    const sans = page();
+    const troisieme = jeuSimule();
+    monterEntree({ doc: sans.doc, fenetre: { ...souris, AudioContext: FauxContexte }, charger: troisieme.charger });
+    document.querySelector('#entrer-sans-son').click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(troisieme.lancerJeu.mock.calls[0][0]).toMatchObject({ canvas: sans.canvas, audio: null });
+    expect(canvas).toBeDefined();
   });
 
   it('charge jeu.js à la demande par défaut', async () => {
@@ -135,7 +169,7 @@ describe('entrer dans le musée', () => {
     expect(lancerJeu).not.toHaveBeenCalled();
     expect(await entree.entrer()).toBe('jeu lancé');
     expect(souris.__musee).toBe('jeu lancé');
-    expect(lancerJeu).toHaveBeenCalledWith({ canvas, doc, fenetre: souris });
+    expect(lancerJeu).toHaveBeenCalledWith({ canvas, doc, fenetre: souris, audio: null });
   });
 
   it('ne lance le jeu qu’une fois, même sur plusieurs clics', async () => {
