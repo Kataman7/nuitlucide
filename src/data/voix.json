@@ -54,6 +54,10 @@
       "nom": "Les lucioles",
       "volume": 0.8
     },
+    "croupier": {
+      "nom": "Le croupier automate",
+      "volume": 0.9
+    },
     "ambiance": {
       "nom": "Les nappes d’ambiance",
       "volume": 0.25
@@ -1246,6 +1250,524 @@
       "duree": 19.19,
       "volume": 0.9,
       "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-accueil",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "accueil"
+      },
+      "texte": "Bienvenue à la table des souvenirs. Faites vos jeux.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-accueil.8aa837fa7e.mp3",
+      "duree": 2.97,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-mise",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "mise"
+      },
+      "texte": "Combien misez-vous ?",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-mise.55562cf346.mp3",
+      "duree": 1.07,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-rien-ne-va-plus",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "rien-ne-va-plus"
+      },
+      "texte": "Rien ne va plus.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-rien-ne-va-plus.4ff635da2d.mp3",
+      "duree": 1.02,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-melange",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "melange"
+      },
+      "texte": "Je mélange le sabot.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-melange.6011bda1cf.mp3",
+      "duree": 1.49,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-carte",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "carte"
+      },
+      "texte": "Carte ?",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-carte.b401f66e3e.mp3",
+      "duree": 0.76,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-encore",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "encore"
+      },
+      "texte": "Encore une ?",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-encore.0c7e694ba8.mp3",
+      "duree": 0.75,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-vingt-et-un",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "vingt-et-un"
+      },
+      "texte": "Vingt et un !",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-vingt-et-un.a4128d3c70.mp3",
+      "duree": 1.1,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-croupier-tire",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "croupier-tire"
+      },
+      "texte": "Le croupier tire.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-croupier-tire.a51951d31d.mp3",
+      "duree": 1.2,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-croupier-reste",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "croupier-reste"
+      },
+      "texte": "Le croupier reste.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-croupier-reste.e042933586.mp3",
+      "duree": 1.45,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-croupier-saute",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "croupier-saute"
+      },
+      "texte": "Le croupier saute. La table paie.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-croupier-saute.3372436db1.mp3",
+      "duree": 2.11,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-joueur-saute",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "joueur-saute"
+      },
+      "texte": "Vous sautez. La maison garde la mise.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-joueur-saute.537695f471.mp3",
+      "duree": 2.46,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-gagne",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "gagne"
+      },
+      "texte": "Vous gagnez. La table vous paie.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-gagne.f3df3bdba3.mp3",
+      "duree": 2.27,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-perd",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "perd"
+      },
+      "texte": "La banque gagne… cette fois.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-perd.68f0e5f08a.mp3",
+      "duree": 2.45,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-egalite",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "egalite"
+      },
+      "texte": "Égalité. Votre mise vous revient.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-egalite.dc96a4454d.mp3",
+      "duree": 2.39,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-double",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "double"
+      },
+      "texte": "Doublé. Une seule carte, pas une de plus.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-double.43adce577a.mp3",
+      "duree": 3.4,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-sans-jetons",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "sans-jetons"
+      },
+      "texte": "Plus de jetons ? Réveillez un souvenir, il vous en rapportera.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-sans-jetons.0d910ff2d1.mp3",
+      "duree": 3.78,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-a-vous",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "a-vous"
+      },
+      "texte": "À vous.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-a-vous.4148cc75d4.mp3",
+      "duree": 0.71,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-joueur-suivant",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "joueur-suivant"
+      },
+      "texte": "Joueur suivant.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-joueur-suivant.08b3cd16e4.mp3",
+      "duree": 1.04,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-attente",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "attente"
+      },
+      "texte": "On attend les autres joueurs.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-attente.60172bf00a.mp3",
+      "duree": 1.47,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-jackpot",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "jackpot"
+      },
+      "texte": "Jackpot ! La machine a réveillé une légende.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-jackpot.cc14b83185.mp3",
+      "duree": 3.26,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-au-revoir",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "au-revoir"
+      },
+      "texte": "Au revoir. Que la lampe vous garde.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-au-revoir.77f160c335.mp3",
+      "duree": 2.74,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-blackjack",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "blackjack"
+      },
+      "texte": "Blackjack ! Les souvenirs paient trois contre deux.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-blackjack.6150dc3f9f.mp3",
+      "duree": 3.22,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "croupier-banque",
+      "personnage": "croupier",
+      "declencheur": {
+        "type": "croupier",
+        "cle": "banque"
+      },
+      "texte": "Ici, la banque gagne toujours : elle vous fait découvrir.",
+      "url": "https://medias.nuitlucide.fr/audio/croupier/croupier-banque.c0a2ca8cd0.mp3",
+      "duree": 4.75,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-revelation",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "Oui, c’est bien elle. Le musée tourne autour de la Terre depuis 2041. Les œuvres voulaient voir d’où elles venaient.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-revelation.0a4889973d.mp3",
+      "duree": 7.33,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-feux",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "Tu vois les taches brunes, au nord ? Les grands feux des années 2030. Regarde leurs bords : le vert revient, un peu plus chaque printemps.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-feux.7c53202187.mp3",
+      "duree": 9.6,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-cotes",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "Les côtes ont changé. On a reculé des villes entières plutôt que de bâtir des murs. Ça a pris vingt ans, et personne ne le regrette.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-cotes.05b76e04ed.mp3",
+      "duree": 7.96,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-lumieres",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "La nuit, les villes brillent moins qu’avant. Ce n’est pas une panne. On éclaire enfin ce qui sert.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-lumieres.f5c1164e85.mp3",
+      "duree": 7.03,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-sahel",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "Cette bande verte sous le Sahara, c’est la Grande Muraille verte. En 2026, beaucoup la croyaient impossible.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-sahel.c4ddca77a5.mp3",
+      "duree": 7.22,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-soleil",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "Ici, le soleil se lève seize fois par jour. Le gardien de nuit a dû renégocier ses horaires.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-soleil.bbdaff76b0.mp3",
+      "duree": 5.91,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-baie-reparer",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "baie"
+      },
+      "texte": "Toutes les tempêtes ne sont pas passées. Mais on a appris à vivre avec, et à réparer derrière.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-baie-reparer.ddee4a980d.mp3",
+      "duree": 5.65,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-aurore",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement-monde",
+        "cle": "aurore"
+      },
+      "texte": "Une aurore, près du pôle. Le Soleil nous envoie ses particules, et la Terre répond en couleurs.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-aurore.13a556287f.mp3",
+      "duree": 5.07,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-vaisseau",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "evenement-monde",
+        "cle": "vaisseau"
+      },
+      "texte": "Le cargo de six heures douze. Il monte des graines et redescend nos déchets triés. Toujours à l’heure.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-vaisseau.cd6324c191.mp3",
+      "duree": 5.75,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-galerie-etoiles",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "galerie"
+      },
+      "texte": "Tu as vu les étoiles, dans la verrière du hall ? Elles bougent. Ce n’est pas le ciel, c’est nous. Le musée tourne, tout doucement.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-galerie-etoiles.6edd0dd4c0.mp3",
+      "duree": 8.03,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-galerie-fenetre",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "galerie"
+      },
+      "texte": "Au bout de la galerie, il y a une fenêtre. Va voir. Je n’en dis pas plus.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-galerie-fenetre.3b05188710.mp3",
+      "duree": 4.13,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-galerie-banc",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "assise",
+        "cle": "galerie"
+      },
+      "texte": "Le banc de musée, quelle invention. Personne n’a jamais pensé à l’exposer.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-galerie-banc.5269b656b3.mp3",
+      "duree": 4.78,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-borne-accueil",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "borne",
+        "cle": "souvenir-futur"
+      },
+      "texte": "Ici, on expose les souvenirs que les visiteurs rapportent du futur. Choisis le tien, je l’écris pour toi.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-borne-accueil.767636aa5d.mp3",
+      "duree": 5.18,
+      "volume": 1,
+      "spatial": false,
+      "boucle": false
+    },
+    {
+      "id": "monde-borne-merci",
+      "personnage": "conservateur",
+      "declencheur": {
+        "type": "borne",
+        "cle": "souvenir-futur-merci"
+      },
+      "texte": "Ton souvenir est au mur. Il y restera jusqu’au matin.",
+      "url": "https://medias.nuitlucide.fr/audio/monde-borne-merci.f8d6dbe432.mp3",
+      "duree": 3.28,
+      "volume": 1,
+      "spatial": false,
       "boucle": false
     },
     {
