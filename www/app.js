@@ -170,7 +170,7 @@ export function demarrer(doc = document) {
 
   messageConsole();
   if (lireStockage('sessionStorage', 'nl-intro') === 'vue') intro.terminer();
-  else intro.jouer();
+  else void intro.jouer();
   return { lampe, intro };
 }
 

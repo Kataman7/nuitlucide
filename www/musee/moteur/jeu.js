@@ -42,7 +42,7 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
   const reveil = creerReveil({
     surReveil: (id) => {
       emettreReveil(fenetre, parId.get(id), reveil.trouvees);
-      signalerReveil(id, fenetre.fetch?.bind(fenetre));
+      void signalerReveil(id, fenetre.fetch?.bind(fenetre));
       if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
   });

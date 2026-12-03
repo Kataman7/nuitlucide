@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { cheminLocal } from '../src/securite.js';
 import { createStore } from '../src/data/store.js';
 import { createLogger } from '../src/logs/logger.js';
 
@@ -54,6 +55,13 @@ describe('sécurité et adresse canonique', () => {
     expect(http.headers.location).toBe('https://nuitlucide.fr/stats?x=1');
     const www = await request(app).get('/').set({ ...BROWSER, 'X-Forwarded-Proto': 'https', Host: 'www.nuitlucide.fr' });
     expect(www.headers.location).toBe('https://nuitlucide.fr/');
+  });
+  it('ne redirige que vers l’hôte prévu, et seulement vers un chemin local', async () => {
+    const { app } = make();
+    const autre = await request(app).get('/').set({ ...BROWSER, ...HTTP, Host: 'www.ailleurs.example' });
+    expect(autre.status).toBe(200);
+    expect(cheminLocal('/salle?x=1')).toBe('/salle?x=1');
+    for (const piege of ['//ailleurs.example/x', '/\\ailleurs.example', 'https://ailleurs.example', '', undefined]) expect(cheminLocal(piege)).toBe('/');
   });
   it('ne redirige jamais curl, ni un envoi, ni un visiteur déjà en https', async () => {
     const { app } = make();

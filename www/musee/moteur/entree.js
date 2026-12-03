@@ -1,5 +1,17 @@
 // Entrée du musée : rien de lourd avant le clic. Le clic verrouille la souris (dans le geste même) puis charge la 3D.
 
+// Verrou de la souris : un refus, immédiat ou différé, n'empêche jamais d'entrer ;
+// un clic sur la scène le redemandera.
+function demanderVerrou(canvas) {
+  let demande;
+  try {
+    demande = canvas.requestPointerLock?.();
+  } catch {
+    return;
+  }
+  demande?.catch?.(() => {});
+}
+
 export function sansWebGL(doc = globalThis.document) {
   const c = doc.createElement('canvas');
   return !(c.getContext?.('webgl2'));
@@ -21,11 +33,7 @@ export function monterEntree({ doc = globalThis.document, fenetre = globalThis.w
     }
     doc.body.classList.add('en-visite');
     if (!tactile) {
-      try {
-        canvas.requestPointerLock?.()?.catch?.(() => {});
-      } catch {
-        /* verrou refusé : un clic sur la scène le redemandera */
-      }
+      demanderVerrou(canvas);
     }
     lance = charger()
       .then(({ lancerJeu }) => {

@@ -72,7 +72,13 @@ export function enPhrase(b) {
 
 /* v8 ignore start -- lecture du fichier passé en ligne de commande */
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const b = bilan(JSON.parse(readFileSync(process.argv[2], 'utf8')));
+  const dossier = path.resolve(process.cwd());
+  const fichier = path.resolve(dossier, String(process.argv[2] ?? ''));
+  if (!fichier.startsWith(dossier + path.sep) || !fichier.endsWith('.json')) {
+    console.error('Usage : node bilan.mjs <fichier.json du dossier courant>');
+    process.exit(2);
+  }
+  const b = bilan(JSON.parse(readFileSync(fichier, 'utf8')));
   console.log(JSON.stringify(b, null, 2));
   console.log(enPhrase(b));
 }

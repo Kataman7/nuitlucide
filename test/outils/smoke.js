@@ -3,7 +3,14 @@
 //   node test/outils/smoke.js https://notre-site.exemple
 // Contrôle : HTML pour un navigateur, texte 80 colonnes pour curl (en < 10 s),
 // API, santé, MCP, pages légales. Code de sortie 1 si un contrôle échoue.
-const base = (process.argv[2] ?? process.env.PUBLIC_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+// Seules nos propres adresses sont vérifiées : la cible est choisie dans une liste fixe.
+const CIBLES = ['https://nuitlucide.fr', 'http://localhost:3000', 'http://127.0.0.1:3000'];
+const demande = (process.argv[2] ?? process.env.PUBLIC_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const base = CIBLES.find((c) => c === demande);
+if (!base) {
+  console.error(`Adresse non prévue. Cibles : ${CIBLES.join(', ')}`);
+  process.exit(2);
+}
 const results = [];
 
 async function check(nom, fn) {

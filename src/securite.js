@@ -18,13 +18,23 @@ export function schemaVisiteur(req) {
   return transfere === 'http' || transfere === 'https' ? transfere : null;
 }
 
+// L'hôte de redirection vient de la configuration, jamais de l'en-tête Host du visiteur.
+const HOTE_CANONIQUE = new URL(process.env.PUBLIC_URL ?? 'https://nuitlucide.fr').host;
+
+// Seul un chemin local (« /… », jamais « //… ») est gardé ; sinon on renvoie vers l'accueil.
+export function cheminLocal(url) {
+  const chemin = String(url ?? '');
+  return chemin.startsWith('/') && !chemin.startsWith('//') && !chemin.startsWith('/\\') ? chemin : '/';
+}
+
 export function securite() {
   return (req, res, next) => {
     res.set(ENTETES);
     if ((req.method !== 'GET' && req.method !== 'HEAD') || isTerminalClient(req)) return next();
     const hote = String(req.headers.host ?? '');
     const nu = hote.replace(/^www\./i, '');
-    if (schemaVisiteur(req) === 'http' || (nu !== hote && nu)) return res.redirect(301, `https://${nu}${req.originalUrl}`);
+    if (nu !== HOTE_CANONIQUE) return next();
+    if (schemaVisiteur(req) === 'http' || nu !== hote) return res.redirect(301, new URL(cheminLocal(req.originalUrl), `https://${HOTE_CANONIQUE}`).href);
     return next();
   };
 }
