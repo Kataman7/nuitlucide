@@ -1,0 +1,230 @@
+// Le casino des souvenirs : un module du musée 3D, monté quand le visiteur approche de sa salle.
+// On s'assoit d'un seul geste (E au clavier, A à la manette, un toucher) devant une machine à sous
+// ou à la table de blackjack, et on joue sur place, avec les jetons gagnés en réveillant les
+// œuvres. Échap ou B pour se lever. Contrat du moteur : jeu.brancher(module), ctx.interactions,
+// ctx.assise, ctx.ui, ctx.jetons, ctx.sons.
+import * as THREE from 'three';
+import { alea } from '../../machine.js';
+import { creerCaisse } from '../../jetons.js';
+import { assiseMachine, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
+import { creerCroupier } from './croupier3d.js';
+import { chargerStyle, creerInterface, URL_STYLE } from './interface.js';
+import { creerJeuMachines, ECLAT } from './jeuMachines.js';
+import { creerJeuTable } from './jeuTable.js';
+import { bandes as bandesDe } from './rouleaux.js';
+import { creerSalle } from './salle3d.js';
+import { creerSons } from './sons.js';
+import { creerTableReseau } from './tableReseau.js';
+import { creerTableSolo } from './tableSolo.js';
+import { chargerManifeste, creerVoix } from './voix.js';
+
+export const NOM = 'casino';
+export const RAYON_INVITE = 1.1;
+export const AIDE = {
+  machine: 'E, A ou Entrée : tirer le levier · Échap ou B : se lever',
+  table: 'Flèches : choisir · E, A ou Entrée : valider · Échap ou B : se lever',
+};
+// Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
+export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
+const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
+
+const demanderGuideDefaut = (question) =>
+  fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json() : { oeuvres: [], salles: [] }));
+
+export function creerModuleCasino({
+  chargerMusee = chargerMuseeDefaut,
+  demanderGuide = demanderGuideDefaut,
+  manifesteVoix = null,
+  hasard = alea,
+  reseau = true,
+  WS = globalThis.WebSocket,
+  style = URL_STYLE,
+} = {}) {
+  let c = null;
+
+  async function monter(ctx) {
+    const doc = ctx.ui?.ownerDocument ?? globalThis.document;
+    const fenetre = doc?.defaultView ?? globalThis.window;
+    if (style) chargerStyle(doc, style);
+    const reduit = Boolean(fenetre?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const m = await Promise.resolve(chargerMusee()).catch(() => ({}));
+    const musee = { oeuvres: m?.oeuvres ?? [], salles: m?.salles ?? [] };
+    const zone = ctx.plan?.zone ?? ctx.plan;
+    const repere = Number.isFinite(zone?.x0) ? repereDeZone(zone) : REPERE_DEFAUT;
+    const disp = disposition({ largeur: repere.largeur, profondeur: repere.profondeur });
+    const bandes = bandesDe(musee.salles);
+    const salle = creerSalle({ disposition: disp, salles: musee.salles, bandes, doc, ...(ctx.creerCanvas ? { creerCanvas: ctx.creerCanvas } : {}) });
+    const poseCroupier = croupierTable(disp.tables[0]);
+    const croupier = creerCroupier(poseCroupier);
+    const groupe = new THREE.Group();
+    groupe.name = 'casino-salle';
+    groupe.position.set(repere.cx, 0, repere.cz);
+    groupe.rotation.y = repere.angle;
+    groupe.add(salle.racine, croupier.racine);
+    ctx.scene.add(groupe);
+
+    const caisse = ctx.jetons ?? creerCaisse();
+    const ui = creerInterface(ctx.ui ?? doc.body, doc);
+    const sons = creerSons(ctx.sons ?? null);
+    const manifeste = await chargerManifeste(manifesteVoix);
+    const voix = creerVoix({ manifeste, contexte: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t) });
+    const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide });
+    const places = placesTable(disp.tables[0]);
+    const monde = (p) => versMonde(p, repere);
+    let assis = null;
+    const table = creerJeuTable({
+      salle,
+      places,
+      croupier,
+      poseCroupier,
+      caisse,
+      voix,
+      sons,
+      ui,
+      creerSolo: (place) => creerTableSolo({ place }),
+      creerReseau: reseau && WS ? () => creerTableReseau({ table: 1, WS }) : null,
+      // le serveur donne une autre place que celle choisie : le visiteur y est déplacé
+      quandPlace: (place) => {
+        if (assis?.type === 'table' && assis.i !== place && places[place]) prendre(places[place], { type: 'table', i: place });
+      },
+    });
+
+    function prendre(pose, quoi) {
+      assis = quoi;
+      ctx.assise?.prendre({
+        position: monde(pose.yeux),
+        regard: monde(pose.regard),
+        surQuitter: lever,
+        surAction: agir,
+      });
+    }
+
+    function asseoirMachine(i) {
+      if (assis) return;
+      prendre(assiseMachine(disp.machines[i]), { type: 'machine', i });
+      ui.ouvrir(`Machine à souvenirs n° ${i + 1}`, AIDE.machine);
+      machines.asseoir(i);
+      machines.eclairer(i, true);
+    }
+
+    function asseoirTable(i) {
+      if (assis) return;
+      prendre(places[i], { type: 'table', i });
+      ui.ouvrir('Table de blackjack', AIDE.table);
+      table.asseoir(i);
+    }
+
+    function lever() {
+      if (!assis) return;
+      if (assis.type === 'machine') {
+        machines.eclairer(assis.i, false);
+        machines.lever();
+      } else table.lever();
+      assis = null;
+      ui.fermer();
+    }
+
+    // Les gestes du visiteur assis : choisir dans le menu, valider.
+    function agir(action) {
+      if (!assis) return false;
+      if (action === 'gauche' || action === 'haut') ui.deplacer(-1);
+      else if (action === 'droite' || action === 'bas') ui.deplacer(1);
+      else if (action === 'interagir' || action === 'valider') return ui.valider();
+      return true;
+    }
+
+    // Repli clavier tant que le moteur ne route pas les entrées vers le module assis.
+    const surTouche = (e) => {
+      if (!assis || ctx.assise?.routeEntrees || !(e.key in TOUCHES)) return;
+      if (e.target?.closest?.('button, a, input, textarea')) return;
+      e.preventDefault();
+      const sens = TOUCHES[e.key];
+      if (sens) ui.deplacer(sens);
+      else ui.valider();
+    };
+    fenetre?.addEventListener('keydown', surTouche);
+    // « Aller voir l'œuvre » : on se lève avant que le moteur n'emmène le visiteur devant elle
+    const surAncre = () => {
+      if (assis) ctx.assise?.liberer?.();
+      lever();
+    };
+    fenetre?.addEventListener('hashchange', surAncre);
+    const quitterCaisse = caisse.ecouter?.((n) => ui.jetons(n));
+
+    const retraits = [];
+    const ajouter = (o) => {
+      const r = ctx.interactions?.ajouter(o);
+      if (typeof r === 'function') retraits.push(r);
+      else if (r !== undefined) retraits.push(() => ctx.interactions?.retirer?.(r));
+    };
+    disp.machines.forEach((mc, i) => {
+      salle.eclairer(i, ECLAT.repos);
+      ajouter({ id: `casino-machine-${i + 1}`, position: monde(assiseMachine(mc).invite), rayon: RAYON_INVITE, libelle: 's’asseoir à la machine à souvenirs', action: () => asseoirMachine(i) });
+    });
+    places.forEach((p, i) => {
+      ajouter({ id: `casino-table-place-${i + 1}`, position: monde(p.invite), rayon: RAYON_INVITE, libelle: 's’asseoir à la table de blackjack', action: () => asseoirTable(i) });
+    });
+
+    let t = 0;
+    c = {
+      ctx,
+      groupe,
+      salle,
+      croupier,
+      machines,
+      table,
+      ui,
+      voix,
+      caisse,
+      repere,
+      disp,
+      asseoirMachine,
+      asseoirTable,
+      lever,
+      agir,
+      get assis() {
+        return assis;
+      },
+      maj(dt) {
+        t += dt;
+        let bouge = machines.maj(dt);
+        bouge = table.maj(dt, t) || bouge;
+        bouge = croupier.maj(dt, t, voix.amplitude(t), reduit) || bouge;
+        if (bouge) ctx.signalerMouvement?.();
+        return bouge;
+      },
+      jeter() {
+        fenetre?.removeEventListener('keydown', surTouche);
+        fenetre?.removeEventListener('hashchange', surAncre);
+        quitterCaisse?.();
+        for (const r of retraits) r();
+        if (assis) ctx.assise?.liberer?.();
+        voix.taire();
+        ctx.scene.remove(groupe);
+        salle.jeter();
+        croupier.jeter();
+        ui.jeter();
+      },
+    };
+    return c;
+  }
+
+  return {
+    nom: NOM,
+    zone: NOM,
+    monter,
+    surImage(dt) {
+      return c ? c.maj(dt) : false;
+    },
+    demonter() {
+      c?.jeter();
+      c = null;
+    },
+    get etat() {
+      return c;
+    },
+  };
+}
+
+export default creerModuleCasino();
