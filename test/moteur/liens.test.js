@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { OEUVRES } from '../../www/musee/moteur/hall.js';
-import { brancherJetons, chargerFiches, fusionnerFiches, oeuvreDeAncre, placeDevant } from '../../www/musee/moteur/liens.js';
+import { agirBorne, brancherJetons, chargerFiches, chargerMusee, fusionnerFiches, oeuvreDeAncre, ouvrirGuide, placeDevant } from '../../www/musee/moteur/liens.js';
 
 const copies = () => OEUVRES.map((o) => ({ ...o }));
 
@@ -46,6 +46,42 @@ describe('les liens de la 3D avec le reste du musée', () => {
   it('place le visiteur devant l’œuvre, tourné vers elle', () => {
     expect(placeDevant({ x: 3.4, z: -14 })).toEqual({ x: 3.4, z: -11.6, yaw: 0, pitch: -0.12 });
     expect(placeDevant({ x: 0, z: 0 }, 3).z).toBe(3);
+  });
+
+  it('lit salles, œuvres et éditions d’un coup', async () => {
+    const corps = { salles: [{ id: 'hall' }], oeuvres: [{ id: 'a' }], editions: [{ annee: 2007 }] };
+    await expect(chargerMusee(async () => ({ ok: true, json: async () => corps }))).resolves.toEqual(corps);
+    await expect(chargerMusee(async () => ({ ok: true, json: async () => ({ salles: 'x' }) }))).resolves.toEqual({ salles: [], oeuvres: [], editions: [] });
+  });
+
+  it('une borne de lien mène à sa page, une borne du guide ouvre le guide', async () => {
+    const assign = vi.fn();
+    const exitPointerLock = vi.fn();
+    document.exitPointerLock = exitPointerLock;
+    expect(agirBorne({ action: { type: 'lien', href: '/machine' } }, { fenetre: { location: { assign } }, doc: document })).toBe(true);
+    expect(assign).toHaveBeenCalledWith('/machine');
+    expect(exitPointerLock).toHaveBeenCalled();
+    document.body.innerHTML = '<dialog id="guide-dialogue"><div data-guide></div></dialog>';
+    const dialogue = document.querySelector('#guide-dialogue');
+    dialogue.showModal = vi.fn();
+    const monterAssistant = vi.fn();
+    expect(agirBorne({ action: { type: 'guide' } }, { doc: document, importer: async () => ({ monterAssistant }) })).toBe(true);
+    await vi.waitFor(() => expect(dialogue.showModal).toHaveBeenCalled());
+    expect(monterAssistant).toHaveBeenCalledWith(dialogue.querySelector('[data-guide]'));
+    // monté une seule fois
+    await ouvrirGuide(dialogue, async () => ({ monterAssistant }));
+    expect(monterAssistant).toHaveBeenCalledTimes(1);
+    expect(agirBorne(null)).toBe(false);
+    expect(agirBorne({ action: { type: 'autre' } }, { doc: document })).toBe(false);
+  });
+
+  it('le guide indisponible laisse un mot, et rien sans boîte de dialogue', async () => {
+    document.body.innerHTML = '<dialog id="g"><div data-guide></div></dialog>';
+    const d = document.querySelector('#g');
+    d.showModal = vi.fn();
+    await ouvrirGuide(d, async () => { throw new Error('absent'); });
+    expect(d.querySelector('[data-guide]').textContent).toContain('se repose');
+    await expect(ouvrirGuide(null)).resolves.toBe(false);
   });
 
   it('branche les jetons de la machine sur document, et ignore leur absence', async () => {

@@ -15,9 +15,14 @@ import {
   orienterCamera,
   tourner,
 } from './controles.js';
-import { construireMusee } from './hall.js';
-import { brancherJetons, chargerFiches, fusionnerFiches, oeuvreDeAncre, placeDevant } from './liens.js';
+import { borneVisee, creerBorne } from './bornes.js';
+import { creerCarteEdition } from './editions3d.js';
+import { construireMusee, OEUVRES } from './hall.js';
+import { agirBorne, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
+import { creerLucioles3D } from './lucioles3d.js';
 import { creerMoteur } from './moteur.js';
+import { devant } from './plan.js';
+import { chargeurDiffere, construireSalles, ouvertureApparente, zonesVisibles } from './salles3d.js';
 import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
 
@@ -28,6 +33,8 @@ const NUIT = 0x0b0f18;
 
 // la lampe est tenue dans la main droite, un peu sous le regard
 const MAIN = new THREE.Vector3(0.16, -0.2, -0.05);
+// si /api/musee ne répond pas : la salle de l'Espace et ses œuvres connues, pour rester jouable
+const SALLES_REPLI = [{ id: 'espace', nom: 'Espace', ordre: 1 }];
 
 export function lancerJeu({
   canvas,
@@ -35,6 +42,7 @@ export function lancerJeu({
   fenetre = globalThis.window,
   params = new URLSearchParams(fenetre.location?.search ?? ''),
   importerJetons = undefined,
+  importerGuide = undefined,
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
@@ -45,7 +53,9 @@ export function lancerJeu({
   scene.fog = new THREE.FogExp2(NUIT, 0.028);
 
   const torche = creerTorche();
-  const monde = construireMusee({ torche, doc });
+  // images des œuvres : chargées hors de la boucle, envoyées au GPU une par image par la file
+  const charger = moteur.renderer.initTexture ? chargeurDiffere(moteur.renderer, moteur.file) : null;
+  const monde = construireMusee({ torche, doc, ...(charger ? { charger } : {}) });
   scene.add(monde.racine);
   const faisceau = creerFaisceau(torche);
   const poussiere = creerPoussiere(torche, { nombre: tactile ? 600 : 1400 });
@@ -56,8 +66,15 @@ export function lancerJeu({
   camera.position.set(pos.x, HAUTEUR_YEUX, pos.z);
   orienterCamera(camera, etat);
 
-  // ---- réveil des œuvres
+  // ---- réveil des œuvres (celles des salles s'ajoutent à mesure qu'elles sont construites)
   const parId = new Map(monde.oeuvres.map((o) => [o.oeuvre.id, o.oeuvre]));
+  let salles = null;
+  let lucioles = null;
+  // la borne visée (guide, machine, labo) : E ou clic pour l'ouvrir, bouton sur téléphone
+  let visee = null;
+  const boutonBorne = doc.querySelector('#borne');
+  const ouvrirVisee = () => (visee ? agirBorne(visee, { fenetre, doc, importer: importerGuide }) : false);
+  boutonBorne?.addEventListener('click', ouvrirVisee);
   const reveil = creerReveil({
     surReveil: (id) => {
       emettreReveil(doc, parId.get(id), reveil.trouvees);
@@ -70,25 +87,56 @@ export function lancerJeu({
   const nombre = doc.querySelector('#compteur-nombre');
   const libelle = doc.querySelector('#compteur');
   if (nombre && libelle) monterCompteur(nombre, libelle, monde.oeuvres.length, { cible: doc });
-  // les fiches du musée (textes à jour) et les jetons de la machine à souvenirs
-  const exposees = monde.oeuvres.map((o) => o.oeuvre);
-  const fiches = chargerFiches(fenetre.fetch?.bind(fenetre)).then((f) => fusionnerFiches(exposees, f));
+  // les jetons de la machine à souvenirs
   void brancherJetons(doc, importerJetons);
-  // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre
+  // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre (hall, ou place prévue par le plan)
+  const exposees = monde.oeuvres.map((o) => o.oeuvre);
   const allerA = (ancre) => {
-    const o = oeuvreDeAncre(ancre, exposees);
+    const places = salles ? salles.plan.exposition.flatMap((e) => e.oeuvres) : [];
+    const o = oeuvreDeAncre(ancre, [...exposees, ...places]);
     if (!o) return false;
-    const p = placeDevant(o);
+    const p = devant(o);
     Object.assign(pos, { x: p.x, z: p.z });
     Object.assign(etat, { yaw: p.yaw, pitch: p.pitch, vx: 0, vz: 0 });
     return true;
   };
   allerA(fenetre.location?.hash);
   fenetre.addEventListener('hashchange', () => allerA(fenetre.location?.hash));
+  // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
+  const fiches = chargerMusee(fenetre.fetch?.bind(fenetre)).then((m) => {
+    const n = fusionnerFiches(exposees, m.oeuvres);
+    salles = construireSalles({
+      salles: m.salles.length ? m.salles : SALLES_REPLI,
+      fiches: m.oeuvres.length ? m.oeuvres : OEUVRES,
+      kit: monde.kit,
+      hall: monde.racine,
+      boites: monde.boites,
+      murs: monde.murs,
+      editions: () => m.editions,
+      fabriques: {
+        borne: (b) => creerBorne(b, torche, { doc }),
+        carte: (e) => creerCarteEdition(e, torche, { doc }),
+      },
+    });
+    // les 20 lucioles, une par édition (un seul appel de dessin)
+    lucioles = creerLucioles3D(salles.plan.lucioles, torche, { doc });
+    scene.add(lucioles.objet);
+    for (const z of salles.zones.values()) {
+      if (z.id === 'hall') continue;
+      scene.add(z.groupe);
+      const d = Math.hypot(z.rect.x0 / 2 + z.rect.x1 / 2 - pos.x, z.rect.z0 / 2 + z.rect.z1 / 2 - pos.z);
+      moteur.file.ajouter('structure', () => salles.construire(z), { prio: d });
+    }
+    const total = monde.oeuvres.length + salles.plan.exposition.reduce((s, e) => s + e.oeuvres.length, 0);
+    if (libelle) libelle.textContent = `/ ${total} souvenirs réveillés`;
+    allerA(fenetre.location?.hash);
+    return n;
+  });
 
   // ---- contrôles
   const action = (a) => {
     if (a === 'lampe') torche.basculer();
+    else if (a === 'interagir') ouvrirVisee();
   };
   brancherClavier(etat, fenetre, { surAction: action });
   let souris = null;
@@ -168,6 +216,11 @@ export function lancerJeu({
   let tAllume = null;
   torche.facteur = 0;
   let seconde = -1;
+  let zoneCourante = 'hall';
+  const cadre = new THREE.Frustum();
+  const vueProj = new THREE.Matrix4();
+  const voit = (b) => cadre.intersectsBox(b);
+  const distanceA = (b) => b.distanceToPoint(camera.position);
   moteur.demarrer((dt, t) => {
     if (tAllume !== null) torche.facteur = allumage(t - tAllume, calme);
     if (Math.floor(t) !== seconde) {
@@ -197,10 +250,32 @@ export function lancerJeu({
     faisceau.quaternion.setFromUnitVectors(avantLocal, torche.dir);
     poussiere.visible = !moteur.palierActif('sansPoussiere');
     poussiere.material.uniforms.uCentre.value.copy(camera.position);
-    for (const oe of monde.oeuvres) {
-      const e = torche.eclairage(oe.centre, oe.rayon);
-      const vu = e > 0 && aVue(main, oe.centre, monde.murs);
-      oe.maj(reveil.maj(oe.oeuvre.id, vu ? e : 0, dt), dt, calme ? 0 : t);
+    if (salles) {
+      // portails : la zone où l'on est, et celles qu'on voit par une porte ; le reste n'est pas dessiné
+      zoneCourante = salles.zoneDe(pos.x, pos.z) ?? zoneCourante;
+      vueProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      cadre.setFromProjectionMatrix(vueProj);
+      const vis = zonesVisibles(salles.zones, zoneCourante, voit, distanceA, undefined, (b) => ouvertureApparente(b, camera.position));
+      for (const z of salles.zones.values()) z.groupe.visible = vis.has(z.id);
+    }
+    for (const liste of [monde.oeuvres, salles?.oeuvres ?? []]) {
+      for (const oe of liste) {
+        if (!oe.groupe.parent?.visible && liste !== monde.oeuvres) continue;
+        if (!parId.has(oe.oeuvre.id)) parId.set(oe.oeuvre.id, oe.oeuvre);
+        const e = torche.eclairage(oe.centre, oe.rayon);
+        const vu = e > 0 && aVue(main, oe.centre, monde.murs);
+        oe.maj(reveil.maj(oe.oeuvre.id, vu ? e : 0, dt), dt, calme ? 0 : t);
+      }
+    }
+    lucioles?.maj(dt, t);
+    // borne visée : l'aide « E pour ouvrir » (ou le bouton sur téléphone)
+    const b = salles ? borneVisee(salles.bornes, camera.position, regard) : null;
+    if (b !== visee) {
+      visee = b;
+      if (boutonBorne) {
+        boutonBorne.hidden = !b;
+        boutonBorne.textContent = b ? `${tactile ? 'Ouvrir' : 'E'} : ${b.titre}` : '';
+      }
     }
     images++;
     if (!pret && images > 3 && !moteur.garde.occupe() && moteur.file.longueur === 0) {
@@ -215,5 +290,17 @@ export function lancerJeu({
     Object.assign(pos, { x, z });
     Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
   };
-  return { moteur, monde, etat, torche, reveil, teleporter, allerA, fiches };
+  return {
+    moteur,
+    monde,
+    etat,
+    torche,
+    reveil,
+    teleporter,
+    allerA,
+    fiches,
+    get salles() {
+      return salles;
+    },
+  };
 }

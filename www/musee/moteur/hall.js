@@ -9,7 +9,6 @@ export const PLAN = {
   epaisseur: 0.3,
   salles: [
     { id: 'hall', nom: "Hall de l'oubli", x0: -7, x1: 7, z0: -9, z1: 9, hauteur: 6.5, mur: 0x8a8174, sol: 0xb3a690 },
-    { id: 'espace', nom: 'Espace', x0: -6, x1: 6, z0: -23, z1: -9, hauteur: 5, mur: 0x2a3550, sol: 0x7d7f86 },
   ],
   murs: [
     { salle: 'hall', x0: -7, z0: 9, x1: 7, z1: 9 },
@@ -18,9 +17,6 @@ export const PLAN = {
     { salle: 'hall', x0: 7, z0: -9, x1: 7, z1: 9, arches: [{ z: -5, tableau: 5 }, { z: 0, galerie: true }, { z: 5, tableau: 11 }] },
     { salle: 'hall', x0: -7, z0: -9, x1: -1.6, z1: -9 },
     { salle: 'hall', x0: 1.6, z0: -9, x1: 7, z1: -9 },
-    { salle: 'espace', x0: -6, z0: -23, x1: -6, z1: -9 },
-    { salle: 'espace', x0: 6, z0: -23, x1: 6, z1: -9 },
-    { salle: 'espace', x0: -6, z0: -23, x1: 6, z1: -23 },
   ],
   porte: { x: 0, z: -9, largeur: 3.2, hauteur: 3.6 },
   depart: { x: 0, z: 7.2, yaw: 0 },
@@ -123,6 +119,8 @@ export const OEUVRES = [
 ];
 
 export const HAUTEUR_SOCLE = 1.05;
+// hauteur du centre d'un tableau accroché
+export const HAUTEUR_TABLEAU = 2.05;
 // petites œuvres exposées sous vitrine
 const VITRINES = new Set(['bocal', 'helice', 'potager']);
 
@@ -326,6 +324,14 @@ function geometriesDe(forme) {
       image.userData.matiere = 'image';
       return [cadre, image];
     }
+    case 'tableau': {
+      // un tableau accroché au mur (4:3), le centre à 2 m du sol : cadre de laiton, image à fleur
+      const cadre = new THREE.BoxGeometry(1.76, 1.36, 0.06).translate(0, HAUTEUR_TABLEAU, 0.03);
+      cadre.userData.matiere = 'laiton';
+      const image = new THREE.PlaneGeometry(1.6, 1.2).translate(0, HAUTEUR_TABLEAU, 0.065);
+      image.userData.matiere = 'image';
+      return [cadre, image];
+    }
     case 'comete': {
       const geo = new THREE.IcosahedronGeometry(0.38, 2);
       const p = geo.attributes.position;
@@ -364,23 +370,33 @@ export function chargeurImages(doc = globalThis.document) {
   };
 }
 
-// une œuvre : socle, forme, halo ; maj(etat, dt, t) l'anime selon son éveil
+// adresse du visuel : les fiches donnent une base sans extension (« /assets/oeuvres/x »), on prend la version 800 px
+export function urlVisuel(v) {
+  if (!v) return null;
+  return /\.(webp|jpe?g|png|avif)$/i.test(v) ? v : `${v}-800.webp`;
+}
+
+// une œuvre : forme (sur socle, ou tableau au mur), halo ; maj(etat, dt, t) l'anime selon son éveil.
+// oeuvre.orientation : direction vers laquelle elle regarde (radians, 0 = +z)
 export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}) {
+  const auMur = oeuvre.forme === 'tableau';
+  const base = auMur ? 0 : HAUTEUR_SOCLE;
   const groupe = new THREE.Group();
   groupe.name = `oeuvre:${oeuvre.id}`;
   groupe.position.set(oeuvre.x, 0, oeuvre.z);
+  groupe.rotation.y = oeuvre.orientation ?? 0;
   const uEveil = { value: 0 };
   const mat = installerTorche(new THREE.MeshLambertMaterial({ color: oeuvre.couleur, emissive: 0xffd49a, emissiveIntensity: 0 }), torche, {
     eveil: uEveil,
     brillance: [48, 0.5],
   });
   const forme = new THREE.Group();
-  forme.position.y = HAUTEUR_SOCLE;
+  forme.position.y = base;
   const autres = {};
   for (const g of geometriesDe(oeuvre.forme)) {
     const m = g.userData.matiere;
     if (m && !autres[m]) {
-      const map = m === 'image' && oeuvre.visuel && charger ? charger(oeuvre.visuel) : null;
+      const map = m === 'image' && oeuvre.visuel && charger ? charger(urlVisuel(oeuvre.visuel)) : null;
       autres[m] = installerTorche(new THREE.MeshLambertMaterial({ color: MATIERES[m][0], map }), torche, { eveil: uEveil, brillance: MATIERES[m][1], flou: 3 });
     }
     forme.add(new THREE.Mesh(g, m ? autres[m] : mat));
@@ -389,12 +405,13 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
   let sprite = null;
   if (halo) {
     sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xffd49a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-    sprite.scale.set(2.2, 2.2, 1);
-    sprite.position.y = HAUTEUR_SOCLE + 0.8;
+    sprite.scale.set(auMur ? 2.8 : 2.2, auMur ? 2.8 : 2.2, 1);
+    sprite.position.set(0, auMur ? HAUTEUR_TABLEAU : HAUTEUR_SOCLE + 0.8, auMur ? -0.05 : 0);
     sprite.renderOrder = 5;
+    sprite.visible = false;
     groupe.add(sprite);
   }
-  const centre = new THREE.Vector3(oeuvre.x, HAUTEUR_SOCLE + 0.75, oeuvre.z);
+  const centre = new THREE.Vector3(oeuvre.x, auMur ? HAUTEUR_TABLEAU : HAUTEUR_SOCLE + 0.75, oeuvre.z);
   return {
     oeuvre,
     groupe,
@@ -405,6 +422,14 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
     maj({ eveil, progres }, dt, t) {
       uEveil.value = eveil;
       mat.emissiveIntensity = eveil * 0.35 + progres * 0.06;
+      if (auMur) {
+        // un tableau ne bouge pas : seule la lumière change
+        if (sprite) {
+          sprite.material.opacity = eveil * 0.14;
+          sprite.visible = eveil > 0.01;
+        }
+        return;
+      }
       if (oeuvre.forme === 'anneau') {
         // l'anneau reste de face et respire
         const s = 1 + Math.sin(t * 2.2) * 0.05 * eveil;
@@ -414,8 +439,12 @@ export function creerOeuvre(oeuvre, torche, { halo = null, charger = null } = {}
       } else {
         forme.rotation.y = Math.sin(t * 0.5) * 0.3 * eveil;
       }
-      forme.position.y = HAUTEUR_SOCLE + Math.sin(t * 1.3) * 0.04 * eveil;
-      if (sprite) sprite.material.opacity = eveil * 0.18;
+      forme.position.y = base + Math.sin(t * 1.3) * 0.04 * eveil;
+      if (sprite) {
+        sprite.material.opacity = eveil * 0.18;
+        // un halo éteint n'est pas dessiné (un appel de dessin de moins par œuvre)
+        sprite.visible = eveil > 0.01;
+      }
     },
   };
 }
@@ -602,7 +631,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   traverse.position.set(porte.x, porte.hauteur, porte.z);
   racine.add(traverse);
   // enseigne de la salle
-  const texEnseigne = toile(1024, 128, (c, l, h) => dessinerEnseigne(c, l, h, 'Espace'), doc);
+  const texEnseigne = toile(1024, 128, (c, l, h) => dessinerEnseigne(c, l, h, 'Les salles'), doc);
   const enseigne = new THREE.Mesh(
     new THREE.PlaneGeometry(2.6, 0.32),
     tm({ color: 0xffffff, map: texEnseigne, emissive: 0xe8c77d, emissiveMap: texEnseigne, emissiveIntensity: 0.35 }),
@@ -627,20 +656,12 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   racine.add(verriere);
   racine.add(creerRaiDeLune({ x: 0, z: 0.5, largeur: 5, profondeur: 7, hauteur: hHall }));
 
-  // ciel étoilé de la salle de l'Espace
+  // ciel étoilé (salle de l'Espace, construite avec les autres salles)
   const texEtoiles = toile(1024, 1024, (c, l, h) => dessinerEtoiles(c, l, h), doc);
   if (texEtoiles) {
     texEtoiles.wrapS = THREE.RepeatWrapping;
     texEtoiles.wrapT = THREE.RepeatWrapping;
-    texEtoiles.repeat.set(1.5, 1.75);
   }
-  const sEsp = PLAN.salles[1];
-  const ciel = new THREE.Mesh(
-    new THREE.PlaneGeometry(sEsp.x1 - sEsp.x0 - 0.1, sEsp.z1 - sEsp.z0 - 0.1).rotateX(Math.PI / 2),
-    tm({ color: 0x0b1024, emissive: 0xffffff, emissiveMap: texEtoiles, emissiveIntensity: 0.85 }),
-  );
-  ciel.position.set(0, sEsp.hauteur - 0.03, (sEsp.z0 + sEsp.z1) / 2);
-  racine.add(ciel);
 
   // socles (une géométrie partagée) et œuvres
   const socleGeo = new THREE.BoxGeometry(0.8, HAUTEUR_SOCLE, 0.8).translate(0, HAUTEUR_SOCLE / 2, 0);
@@ -653,28 +674,44 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   // vitrine de verre : additive, elle n'ajoute que les reflets de la lampe et un léger voile
   const vitrineGeo = new THREE.BoxGeometry(0.76, 1.2, 0.76).translate(0, 0.6, 0);
   const verre = tm({ color: 0x0c1016, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }, [140, 1.6]);
+  // le nécessaire partagé avec les autres salles (mêmes matières : mêmes programmes)
+  const kit = { tm, laiton, cadreMat, texMur, texDalles, texEtoiles, socleGeo, socleMat, plaqueGeo, veilleuseGeo, veilleuseMat, halo, vitrineGeo, verre, torche, charger, doc };
   const oeuvres = [];
-  for (const o of OEUVRES) {
-    const socle = new THREE.Mesh(socleGeo, socleMat);
-    socle.position.set(o.x, 0, o.z);
-    const plaque = new THREE.Mesh(plaqueGeo, laiton);
-    plaque.position.set(o.x, HAUTEUR_SOCLE - 0.18, o.z + 0.41);
-    const veilleuse = new THREE.Mesh(veilleuseGeo, veilleuseMat);
-    veilleuse.position.set(o.x, HAUTEUR_SOCLE + 0.003, o.z);
-    racine.add(socle, plaque, veilleuse);
-    if (VITRINES.has(o.forme)) {
-      const vitrine = new THREE.Mesh(vitrineGeo, verre);
-      vitrine.position.set(o.x, HAUTEUR_SOCLE, o.z);
-      vitrine.renderOrder = 6;
-      racine.add(vitrine);
-    }
-    boites.push(boiteCentree(o.x, o.z, 0.8, 0.8));
+  for (const o of OEUVRES.filter((x) => x.salle === 'hall')) {
     // une copie par visite : les fiches de /api/musee la mettent à jour sans toucher à la liste de départ
-    const oe = creerOeuvre({ ...o }, torche, { halo, charger });
-    racine.add(oe.groupe);
-    oeuvres.push(oe);
+    const p = poserOeuvre(kit, { ...o });
+    racine.add(...p.objets);
+    boites.push(...p.boites);
+    oeuvres.push(p.oeuvre);
   }
-  return { racine, boites, murs, oeuvres, horloge, depart: PLAN.depart };
+  return { racine, boites, murs, oeuvres, horloge, kit, depart: PLAN.depart };
+}
+
+// pose une œuvre : socle de chêne, plaque, veilleuse et vitrine si elle en a une, ou rien pour un tableau au mur
+export function poserOeuvre(kit, o) {
+  const objets = [];
+  const boites = [];
+  if (o.forme !== 'tableau') {
+    const pied = new THREE.Group();
+    pied.position.set(o.x, 0, o.z);
+    pied.rotation.y = o.orientation ?? 0;
+    const plaque = new THREE.Mesh(kit.plaqueGeo, kit.laiton);
+    plaque.position.set(0, HAUTEUR_SOCLE - 0.18, 0.41);
+    const veilleuse = new THREE.Mesh(kit.veilleuseGeo, kit.veilleuseMat);
+    veilleuse.position.y = HAUTEUR_SOCLE + 0.003;
+    pied.add(new THREE.Mesh(kit.socleGeo, kit.socleMat), plaque, veilleuse);
+    if (VITRINES.has(o.forme)) {
+      const vitrine = new THREE.Mesh(kit.vitrineGeo, kit.verre);
+      vitrine.position.y = HAUTEUR_SOCLE;
+      vitrine.renderOrder = 6;
+      pied.add(vitrine);
+    }
+    objets.push(pied);
+    boites.push(boiteCentree(o.x, o.z, 0.8, 0.8));
+  }
+  const oeuvre = creerOeuvre(o, kit.torche, { halo: kit.halo, charger: kit.charger });
+  objets.push(oeuvre.groupe);
+  return { objets, boites, oeuvre };
 }
 
 export function dessinerHalo(ctx, l, h) {

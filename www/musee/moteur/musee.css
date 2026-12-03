@@ -83,6 +83,17 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .courir[aria-pressed='true'] { color: var(--encre); background: var(--lampe); border-color: var(--lampe); }
+/* borne visée : l'invitation à l'ouvrir, sous le viseur */
+.borne { position: fixed; left: 50%; top: calc(50% + var(--e-6)); translate: -50% 0; z-index: 3; }
+.tactile .borne { top: auto; bottom: max(var(--e-6), env(safe-area-inset-bottom)); }
+/* le guide-conservateur, par-dessus le musée */
+.guide-dialogue {
+  width: min(44rem, calc(100vw - 2 * var(--e-4))); max-height: min(80vh, 48rem); padding: var(--e-5);
+  background: var(--nuit-700); color: var(--lune); border: 0; border-radius: var(--rayon);
+}
+.guide-dialogue::backdrop { background: var(--nuit-voile); }
+.guide-dialogue h2 { margin: 0 0 var(--e-4); font-size: var(--t-titre-3); }
+.guide-dialogue form { margin-top: var(--e-4); }
 
 /* ---- mesure (?perf=1) : lisible à l'écran */
 #resume-perf {

@@ -1,0 +1,241 @@
+// Les salles du musée autour du hall, construites depuis le plan (plan.js) : galerie, salles thématiques, salle des
+// 20 ans. Chaque zone est un groupe : on ne dessine que la zone où l'on est et celles qu'on voit par une porte
+// (portails), et une zone n'est construite qu'à l'approche, par la file de travaux.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { boiteCentree, boiteDuMur } from './collisions.js';
+import { dessinerEnseigne, dessinerVerriere, OEUVRES, poserOeuvre, toile } from './hall.js';
+import { AMBIANCES, EPAISSEUR, GALERIE, HALL, HAUTEUR_PORTE, planMusee, zoneDe } from './plan.js';
+
+// couleur des objets en volume (forme et couleur définies avec les œuvres du hall)
+const COULEURS = new Map(OEUVRES.map((o) => [o.id, o.couleur]));
+const PORTEE_VUE = 42;
+
+// une image chargée hors de la boucle, puis envoyée au GPU par la file (au plus un envoi par image)
+export function chargeurDiffere(renderer, file, { chargeur = new THREE.ImageLoader() } = {}) {
+  return (url) => {
+    const t = new THREE.Texture();
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    chargeur.load(url, (img) =>
+      file.ajouter('texture', () => {
+        t.image = img;
+        t.needsUpdate = true;
+        renderer.initTexture(t);
+        return t;
+      }),
+    );
+    return t;
+  };
+}
+
+// boîte d'une porte (portail) : l'ouverture, un peu épaissie
+export function boitePorte(p) {
+  const e = 0.35;
+  const l = p.largeur / 2;
+  return p.axe === 'z'
+    ? new THREE.Box3(new THREE.Vector3(p.x - e, 0, p.z - l), new THREE.Vector3(p.x + e, HAUTEUR_PORTE, p.z + l))
+    : new THREE.Box3(new THREE.Vector3(p.x - l, 0, p.z - e), new THREE.Vector3(p.x + l, HAUTEUR_PORTE, p.z + e));
+}
+
+// taille apparente d'une porte (radians, environ) vue depuis un point : une porte vue de biais ou de loin ne montre
+// presque rien de la salle derrière elle
+export function ouvertureApparente(boite, point) {
+  const dx = boite.max.x - boite.min.x;
+  const dz = boite.max.z - boite.min.z;
+  const cx = (boite.min.x + boite.max.x) / 2;
+  const cz = (boite.min.z + boite.max.z) / 2;
+  const d = Math.max(0.5, Math.hypot(cx - point.x, cz - point.z));
+  // porte dans un mur parallèle à z (dx fin) : on la voit d'autant mieux qu'on est loin de son plan en x
+  const largeur = Math.max(dx, dz);
+  const face = dx < dz ? Math.abs(cx - point.x) : Math.abs(cz - point.z);
+  return (largeur * (face / d)) / d;
+}
+
+export const OUVERTURE_MIN = 0.045;
+
+// zones visibles depuis la zone courante : celle-ci, puis de proche en proche par les portes vues (2 pas au plus)
+export function zonesVisibles(zones, courante, voit, distance, portee = PORTEE_VUE, ouverture = () => 1) {
+  const visibles = new Set(courante ? [courante] : []);
+  let front = courante ? [courante] : [];
+  for (let pas = 0; pas < 2 && front.length; pas++) {
+    const suivant = [];
+    for (const id of front) {
+      for (const p of zones.get(id)?.portails ?? []) {
+        if (visibles.has(p.vers) || distance(p.boite) > portee || ouverture(p.boite) < OUVERTURE_MIN || !voit(p.boite)) continue;
+        visibles.add(p.vers);
+        suivant.push(p.vers);
+      }
+    }
+    front = suivant;
+  }
+  return visibles;
+}
+
+function fusion(geos) {
+  return geos.length === 1 ? geos[0] : mergeGeometries(geos);
+}
+
+// sol, plafond, murs fusionnés d'une zone rectangulaire
+function coque(kit, r, murs, amb, { etoiles = false } = {}) {
+  const g = new THREE.Group();
+  const L = r.x1 - r.x0;
+  const P = r.z1 - r.z0;
+  const tSol = kit.texDalles?.clone();
+  tSol?.repeat.set(L / 6, P / 6);
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(-Math.PI / 2), kit.tm({ color: amb.sol, map: tSol ?? null }, [70, 0.5]));
+  sol.position.set(r.cx, 0, r.cz);
+  let plafondMat = kit.tm({ color: 0x24252b });
+  if (etoiles && kit.texEtoiles) {
+    const t = kit.texEtoiles.clone();
+    t.repeat.set(L / 9, P / 9);
+    plafondMat = kit.tm({ color: 0x0b1024, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.85 });
+  }
+  const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), plafondMat);
+  plafond.position.set(r.cx, r.hauteur, r.cz);
+  g.add(sol, plafond);
+  if (murs.length) {
+    const geos = murs.map((m) => {
+      const b = boiteDuMur(m, EPAISSEUR);
+      return new THREE.BoxGeometry(b.maxX - b.minX, m.hauteur, b.maxZ - b.minZ).translate((b.minX + b.maxX) / 2, m.hauteur / 2, (b.minZ + b.maxZ) / 2);
+    });
+    g.add(new THREE.Mesh(fusion(geos), kit.tm({ color: amb.mur, map: kit.texMur })));
+  }
+  return g;
+}
+
+// linteau au-dessus d'une porte, encadrement de laiton et enseigne côté galerie
+function porte(kit, s, hauteurMur, matMur) {
+  const p = s.porte;
+  const g = new THREE.Group();
+  const h = hauteurMur - HAUTEUR_PORTE;
+  const surZ = p.axe === 'z';
+  const linteau = new THREE.BoxGeometry(surZ ? EPAISSEUR : p.largeur, h, surZ ? p.largeur : EPAISSEUR).translate(p.x, HAUTEUR_PORTE + h / 2, p.z);
+  g.add(new THREE.Mesh(linteau, matMur));
+  const cadre = [];
+  for (const cote of [-1, 1]) {
+    const m = new THREE.BoxGeometry(surZ ? 0.42 : 0.12, HAUTEUR_PORTE, surZ ? 0.12 : 0.42);
+    cadre.push(surZ ? m.translate(p.x, HAUTEUR_PORTE / 2, p.z + (cote * p.largeur) / 2) : m.translate(p.x + (cote * p.largeur) / 2, HAUTEUR_PORTE / 2, p.z));
+  }
+  cadre.push(new THREE.BoxGeometry(surZ ? 0.42 : p.largeur + 0.12, 0.12, surZ ? p.largeur + 0.12 : 0.42).translate(p.x, HAUTEUR_PORTE, p.z));
+  g.add(new THREE.Mesh(fusion(cadre), kit.laiton));
+  // enseigne : le nom de la salle, lisible depuis la galerie
+  const tex = toile(1024, 128, (c, l, hh) => dessinerEnseigne(c, l, hh, s.nom), kit.doc);
+  const enseigne = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.32), kit.tm({ color: 0xffffff, map: tex, emissive: 0xe8c77d, emissiveMap: tex, emissiveIntensity: 0.35 }));
+  const versGalerie = s.cote === 'ouest' ? 1 : s.cote === 'est' ? -1 : 1;
+  if (surZ) {
+    enseigne.position.set(p.x + versGalerie * (EPAISSEUR / 2 + 0.02), HAUTEUR_PORTE + 0.45, p.z);
+    enseigne.rotation.y = (versGalerie * Math.PI) / 2;
+  } else {
+    enseigne.position.set(p.x, HAUTEUR_PORTE + 0.45, p.z + EPAISSEUR / 2 + 0.02);
+  }
+  g.add(enseigne);
+  return g;
+}
+
+// la galerie : sol, plafond à verrières, bancs, et ses murs percés des portes
+function galerie(kit, murs) {
+  const r = { ...GALERIE, cx: (GALERIE.x0 + GALERIE.x1) / 2, cz: (GALERIE.z0 + GALERIE.z1) / 2 };
+  const g = coque(kit, r, murs, AMBIANCES.defaut);
+  const texVerriere = toile(256, 256, (c, l, h) => dessinerVerriere(c, l, h), kit.doc);
+  const verriereMat = kit.tm({ color: 0x000000, emissive: 0x6f88c4, emissiveMap: texVerriere, emissiveIntensity: 0.16 });
+  const verrieres = [];
+  const bancs = [];
+  const boites = [];
+  for (let z = GALERIE.z1 - 7; z > GALERIE.z0 + 4; z -= 12) {
+    verrieres.push(new THREE.PlaneGeometry(3.2, 4).rotateX(Math.PI / 2).translate(0, GALERIE.hauteur - 0.02, z));
+    bancs.push(new THREE.BoxGeometry(0.7, 0.45, 2.4).translate(0, 0.225, z - 6));
+    boites.push(boiteCentree(0, z - 6, 0.7, 2.4));
+  }
+  g.add(new THREE.Mesh(fusion(verrieres), verriereMat), new THREE.Mesh(fusion(bancs), kit.tm({ color: 0x6e4a2c }, [22, 0.14])));
+  return { groupe: g, boites };
+}
+
+// le musée autour du hall. fabriques (facultatives) : borne(def) → { groupe, centre } ; carte(edition) → Group
+// boites et murs : tableaux où ajouter les collisions et les obstacles à la vue (ceux du hall, en général)
+export function construireSalles({ salles, fiches, kit, hall = null, boites = [], murs = [], fabriques = {}, editions = () => [] }) {
+  const plan = planMusee(salles, fiches);
+  const parId = new Map(fiches.map((f) => [f.id, f]));
+  const mursGalerie = plan.murs.filter((m) => m.salle === 'galerie');
+  for (const m of plan.murs) {
+    const b = boiteDuMur(m, EPAISSEUR);
+    boites.push(b);
+    murs.push(b);
+  }
+  const oeuvres = [];
+  const bornes = [];
+  const zones = new Map();
+
+  const portailHall = { x: 0, z: HALL.z0, axe: 'x', largeur: 3.2 };
+  if (hall) zones.set('hall', { id: 'hall', rect: HALL, groupe: hall, portails: [{ vers: 'galerie', boite: boitePorte(portailHall) }], construite: true, construire: () => {} });
+  const zoneGalerie = { id: 'galerie', nom: GALERIE.nom, rect: GALERIE, groupe: new THREE.Group(), portails: [{ vers: 'hall', boite: boitePorte(portailHall) }], construite: false };
+  zoneGalerie.construire = () => {
+    const { groupe, boites: bancs } = galerie(kit, mursGalerie);
+    zoneGalerie.groupe.add(groupe);
+    boites.push(...bancs);
+  };
+  zones.set('galerie', zoneGalerie);
+
+  for (const { salle: s, oeuvres: places } of plan.exposition) {
+    const amb = AMBIANCES[s.id] ?? AMBIANCES.defaut;
+    const z = { id: s.id, nom: s.nom, rect: s, groupe: new THREE.Group(), portails: [{ vers: 'galerie', boite: boitePorte(s.porte) }], construite: false };
+    zoneGalerie.portails.push({ vers: s.id, boite: boitePorte(s.porte) });
+    z.construire = () => {
+      const matMur = kit.tm({ color: amb.mur, map: kit.texMur });
+      z.groupe.add(coque(kit, s, plan.murs.filter((m) => m.salle === s.id), amb, { etoiles: amb.etoiles }));
+      z.groupe.add(porte(kit, s, s.cote === 'nord' ? s.hauteur : GALERIE.hauteur, matMur));
+      for (const place of places) {
+        const fiche = parId.get(place.id) ?? { id: place.id };
+        const o = { ...fiche, ...place, couleur: COULEURS.get(place.id) ?? 0xd9d2c3 };
+        const p = poserOeuvre(kit, o);
+        z.groupe.add(...p.objets);
+        boites.push(...p.boites);
+        oeuvres.push(p.oeuvre);
+      }
+      for (const b of plan.bornes.filter((x) => x.salle === s.id)) {
+        if (!fabriques.borne) continue;
+        const borne = fabriques.borne(b);
+        borne.groupe.position.set(b.position[0], 0, b.position[1]);
+        borne.groupe.rotation.y = b.orientation;
+        z.groupe.add(borne.groupe);
+        boites.push(boiteCentree(b.position[0], b.position[1], 0.9, 0.9));
+        bornes.push(borne);
+      }
+      if (s.id === 'nuit-info' && fabriques.carte) z.groupe.add(cartesDesEditions(s, editions(), fabriques.carte));
+    };
+    zones.set(s.id, z);
+  }
+  const construire = (z) => {
+    if (z.construite) return;
+    z.construite = true;
+    z.construire();
+  };
+  return {
+    plan,
+    zones,
+    boites,
+    murs,
+    oeuvres,
+    bornes,
+    construire,
+    zoneDe: (x, zz) => zoneDe(x, zz, plan.places),
+  };
+}
+
+// les 20 cartes des éditions sur les murs de la salle des 20 ans : 8 au fond, 6 sur chaque côté
+export function cartesDesEditions(s, editions, carte) {
+  const g = new THREE.Group();
+  const parAnnee = new Map(editions.map((e) => [e.annee, e]));
+  const places = [];
+  for (let i = 0; i < 8; i++) places.push({ x: s.x0 + 1.4 + i * ((s.x1 - s.x0 - 2.8) / 7), z: s.z0 + EPAISSEUR / 2 + 0.03, ry: 0 });
+  for (let i = 0; i < 6; i++) places.push({ x: s.x0 + EPAISSEUR / 2 + 0.03, z: s.z0 + 2 + i * ((s.z1 - s.z0 - 4.5) / 5), ry: Math.PI / 2 });
+  for (let i = 0; i < 6; i++) places.push({ x: s.x1 - EPAISSEUR / 2 - 0.03, z: s.z0 + 2 + i * ((s.z1 - s.z0 - 4.5) / 5), ry: -Math.PI / 2 });
+  places.forEach((p, i) => {
+    const annee = 2007 + i;
+    const c = carte(parAnnee.get(annee) ?? { annee });
+    c.position.set(p.x, 1.9, p.z);
+    c.rotation.y = p.ry;
+    g.add(c);
+  });
+  return g;
+}

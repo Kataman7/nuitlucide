@@ -175,6 +175,8 @@ describe('lancerJeu : boucle', () => {
     expect(jeu.reveil.trouvees).toBe(1);
     expect(document.querySelector('[data-cartel="titre"]').textContent).toBe(ocean.titre);
     expect(document.querySelector('#compteur-nombre').textContent).toBe('1');
+    // le total suit le musée complet, une fois /api/musee lu (ici le repli : le hall et la salle de l’Espace)
+    await jeu.fiches;
     expect(document.querySelector('#compteur').textContent).toContain(`${OEUVRES.length}`);
     await vi.waitFor(() =>
       expect(fenetre.fetch).toHaveBeenCalledWith('/api/souvenirs', expect.objectContaining({ method: 'POST', body: JSON.stringify({ id: ocean.id }) })),

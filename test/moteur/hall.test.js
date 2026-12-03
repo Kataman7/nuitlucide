@@ -79,11 +79,14 @@ function fauxDocument() {
 
 const lambertEquipee = (m) => m.isMeshLambertMaterial && m.customProgramCacheKey() === 'torche';
 
+// œuvres posées dans le hall (les autres sont placées par le plan du musée)
+const DU_HALL = OEUVRES.filter((o) => o.salle === 'hall');
+
 describe('PLAN', () => {
   const salle = (id) => PLAN.salles.find((s) => s.id === id);
 
-  it('décrit deux salles et des murs qui leur appartiennent', () => {
-    expect(PLAN.salles.map((s) => s.id)).toEqual(['hall', 'espace']);
+  it('décrit le hall et ses murs (les autres salles viennent du plan du musée)', () => {
+    expect(PLAN.salles.map((s) => s.id)).toEqual(['hall']);
     for (const s of PLAN.salles) {
       expect(s.x1).toBeGreaterThan(s.x0);
       expect(s.z1).toBeGreaterThan(s.z0);
@@ -138,8 +141,8 @@ describe('OEUVRES', () => {
     }
   });
 
-  it('place chaque œuvre dans sa salle, à l’écart des murs', () => {
-    for (const o of OEUVRES) {
+  it('place chaque œuvre du hall à l’écart des murs', () => {
+    for (const o of OEUVRES.filter((x) => x.salle === 'hall')) {
       const s = PLAN.salles.find((x) => x.id === o.salle);
       expect(s, o.id).toBeDefined();
       expect(o.x - 0.4).toBeGreaterThan(s.x0 + PLAN.epaisseur);
@@ -461,11 +464,10 @@ describe('construireMusee', () => {
     expect(musee.depart).toBe(PLAN.depart);
     expect(musee.murs).toHaveLength(PLAN.murs.length);
     // une boîte de collision par mur et par socle
-    expect(musee.boites).toHaveLength(PLAN.murs.length + OEUVRES.length);
-    expect(musee.oeuvres.map((o) => o.oeuvre.id)).toEqual(OEUVRES.map((o) => o.id));
+    expect(musee.boites).toHaveLength(PLAN.murs.length + DU_HALL.length);
+    expect(musee.oeuvres.map((o) => o.oeuvre.id)).toEqual(DU_HALL.map((o) => o.id));
     const sol = musee.racine.getObjectByName('sol:hall');
     expect(sol.material.map).toBeNull();
-    expect(musee.racine.getObjectByName('sol:espace')).toBeDefined();
     expect(musee.racine.getObjectByName('rai-de-lune')).toBeDefined();
     // sans canvas : pas de halo, donc pas de sprite
     let sprites = 0;
@@ -481,8 +483,8 @@ describe('construireMusee', () => {
     expect(lumieres).toBe(0);
     // une veilleuse par socle, dessus du socle
     const veilleuses = meshes(musee.racine).filter((m) => m.geometry.type === 'PlaneGeometry' && Math.abs(m.position.y - HAUTEUR_SOCLE) < 0.01);
-    expect(veilleuses).toHaveLength(OEUVRES.length);
-    expect(veilleuses.map((v) => [v.position.x, v.position.z])).toEqual(OEUVRES.map((o) => [o.x, o.z]));
+    expect(veilleuses).toHaveLength(DU_HALL.length);
+    expect(veilleuses.map((v) => [v.parent.position.x, v.parent.position.z])).toEqual(DU_HALL.map((o) => [o.x, o.z]));
     for (const v of veilleuses) {
       expect(v.position.y).toBeGreaterThan(HAUTEUR_SOCLE);
       // elle luit d’elle-même, faiblement
@@ -566,7 +568,7 @@ describe('construireMusee', () => {
     expect(vitrines.length).toBeGreaterThan(0);
     expect(vitrines.length).toBeLessThan(OEUVRES.length);
     for (const v of vitrines) {
-      expect(OEUVRES.some((o) => o.x === v.position.x && o.z === v.position.z)).toBe(true);
+      expect(DU_HALL.some((o) => o.x === v.parent.position.x && o.z === v.parent.position.z)).toBe(true);
       // verre additif : ne cache pas l’œuvre
       expect(v.material.blending).toBe(THREE.AdditiveBlending);
       expect(v.material.depthWrite).toBe(false);
@@ -600,18 +602,15 @@ describe('construireMusee', () => {
     // mur, dalles, enseigne, verrière, étoiles, 4 tableaux, halo
     expect(doc.toiles).toHaveLength(10);
     const solHall = musee.racine.getObjectByName('sol:hall');
-    const solEspace = musee.racine.getObjectByName('sol:espace');
     const tHall = solHall.material.map;
-    const tEspace = solEspace.material.map;
     expect(tHall).toBeInstanceOf(THREE.CanvasTexture);
-    // une copie par salle, chacune avec sa répétition
-    expect(tHall).not.toBe(tEspace);
-    expect(tHall.image).toBe(tEspace.image);
+    // une copie par salle, chacune avec sa répétition (la texture d'origine reste dans le kit)
+    expect(tHall).not.toBe(musee.kit.texDalles);
+    expect(tHall.image).toBe(musee.kit.texDalles.image);
     expect(tHall.wrapS).toBe(THREE.RepeatWrapping);
     expect(tHall.wrapT).toBe(THREE.RepeatWrapping);
     expect(tHall.repeat.x).toBeCloseTo(14 / 6);
     expect(tHall.repeat.y).toBeCloseTo(18 / 6);
-    expect(tEspace.repeat.x).toBeCloseTo(12 / 6);
     // les murs droits d’une salle partagent leur matière et la texture verticale ;
     // les murs à arcades la lisent en mètres (UV de l’extrusion)
     const texMur = doc.toiles.find((c) => c.width === 64 && c.height === 512);
@@ -623,17 +622,15 @@ describe('construireMusee', () => {
     for (const m of extrudes) expect(m.material.map.repeat.y).toBeCloseTo(1 / PLAN.salles[0].hauteur);
     // l’enseigne écrit le nom de la salle
     const enseigne = doc.toiles.find((c) => c.width === 1024 && c.height === 128);
-    expect(appelsDe(enseigne.ctx, 'fillText')[0][1][0]).toBe('E S P A C E');
-    // le ciel étoilé se répète
-    const ciel = meshes(musee.racine).find((m) => m.material.emissiveMap?.image?.width === 1024 && m.material.emissiveMap.image.height === 1024);
-    expect(ciel.material.emissiveMap.wrapS).toBe(THREE.RepeatWrapping);
-    expect(ciel.material.emissiveMap.repeat.toArray()).toEqual([1.5, 1.75]);
+    expect(appelsDe(enseigne.ctx, 'fillText')[0][1][0]).toBe('L E S   S A L L E S');
+    // le ciel étoilé est préparé pour la salle de l'Espace, et se répète
+    expect(musee.kit.texEtoiles.wrapS).toBe(THREE.RepeatWrapping);
     // un halo par œuvre
     let sprites = 0;
     musee.racine.traverse((o) => {
       if (o.isSprite) sprites++;
     });
-    expect(sprites).toBe(OEUVRES.length);
+    expect(sprites).toBe(DU_HALL.length);
     // quatre tableaux, chacun sa graine
     const tableaux = doc.toiles.filter((c) => c.width === 512 && c.height === 384);
     expect(tableaux).toHaveLength(4);
