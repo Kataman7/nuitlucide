@@ -124,6 +124,7 @@ export const ACTIONS_SPECIALES = {
   guide: '<div id="guide" class="visite-guide"></div>',
   machine: '<p><a class="bouton-second" href="/machine">Ouvrir la machine à souvenirs</a></p>',
   labo: '<p><a class="bouton-second" href="/labo/">Entrer dans le labo</a></p>',
+  baie: '<p><a class="bouton-second" href="/musee/">Voir la Terre depuis la baie, dans le musée en 3D</a></p>',
 };
 
 export function renderSalle(salle, oeuvres, editions = [], lucioles = '') {
@@ -141,10 +142,16 @@ ${contenu}${lucioles}
 
 // Les 20 lucioles, une par édition, réparties dans les salles à des places fixes
 // (calculées depuis l'année : chaque visiteur cherche au même endroit).
+const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
+// Le pas de 4 salles, ou le premier pas premier avec leur nombre : les lucioles visitent
+// toutes les salles, quel que soit leur nombre.
+export const pasLucioles = (n) => [4, 3, 5, 7].find((p) => pgcd(p, n) === 1) ?? 1;
+
 export function placerLucioles(editions, salles) {
   const parSalle = Object.fromEntries(salles.map((s) => [s.id, []]));
+  const pas = pasLucioles(salles.length);
   editions.forEach((e, i) => {
-    const salle = salles[(i * 4) % salles.length];
+    const salle = salles[(i * pas) % salles.length];
     const x = 6 + ((e.annee * 37) % 86);
     const y = 8 + ((e.annee * 53) % 80);
     parSalle[salle.id].push(`<button type="button" class="luciole" data-luciole="${esc(e.annee)}" style="--px:${x}%;--py:${y}%" aria-label="Une luciole : la Nuit de l’Info ${esc(e.annee)}"></button>`);
