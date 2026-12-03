@@ -2,23 +2,17 @@
 // La page « Sobriété » (GreenSkill) : le poids mesuré d'une visite, les gains de la nuit avec
 // leur preuve, ce qu'il reste à gagner et la méthode. Liens internes vers des pages qui existent,
 // ancres du README réelles, commande de mesure qui cite les options de l'outil.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { lireArguments } from '../../greenskill/skills/greenskill-mesurer/scripts/mesurer.mjs';
-import { ancresReadme, existe, lire, verifierSobre } from './pages.js';
+import { analyser, lire, verifierAncresReadme, verifierEntete, verifierLiensInternes, verifierSobre } from './pages.js';
 
 const html = lire('www', 'sobriete.html');
 
-let doc;
-beforeAll(() => {
-  doc = new DOMParser().parseFromString(html, 'text/html');
-});
+const doc = analyser(html);
 
 describe('page « Sobriété »', () => {
   it('est en français, titrée, avec un lien d’évitement', () => {
-    expect(doc.documentElement.getAttribute('lang')).toBe('fr');
-    expect(doc.title).toBe('Sobriété · Nuit Lucide');
-    expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    expect(doc.querySelector('a.skip').getAttribute('href')).toBe('#contenu');
+    verifierEntete(doc, 'Sobriété · Nuit Lucide', expect);
   });
 
   it('donne le poids mesuré de chaque page, à la première visite et à la suivante', () => {
@@ -51,12 +45,8 @@ describe('page « Sobriété »', () => {
   });
 
   it('ne pointe que vers des pages et des sections du README qui existent', () => {
-    const internes = [...doc.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href').split(/[?#]/)[0]);
-    for (const chemin of internes) expect(existe(chemin), chemin).toBe(true);
-    const titres = ancresReadme();
-    const ancres = [...doc.querySelectorAll('a[href^="https://github.com/nuit-lucide/nuitlucide#"]')].map((a) => a.getAttribute('href').split('#')[1]);
-    expect(ancres.length).toBeGreaterThan(0);
-    for (const a of ancres) expect(titres.has(a), a).toBe(true);
+    expect(verifierLiensInternes(doc, expect)).toBeGreaterThan(3);
+    expect(verifierAncresReadme(doc, expect)).toBeGreaterThan(0);
   });
 
   it('reste sobre : ni émoji, ni style en ligne, ni script, et seulement des jetons de style', () => {
