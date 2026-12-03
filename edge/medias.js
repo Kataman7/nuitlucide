@@ -65,7 +65,7 @@ export function lireEnv(texte) {
 export function listerFichiers(entrees) {
   const liste = [];
   const parcourir = (dossier, base) => {
-    for (const nom of readdirSync(dossier).sort()) {
+    for (const nom of readdirSync(dossier).sort((a, b) => a.localeCompare(b))) {
       const chemin = path.join(dossier, nom);
       if (statSync(chemin).isDirectory()) parcourir(chemin, base);
       else if (!nom.startsWith('.')) liste.push({ chemin, relatif: path.relative(base, chemin).split(path.sep).join('/') });
