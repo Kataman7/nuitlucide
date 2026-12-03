@@ -22,6 +22,7 @@ import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
 import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
 import { creerLucioles3D } from './lucioles3d.js';
+import { creerFinal, HEURE_FINALE, monterPanneauFinal } from './final.js';
 import { chargerVisite, codeVisite, creerGuidage, monterBandeau } from './guidage.js';
 import { creerModules } from './modules.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
@@ -125,6 +126,11 @@ export function lancerJeu({
   };
   allerA(fenetre.location?.hash);
   fenetre.addEventListener('hashchange', () => allerA(fenetre.location?.hash));
+  // le final de 16 h 39 : les vingt lucioles retrouvées (ou ?final=1), tout le musée s'allume
+  const final = creerFinal({ element: monterPanneauFinal(doc), torche, calme, doc });
+  doc.addEventListener('luciole-trouvee', (e) => {
+    if (e.detail?.trouvees >= e.detail?.total) final.lancer();
+  });
   // le guide (outil MCP, par la manette) et les visites composées proposent ; le visiteur accepte ou refuse
   const ficheParId = new Map();
   const guidage = creerGuidage({
@@ -214,7 +220,7 @@ export function lancerJeu({
   }
   // Entrée : oui au guide ; Échap : non au guide, ou l'on se relève
   fenetre.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' && guidage.ouverte) guidage.accepter();
+    if (e.code === 'Enter') guidage.accepter() || final.suivant();
     else if (e.code === 'Escape') guidage.refuser() || modules.assise.rendre();
   });
 
@@ -263,7 +269,7 @@ export function lancerJeu({
   // ---- contrôles
   const action = (a) => {
     if (a === 'lampe') basculerLampe();
-    else if (a === 'interagir') guidage.accepter() || ouvrirVisee() || modules.interagir();
+    else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
   };
   brancherClavier(etat, fenetre, { surAction: action });
   let souris = null;
@@ -331,7 +337,7 @@ export function lancerJeu({
     if (a === 'courir') etat.courirTactile = Boolean(appui);
     if (!appui) return;
     if (a === 'lampe') basculerLampe();
-    else if (a === 'interagir') guidage.accepter() || ouvrirVisee() || modules.interagir();
+    else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') basculerSon();
     // menu : non au guide, ou l'on se relève, ou l'on revient au hall
     else if (a === 'menu' && !guidage.refuser() && !modules.assise.rendre()) teleporter(monde.depart.x, monde.depart.z, monde.depart.yaw);
@@ -369,7 +375,8 @@ export function lancerJeu({
       // une seconde de plus pour le son : relance, radio, et les œuvres endormies proches qui chuchotent
       if (declencheurs) declencheurs.attendre(1, endormiesProches());
       const d = new Date();
-      monde.horloge?.maj(d.getHours(), d.getMinutes());
+      if (final.actif) monde.horloge?.maj(HEURE_FINALE.h, HEURE_FINALE.m);
+      else monde.horloge?.maj(d.getHours(), d.getMinutes());
     }
     if (souris?.isLocked) lireCamera(camera, etat);
     if (regarderManette(etat, stick, stickLisse, dt)) moteur.signalerMouvement?.();
@@ -428,10 +435,12 @@ export function lancerJeu({
         const r = reveil.maj(oe.oeuvre.id, vu ? e : 0, dt);
         // un réveil ou un endormissement en cours se joue à pleine cadence
         if ((r.eveil > 0 && r.eveil < 1) || (r.progres > 0 && !r.eveillee)) moteur.signalerMouvement?.();
-        oe.maj(r, dt, calme ? 0 : t);
+        // au final, toutes les œuvres s'allument avec le musée
+        oe.maj(final.actif ? { ...r, eveil: Math.max(r.eveil, final.niveau) } : r, dt, calme ? 0 : t);
       }
     }
     lucioles?.maj(dt, t);
+    if (final.maj(dt)) moteur.signalerMouvement?.();
     // les modules (ciel et baie, salle de jeu…) : montés quand leur zone est vue, une fois le musée jouable
     if (pret) modules.maj(dt, vues);
     // borne visée, sinon l'invite d'un module à portée : l'aide « E : … » (ou le bouton sur téléphone)
@@ -451,6 +460,7 @@ export function lancerJeu({
       tAllume = t + 0.4;
       moteur.pret();
       voile?.classList.add('leve');
+      if (params.get('final') === '1') final.lancer();
       // les assets de l'atelier (salles cuites, œuvres en volume), une fois le musée jouable ; pas sur téléphone
       if (avecAssets) {
         manifeste
@@ -486,6 +496,7 @@ export function lancerJeu({
     brancher: (m) => modules.brancher(m),
     modules,
     guidage,
+    final,
     erreursModules,
   };
 }

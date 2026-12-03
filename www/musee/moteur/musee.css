@@ -95,6 +95,17 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
   background: var(--nuit-voile); color: var(--lune); border-radius: var(--rayon); text-align: center;
 }
 .sous-titre[hidden] { display: none; }
+/* le final de 16 h 39 : la plaque des fondateurs, puis le retour en 2026 */
+.fin-1639 {
+  position: fixed; left: 50%; top: 50%; translate: -50% -50%; z-index: 6;
+  width: min(42rem, calc(100vw - 2 * var(--e-3))); padding: var(--e-5);
+  background: var(--nuit-700); color: var(--lune); border-radius: var(--rayon); text-align: center;
+}
+.fin-1639[hidden] { display: none; }
+.fin-1639-heure { margin: 0; color: var(--lampe); font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+.fin-1639-titre { margin: var(--e-2) 0 var(--e-3); font-size: var(--t-titre-3); font-variant-numeric: tabular-nums; }
+.fin-1639-texte { margin: 0 0 var(--e-4); }
+.fin-1639-actions { margin: 0; }
 /* le bandeau du guide : une proposition, deux réponses ; rien ne bouge sans un oui */
 .guidage {
   position: fixed; top: var(--e-4); left: 50%; translate: -50% 0; z-index: 5;

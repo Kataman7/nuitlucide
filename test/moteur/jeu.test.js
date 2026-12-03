@@ -647,3 +647,26 @@ describe('lancerJeu : le son', () => {
     expect(bouton.textContent).toBe('Couper le son');
   });
 });
+
+describe('lancerJeu : le final de 16 h 39', () => {
+  it('la vingtième luciole lance le final : horloge à 16:39, musée allumé, plaque puis retour au clavier', () => {
+    const { jeu, fenetre, images } = lancer();
+    images(4);
+    document.dispatchEvent(new CustomEvent('luciole-trouvee', { detail: { trouvees: 19, total: 20 } }));
+    expect(jeu.final.actif).toBe(false);
+    document.dispatchEvent(new CustomEvent('luciole-trouvee', { detail: { trouvees: 20, total: 20 } }));
+    expect(jeu.final.actif).toBe(true);
+    images(240);
+    expect(jeu.torche.zero.value).toBe(1);
+    clavier(fenetre, 'keydown', 'Enter');
+    expect(jeu.final.etape).toBe('retour');
+    clavier(fenetre, 'keydown', 'KeyE');
+    expect(jeu.final.etape).toBe('fini');
+  });
+
+  it('?final=1 le joue dès que le musée est jouable', () => {
+    const { jeu, images } = lancer({ params: 'final=1' });
+    images(6);
+    expect(jeu.final.actif).toBe(true);
+  });
+});
