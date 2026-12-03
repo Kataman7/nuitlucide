@@ -104,6 +104,13 @@ describe('assistant côté page', () => {
     expect(li.textContent).toBe('Source : https://www.esa.int/Rosetta. <b>non</b> javascript:alert(1)');
   });
 
+  it('laisse hors du lien toute la ponctuation qui suit une adresse', () => {
+    const texte = `(voir https://exemple.org/a.b?c=1)]!?. Puis https://exemple.org/${'.'.repeat(5000)}`;
+    const li = avecLiens(document, document.createElement('li'), texte);
+    expect([...li.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['https://exemple.org/a.b?c=1', 'https://exemple.org/']);
+    expect(li.textContent).toBe(texte);
+  });
+
   it('affiche le compteur collectif et le rafraîchit quand un souvenir est réveillé', async () => {
     let total = 4;
     const fetchImpl = vi.fn((url) => {
