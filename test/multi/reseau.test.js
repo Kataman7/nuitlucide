@@ -84,6 +84,23 @@ describe('réseau du musée partagé', () => {
     expect(FauxWs.crees.length).toBe(avant);
   });
 
+  it('suspend sans retenter (place rendue), puis reprend tout de suite', () => {
+    const { lien, minuteries } = monter();
+    FauxWs.crees[0].ouvrir();
+    lien.suspendre();
+    expect(FauxWs.crees[0].readyState).toBe(3);
+    expect(minuteries).toEqual([]); // pas de nouvel essai pendant la pause
+    lien.suspendre(); // déjà en pause : rien
+    lien.reprendre();
+    expect(FauxWs.crees).toHaveLength(2);
+    lien.reprendre(); // pas en pause : rien
+    expect(FauxWs.crees).toHaveLength(2);
+    lien.fermer();
+    lien.suspendre();
+    lien.reprendre();
+    expect(FauxWs.crees).toHaveLength(2);
+  });
+
   it('reste silencieux sans WebSocket ou si sa création échoue', () => {
     expect(ouvrirReseau({ WebSocketImpl: undefined, url: 'x' }).envoyer({})).toBe(false);
     const minuteries = [];
