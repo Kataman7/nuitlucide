@@ -4,8 +4,14 @@
 
 Projet de l'équipe **LUCIA CAMINOS** (ESIEA Paris) pour la Nuit de l'Info 2026, la 20ᵉ édition.
 
-- Site : https://nuitlucide.fr
-- Sujet : « Votre musée des réussites de l'Humanité »
+| Visiter | Adresse |
+|---|---|
+| Le musée | https://nuitlucide.fr |
+| La visite sans 3D, complète et accessible | https://nuitlucide.fr/visite |
+| Le labo de vérification (Data Detective) | https://nuitlucide.fr/labo/ |
+| Le serveur MCP (pour une IA) | https://nuitlucide.fr/mcp |
+
+Aucun compte, aucune installation.
 
 ## Lancer le projet
 
@@ -21,7 +27,62 @@ Node 20 ou plus récent. Aucune étape de build : le site est en HTML, CSS et Ja
 
 | Dossier | Contenu |
 |---|---|
-| `src/` | Serveur : routes, données, rendu texte, serveur MCP |
+| `src/` | Serveur : routes, données du musée, labo, rendu texte, serveur MCP |
+| `src/data/` | La seule source des données : œuvres, salles, éditions de la Nuit de l'Info. Le site, la visite sans 3D, le serveur MCP et le labo lisent les mêmes fichiers. |
 | `www/` | Site : pages, styles, scripts du navigateur |
+| `greenskill/` | Les skills d'éco-conception du code (défi GreenSkill) |
 | `test/` | Tests (Vitest) |
 | `deploy/` | Mise en ligne automatique sur le serveur |
+
+## Serveur MCP
+
+Le musée se visite aussi par une IA. Le serveur MCP est en ligne, en HTTP, sans identifiant : `https://nuitlucide.fr/mcp`.
+
+```bash
+# Claude Code
+claude mcp add --transport http nuit-lucide https://nuitlucide.fr/mcp
+```
+
+```json
+// Cursor : .cursor/mcp.json
+{ "mcpServers": { "nuit-lucide": { "url": "https://nuitlucide.fr/mcp" } } }
+
+// VS Code : .vscode/mcp.json
+{ "servers": { "nuit-lucide": { "type": "http", "url": "https://nuitlucide.fr/mcp" } } }
+```
+
+Sans client :
+
+```bash
+curl -s https://nuitlucide.fr/mcp -H "content-type: application/json" \
+  -H "accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+| Outil | Ce qu'il fait | Agit ? |
+|---|---|---|
+| `chercher_oeuvre` | Cherche une œuvre par mots, salle ou époque (réelle ou souvenir du futur) | non |
+| `decrire_salle` | Le plan du musée, ou une salle et ses œuvres | non |
+| `raconter_oeuvre` | Le cartel complet, sa source datée, le nombre de réveils | non |
+| `lancer_visite` | Un parcours de 3 à 8 œuvres sur un thème, du réel vers le futur | non |
+| `reveiller_souvenir` | Réveille un souvenir : ajoute 1 au compteur collectif affiché sur le site | **oui** |
+
+Le compteur se lit sur https://nuitlucide.fr/api/souvenirs.
+
+## Défis et justifications
+
+### Développez façon TPS (Toyota)
+
+Le dépôt est notre ligne de production. Chaque push sur `main` lance la chaîne qualité Toyota (tests, SonarCloud, audit des dépendances) par le fichier d'appel fourni, inchangé : son empreinte est scellée dans `.github/toyota-workflow.sha256` et vérifiée avant chaque push. `main` est protégée : on y entre seulement par une pull request dont le contrôle « Tests et couverture » est vert (Vitest, couverture d'au moins 80 % des lignes, fonctions et instructions de `src/` et `www/`, puis `npm audit` sans faille haute ou critique). En local, `node test/outils/garde-fou.mjs` rejoue les mêmes contrôles avant chaque push, et refuse un secret, un `Math.random()` (point chaud Sonar) ou un message de commit hors format. Les fusions se font en `--merge`, jamais en squash, pour garder la trace de chaque commit : la trajectoire se suit sur le [classement](https://haingue.github.io/nuitdelinfo2026/).
+
+### IA qu'à demander (Cyberg)
+
+Le serveur MCP (`src/mcp/`) est branché sur les données du musée, pas sur une démo à part : ses cinq outils lisent les mêmes œuvres que le site, et `reveiller_souvenir` agit sur le compteur collectif que tous les visiteurs voient. Le guide-conservateur du site utilise ce même serveur : on peut donc tester sans rien installer. Les noms d'outils disent ce qu'ils font, et chaque description donne quand s'en servir. Sécurité : lecture publique et une seule action, sans risque (un compteur), limitée par visiteur et par jour ; entrées vérifiées par des schémas stricts (longueurs, bornes, identifiants connus seulement) ; **confirmation avant d'agir**, car sans `confirmer: true`, `reveiller_souvenir` annonce son effet et ne change rien ; résultats d'outils traités comme des données et jamais comme des consignes, contre l'injection de prompt ; limite de débit sur `/mcp` ; la clé de l'API reste sur le serveur. Preuves : `test/portes/mcp.test.js` (un `tools/call` par outil, entrées hors bornes, identifiant inconnu, réveil sans confirmation, débit).
+
+### Data Detective (BGH)
+
+Le musée affiche que la Nuit de l'Info a été multipliée par 30,6 en participants depuis 2007. Le [labo de vérification](https://nuitlucide.fr/labo/) montre la règle (participants de la dernière édition close ÷ participants de 2007), le calcul (6 177 ÷ 202) et le tableau des vingt éditions, chaque chiffre relié à sa page d'archive. On y [rejoue une incohérence](https://nuitlucide.fr/labo/#cas-en-cours-2026) : la page des statistiques affiche déjà 2026, une édition en cours, et un calcul naïf annonce ×25,1 au lieu de ×30,6. Trois autres cas réels sont rejouables (2020 à part, détail de 2023 incohérent, nombre de sites manquant en 2009). Le visiteur accepte la correction ou laisse l'anomalie à vérifier, avec un motif obligatoire ; sa décision reste consultable dans le registre de la page et sur https://nuitlucide.fr/api/labo/decisions. Code : `src/labo/`, `www/labo/`, données `src/data/editions.json`, tests `test/portes/labo*.test.js`.
+
+### GreenSkill (Salvia Développement)
+
+`greenskill/` contient deux skills d'IA. `greenskill-analyser` se déclenche sur « réduis la consommation de … » ou `/greenskill-analyser` : il repère 37 motifs gourmands (JS, HTML, C#, Java, Python), fait confirmer chaque cas en lisant le code, puis corrige. `greenskill-mesurer` mesure avant/après et rend le seuil de rentabilité des tokens dépensés. Les règles viennent des pièges mesurés sur le moteur 3D du musée (densité de pixels, `setPixelRatio` répété, compilation des shaders, lumières dynamiques) et sur le web. Appliqué aux exemples officiels de three.js, il a réduit le temps par image de 46 % sur un écran de densité 2 et de 71 % en densité 3, pour 83 857 tokens rentabilisés en 330 à 1 000 visites. Sur le jeu SYNTHBLAST, il a supprimé 245 allocations par image, mais pour un gain trop faible pour rembourser ses tokens, et nous le disons. Détail et commandes : [greenskill/RESULTATS.md](greenskill/RESULTATS.md) ; tests : `npx vitest run test/recit`.
