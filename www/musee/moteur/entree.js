@@ -52,6 +52,7 @@ export function monterEntree({
   chargerManette = () => import(/* @vite-ignore */ URL_MANETTE),
 } = {}) {
   const bouton = doc.querySelector('#entrer');
+  const sansSon = doc.querySelector('#entrer-sans-son');
   const canvas = doc.querySelector('#scene');
   const message = doc.querySelector('#message');
   if (!bouton || !canvas) return null;
@@ -70,8 +71,19 @@ export function monterEntree({
     panneau.hidden = true;
   }
   let lance = null;
-  const entrer = () => {
+  // avecSon : le contexte audio naît dans le clic (le navigateur l'exige) ; sans le son, aucun son ne part
+  const entrer = (avecSon = false) => {
     if (lance) return lance;
+    const Audio = fenetre.AudioContext ?? fenetre.webkitAudioContext;
+    let audio = null;
+    if (avecSon && Audio) {
+      try {
+        audio = new Audio();
+        void audio.resume?.()?.catch?.(() => {});
+      } catch {
+        audio = null;
+      }
+    }
     if (sansWebGL(doc)) {
       if (message) message.textContent = 'Ton navigateur ne peut pas afficher la 3D. La visite sans 3D raconte les mêmes souvenirs.';
       return Promise.resolve(null);
@@ -83,7 +95,7 @@ export function monterEntree({
     precharger(doc);
     lance = charger()
       .then(({ lancerJeu }) => {
-        fenetre.__musee = lancerJeu({ canvas, doc, fenetre });
+        fenetre.__musee = lancerJeu({ canvas, doc, fenetre, audio });
         return fenetre.__musee;
       })
       .catch((e) => {
@@ -95,7 +107,10 @@ export function monterEntree({
     return lance;
   };
   bouton.addEventListener('click', () => {
-    entrer().catch(() => {});
+    entrer(true).catch(() => {});
+  });
+  sansSon?.addEventListener('click', () => {
+    entrer(false).catch(() => {});
   });
   return { entrer };
 }

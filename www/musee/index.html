@@ -20,7 +20,10 @@
     <div class="entree-texte">
       <h1>Le musée qui se réveille</h1>
       <p class="chapo">La nuit, les souvenirs du futur dorment dans le noir. Ta lampe les réveille.</p>
-      <button id="entrer" class="bouton" type="button">Entrer dans le musée</button>
+      <p class="entree-choix">
+        <button id="entrer" class="bouton" type="button">Entrer avec le son</button>
+        <button id="entrer-sans-son" class="bouton-second" type="button">Entrer sans le son</button>
+      </p>
       <p class="touches pc">Souris pour regarder, ZQSD, WASD ou flèches pour marcher, F pour la lampe.</p>
       <p class="touches mobile">Pouce gauche pour marcher, glisse à droite pour regarder.</p>
       <p id="message" class="message" role="status"></p>
@@ -47,6 +50,8 @@
     <div id="joystick" class="joystick" aria-hidden="true"><span></span></div>
     <button id="courir" class="courir bouton-second" type="button" aria-pressed="false" hidden>Courir</button>
     <button id="borne" class="borne bouton" type="button" hidden></button>
+    <button id="son" class="son bouton-second" type="button" aria-pressed="false">Activer le son</button>
+    <p id="sous-titre" class="sous-titre" aria-live="polite" hidden></p>
     <button id="gyro" class="gyro bouton-second" type="button" aria-pressed="false" aria-label="Incliner le téléphone pour regarder" hidden>Gyroscope</button>
   </div>
 
