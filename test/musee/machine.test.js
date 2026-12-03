@@ -147,6 +147,16 @@ describe('la page de la machine', () => {
     expect(document.getElementById('machine').dataset.etat).toBe('pret');
   });
 
+  it('pose la manette sur un tapis de jeu dont l’inscription dit les vraies règles', async () => {
+    const m = monter();
+    await m.pret;
+    const tapis = document.querySelector('#machine .tapis');
+    for (const id of ['tirer', 'son', 'annonce-machine', 'sans-jeton']) expect(tapis.contains(document.getElementById(id))).toBe(true);
+    const inscription = tapis.querySelector('.tapis-inscription').textContent;
+    expect(inscription).toContain(`Doublon remboursé ${gain(commune, false)} jeton`);
+    expect(inscription).toContain(`au ${GARANTIE}e tirage`);
+  });
+
   it('un tirage dépense un jeton, montre l’œuvre, la range et la fait commenter', async () => {
     const m = monter();
     await m.pret;
