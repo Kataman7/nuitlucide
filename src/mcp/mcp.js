@@ -44,8 +44,12 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   const salles = () => musee.salles.map((s) => ({ id: s.id, nom: s.nom }));
   const enBref = ({ titre, annee, source }) => ({ titre, annee, source });
   const apercu = (o) => ({ id: o.id, titre: o.titre, annee: o.annee, salle: musee.nomSalle(o.salle), type: o.type, resume: o.resume, ...(o.source ? { source: o.source } : {}), ...(o.racine ? { racine: enBref(o.racine) } : {}), lien: lien('oeuvre', o.id) });
-  // Les visuels du site sont rangés par chemin : un assistant a besoin de l'adresse entière.
-  const image = (v) => (v?.startsWith('/') ? `${site}${v}` : (v ?? undefined));
+  // Le musée range ses photos par chemin sans extension (il en sert deux tailles) : un assistant a
+  // besoin de l'adresse entière de la grande.
+  const image = (v) => {
+    if (!v?.startsWith('/')) return v ?? undefined;
+    return `${site}${v}${v.slice(v.lastIndexOf('/')).includes('.') ? '' : '.webp'}`;
+  };
   const inconnue = (id) => refus(`Aucune œuvre « ${id} » dans le musée. Utilise chercher_oeuvre pour trouver son identifiant.`);
 
   server.registerTool(
