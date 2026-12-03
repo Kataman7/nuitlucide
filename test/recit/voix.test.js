@@ -84,12 +84,19 @@ describe('manifeste des voix', () => {
     }
   });
 
-  it('ne fait dire à une œuvre réelle que des nombres de sa fiche', () => {
+  it('ne fait dire à une œuvre que des nombres de sa fiche ou de sa racine', () => {
+    const champs = (f) => (f ? [f.titre, f.resume, f.texte, f.date, f.annee, f.qui, f.lieu] : []);
     for (const s of voix.sons.filter((x) => x.declencheur.type === 'oeuvre')) {
       const o = listeOeuvres.find((x) => x.id === s.declencheur.cle);
-      if (o.type !== 'reelle') continue;
-      const fiche = new Set(nombres([o.titre, o.resume, o.texte, o.date, o.qui, o.lieu].join(' ')));
+      const fiche = new Set(nombres([...champs(o), ...champs(o.racine)].join(' ')));
       for (const n of nombres(s.texte)) expect(fiche.has(n), `${s.id} dit ${n}`).toBe(true);
+    }
+  });
+
+  it('fait évoquer à chaque œuvre née d’une réussite réelle sa racine', () => {
+    for (const s of voix.sons.filter((x) => x.declencheur.type === 'oeuvre')) {
+      const o = listeOeuvres.find((x) => x.id === s.declencheur.cle);
+      if (o.racine) expect(s.texte, s.id).toMatch(/\b(né|descend)/);
     }
   });
 });

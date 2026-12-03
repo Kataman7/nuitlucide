@@ -27,7 +27,13 @@ export function materiauLueur(THREE, couleur, force = 0.9, mode = 'bord') {
     vertexShader: `
       varying vec3 vNormale;
       varying vec3 vVue;
+      varying vec3 vEclat;
       void main() {
+        #ifdef USE_INSTANCING_COLOR
+          vEclat = instanceColor;
+        #else
+          vEclat = vec3(1.0);
+        #endif
         vec4 position4 = vec4(position, 1.0);
         vec3 normale4 = normal;
         #ifdef USE_INSTANCING
@@ -45,11 +51,12 @@ export function materiauLueur(THREE, couleur, force = 0.9, mode = 'bord') {
       uniform float uCoeur;
       varying vec3 vNormale;
       varying vec3 vVue;
+      varying vec3 vEclat;
       void main() {
         float face = abs(dot(normalize(vNormale), normalize(vVue)));
         float bord = pow(1.0 - face, 2.4);
         float lueur = mix(0.06 + 0.94 * bord, pow(face, 3.0), uCoeur);
-        gl_FragColor = vec4(uCouleur * lueur * uForce, 1.0);
+        gl_FragColor = vec4(uCouleur * lueur * uForce * vEclat, 1.0);
       }`,
     transparent: true,
     depthWrite: false,
@@ -60,6 +67,9 @@ export function materiauLueur(THREE, couleur, force = 0.9, mode = 'bord') {
 export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, lampe = 0xffd49a } = {}) {
   const additif = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const corps = new THREE.InstancedMesh(geometrieLuciole(THREE), materiauLueur(THREE, luciole), max);
+  // intensité par visiteur (couleur d'instance) : posée dès le départ, le shader ne change plus ensuite
+  const eclat = new THREE.Color(1, 1, 1);
+  for (let k = 0; k < max; k++) corps.setColorAt(k, eclat);
   // la lampe tenue : un halo doux, plus grand que l'ampoule, qu'on repère de loin dans le noir
   const lampes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), materiauLueur(THREE, lampe, 1.4, 'coeur'), max);
   // cône ouvert, sommet à l'origine, ouverture vers -Z (l'avant d'une caméra three)
@@ -91,6 +101,8 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
       const n = Math.min(autres.length, max);
       for (let k = 0; k < n; k++) {
         const [x, y, z, lacet, tangage, allumee] = autres[k].v;
+        const e = autres[k].eclat ?? 1;
+        corps.setColorAt(k, eclat.setRGB(e, e, e));
         lacetSeul.setFromAxisAngle(axeY, lacet);
         matrice.compose(p.set(x, y - HAUTEUR_YEUX, z), lacetSeul, un);
         corps.setMatrixAt(k, matrice);
@@ -107,6 +119,7 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
         m.count = n;
         m.instanceMatrix.needsUpdate = true;
       }
+      corps.instanceColor.needsUpdate = true;
       return n;
     },
     liberer() {

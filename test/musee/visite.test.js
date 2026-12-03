@@ -74,6 +74,13 @@ describe('rendu de la visite', () => {
     for (const o of musee.oeuvres) expect(html).toContain(`id="oeuvre-${o.id}"`);
     expect(html).toContain(`/ ${musee.oeuvres.length} souvenirs réveillés`);
   });
+
+  it('dit dès l’entrée que le musée est en 2046 et que ses racines se vérifient', () => {
+    const html = renderVisite(musee, editions);
+    expect(html).toContain('Nous sommes en 2046.');
+    expect(html).toContain(`Les ${musee.oeuvres.length} souvenirs du musée sont des réussites de 2026 à 2046`);
+    expect(html).toContain(`${musee.oeuvres.filter((o) => o.racine).length} d’entre eux gardent leurs racines`);
+  });
 });
 
 describe('routes du musée', () => {
