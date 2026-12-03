@@ -53,7 +53,7 @@ export class TableBlackjack {
     const e = this.etat;
     const cachee = e.phase === 'jeu';
     const croupier = cachee ? e.croupier.slice(0, 1) : e.croupier;
-    const places = Object.entries(e.places).map(([n, p]) => ({ n: Number(n), nom: p.nom, mise: p.mise, cartes: p.cartes, total: valeur(p.cartes).total, statut: p.statut }));
+    const places = Object.entries(e.places).map(([n, p]) => ({ n: Number(n), nom: p.nom, mise: p.mise, cartes: p.cartes, total: valeur(p.cartes).total, statut: p.statut, doublee: p.double }));
     const reste = e.echeance ? Math.max(0, Math.round((e.echeance - this.horloge()) / 1000)) : null;
     return { t: 'etat', phase: e.phase, manche: e.manche, tour: e.tour, reste, croupier, croupierCache: cachee && e.croupier.length > 1, places };
   }

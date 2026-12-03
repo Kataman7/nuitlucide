@@ -100,7 +100,8 @@ describe('table de blackjack (Durable Object)', () => {
     await jouer(a, { t: 'miser', m: 3 });
     await jouer(b, { t: 'miser', m: 2 });
     await jouer(a, { t: 'doubler' });
-    expect(etat(a).places[0]).toMatchObject({ mise: 6, statut: 'reste', total: 21 });
+    expect(etat(a).places[0]).toMatchObject({ mise: 6, statut: 'reste', total: 21, doublee: true });
+    expect(etat(a).places[1].doublee).toBe(false);
     await jouer(a, { t: 'tirer' }); // plus son tour : ignoré
     await jouer(b, { t: 'rester' });
     expect(a.dernier('resultat')).toMatchObject({ croupier: [DIX, SIX, 1], total: 18, gains: { 1: 6, 2: 0 } });
