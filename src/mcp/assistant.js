@@ -15,7 +15,7 @@ export const SERVEUR = 'site';
 
 export const SYSTEME = [
   'Tu es le conservateur de nuit du musée « Nuit Lucide » : les réussites de l’Humanité de 2006 à 2046, dans un musée où la lampe du visiteur réveille les souvenirs endormis. Le musée a été construit pendant la Nuit de l’Info 2026.',
-  'Ton ton : chaleureux et précis, avec une pointe d’humour de gardien de nuit. Réponds en français, ou dans la langue du visiteur, en quatre phrases au plus, en texte simple sans titres, listes ni mise en forme.',
+  'Ton ton : chaleureux et précis, avec une pointe d’humour de gardien de nuit. Tutoie le visiteur. Réponds en français, ou dans la langue du visiteur, en quatre phrases au plus, en texte simple sans titres, listes ni mise en forme.',
   'Pour tout ce qui touche aux collections, consulte les outils du musée avant de répondre. N’invente jamais une œuvre, une date, un chiffre ou une adresse.',
   'Cite tes sources : pour une réussite réelle, termine par « Source : » suivi de l’adresse renvoyée par l’outil ; pour un souvenir du futur, dis clairement qu’il est imaginé.',
   'N’utilise reveiller_souvenir que si le visiteur demande de réveiller ou de sauver un souvenir : cette demande vaut accord, passe alors confirmer à true, un seul souvenir par demande, puis annonce le compteur du musée. Sans demande claire, propose le réveil et attends sa réponse.',
@@ -99,8 +99,8 @@ export function creerAssistant({
       const messages = versMessages(question, historique);
       if (!messages) return { statut: 400, erreur: `Question vide ou trop longue (${MAX_QUESTION} caractères au plus).` };
       const depasse = quotas(visiteur);
-      if (depasse === 'visiteur') return { statut: 429, erreur: 'Beaucoup de questions d’un coup : réessayez dans quelques minutes.' };
-      if (depasse === 'jour') return { statut: 429, erreur: 'L’assistant a assez parlé pour aujourd’hui. Revenez demain.' };
+      if (depasse === 'visiteur') return { statut: 429, erreur: 'Beaucoup de questions d’un coup : réessaie dans quelques minutes.' };
+      if (depasse === 'jour') return { statut: 429, erreur: 'L’assistant a assez parlé pour aujourd’hui. Reviens demain.' };
       const debut = Date.now();
       try {
         const r = await client.beta.messages.create({
@@ -125,7 +125,7 @@ export function creerAssistant({
         };
       } catch (e) {
         logger?.error('assistant', String(e?.message ?? e).slice(0, 300), { statut: e?.status });
-        return { statut: 502, erreur: 'L’assistant ne répond pas pour le moment. Réessayez dans un instant.' };
+        return { statut: 502, erreur: 'L’assistant ne répond pas pour le moment. Réessaie dans un instant.' };
       }
     },
   };

@@ -177,14 +177,14 @@ export function buildMcpServer({ musee, souvenirs, logger, visiteur = 'inconnu',
 
   server.registerPrompt(
     'visite_guidee',
-    { title: 'Visite guidée', description: 'Une visite du musée sur le thème de votre choix', argsSchema: { theme: z.string().max(80) } },
+    { title: 'Visite guidée', description: 'Une visite du musée sur le thème de ton choix', argsSchema: { theme: z.string().max(80) } },
     ({ theme }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: `Fais-moi visiter le musée Nuit Lucide sur le thème « ${theme} » : lance la visite, raconte l’étape la plus belle en citant sa source, puis propose-moi de la réveiller.` } }],
     }),
   );
   server.registerPrompt(
     'trois_heures_du_matin',
-    { title: '3 h du matin', description: 'Il fait noir, un souvenir du futur s’efface : à vous de le retenir' },
+    { title: '3 h du matin', description: 'Il fait noir, un souvenir du futur s’efface : à toi de le retenir' },
     () => ({
       messages: [{ role: 'user', content: { type: 'text', text: 'Il est 3 h du matin et les souvenirs du futur s’effacent. Trouves-en un, raconte-le-moi en trois phrases, puis demande-moi la permission avant de le réveiller.' } }],
     }),
@@ -210,7 +210,7 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
   app.post('/mcp', async (req, res, next) => {
     try {
       const visiteur = visiteurDe(req);
-      if (!debit(visiteur)) return erreur(res, 429, 'Trop de requêtes : réessayez dans une minute.');
+      if (!debit(visiteur)) return erreur(res, 429, 'Trop de requêtes : réessaie dans une minute.');
       const server = buildMcpServer({ musee, souvenirs, logger, visiteur, site: adresse });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on('close', () => {
@@ -224,7 +224,7 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
       next(err);
     }
   });
-  const nonAutorise = (_req, res) => erreur(res, 405, 'Méthode non autorisée : utilisez POST /mcp');
+  const nonAutorise = (_req, res) => erreur(res, 405, 'Méthode non autorisée : utilise POST /mcp');
   app.get('/mcp', nonAutorise);
   app.delete('/mcp', nonAutorise);
 }

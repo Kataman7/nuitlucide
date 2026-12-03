@@ -51,7 +51,7 @@ export function creerSouvenirs({
 }
 
 export const REFUS = {
-  visiteur: 'Beaucoup de réveils d’un coup : le musée reprend son souffle, réessayez dans quelques minutes.',
+  visiteur: 'Beaucoup de réveils d’un coup : le musée reprend son souffle, réessaie dans quelques minutes.',
   jour: 'Le musée a assez veillé pour aujourd’hui : le compteur reprend demain.',
 };
 
@@ -62,7 +62,7 @@ export function routesSouvenirs(app, { musee, souvenirs, visiteurDe, logger }) {
   app.post('/api/souvenirs', (req, res) => {
     const id = req.body?.id;
     if ((typeof id !== 'string' && typeof id !== 'number') || !String(id).trim() || String(id).length > 80) {
-      return res.status(400).json({ erreur: 'Indiquez l’identifiant d’une œuvre : { "id": "…" }.' });
+      return res.status(400).json({ erreur: 'Indique l’identifiant d’une œuvre : { "id": "…" }.' });
     }
     const oeuvre = musee.oeuvre(String(id));
     if (!oeuvre) return res.status(404).json({ erreur: 'Aucune œuvre ne porte cet identifiant.' });

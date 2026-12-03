@@ -85,11 +85,11 @@ describe('assistant côté page', () => {
 
     const illisible = monter(() => reponse(200, undefined));
     await illisible.assistant.demander('Q');
-    expect(illisible.lignes().at(-1)).toBe('assistant-reponse|Réponse illisible : réessayez.');
+    expect(illisible.lignes().at(-1)).toBe('assistant-reponse|Réponse illisible : réessaie.');
 
     const coupe = monter(() => Promise.reject(new Error('réseau')));
     await coupe.assistant.demander('Q');
-    expect(coupe.lignes().at(-1)).toBe('assistant-erreur|Connexion perdue. Réessayez.');
+    expect(coupe.lignes().at(-1)).toBe('assistant-erreur|Connexion perdue. Réessaie.');
   });
 
   it('propose quatre questions, une par outil, et rend les sources cliquables', () => {

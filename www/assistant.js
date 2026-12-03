@@ -61,7 +61,7 @@ export function monterAssistant(
     <ol class="assistant-fil" aria-live="polite"></ol>
     <div class="assistant-suggestions"></div>
     <form class="assistant-formulaire">
-      <label for="assistant-question">Votre question au conservateur</label>
+      <label for="assistant-question">Ta question au conservateur</label>
       <input id="assistant-question" name="question" maxlength="500" autocomplete="off" required>
       <button type="submit">Demander</button>
     </form>`;
@@ -125,14 +125,14 @@ export function monterAssistant(
         else continue;
         await pause(delai);
       }
-      const texte = corps.reponse || 'Réponse illisible : réessayez.';
+      const texte = corps.reponse || 'Réponse illisible : réessaie.';
       fil.append(avecLiens(doc, ligne(doc, 'assistant-reponse', ''), texte));
       historique.push({ role: 'user', texte: question }, { role: 'assistant', texte });
       historique.splice(0, Math.max(0, historique.length - 6));
       if (reveil && compteur) await actualiserCompteur();
     } catch {
       attente.remove();
-      fil.append(ligne(doc, 'assistant-erreur', 'Connexion perdue. Réessayez.'));
+      fil.append(ligne(doc, 'assistant-erreur', 'Connexion perdue. Réessaie.'));
     } finally {
       bouton.disabled = false;
     }
