@@ -160,6 +160,12 @@ describe('règles JavaScript et 3D', () => {
     expect(regles(boucleRendu("console.log('image');"))).toContain('console-rendu');
   });
 
+  it('repère une propriété CSS personnalisée réécrite à chaque image', () => {
+    expect(regles(boucleRendu("main.style.setProperty('--lx', `${x}px`);"))).toContain('variable-css-animee');
+    expect(regles(boucleRendu("el.style.setProperty('opacity', '1');"))).not.toContain('variable-css-animee');
+    expect(regles("main.style.setProperty('--lx', '0px');")).toEqual([]);
+  });
+
   it('repère la compilation des shaders interrogée à chaque image et laissée vérifiée', () => {
     expect(regles(boucleRendu('if (renderer.isReady(scene, camera)) pret();'))).toContain('etat-shader-rendu');
     expect(regles('const renderer = new THREE.WebGLRenderer();')).toEqual(['verification-shaders']);

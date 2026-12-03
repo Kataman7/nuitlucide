@@ -90,6 +90,17 @@ export const REGLES_LIGNE = [
     correctif: 'Lire les dimensions une fois (et sur resize) au lieu de forcer le navigateur à recalculer la mise en page à chaque image.',
   },
   {
+    id: 'variable-css-animee',
+    titre: 'Propriété CSS personnalisée réécrite à chaque image',
+    ressource: 'CPU',
+    gravite: 'moyenne',
+    langages: JS,
+    contexte: 'rendu',
+    brut: true,
+    motif: /\.style\.setProperty\(\s*["'`]--/,
+    correctif: 'Une propriété --x non déclarée s’hérite : la changer sur un conteneur fait recalculer le style de tous ses descendants à chaque image. La déclarer avec @property { inherits: false } (et un héritage explicite pour les seuls éléments qui la lisent), ou l’écrire sur le seul élément qui l’utilise.',
+  },
+  {
     id: 'dom-boucle',
     titre: 'Recherche dans le DOM répétée dans une boucle',
     ressource: 'CPU',

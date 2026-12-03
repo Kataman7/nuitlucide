@@ -118,6 +118,19 @@ Une boucle de rendu tourne 60 à 120 fois par seconde. Tout ce qui y est fait se
 
 ## 2. Interface (DOM)
 
+### `variable-css-animee` : propriété CSS personnalisée réécrite à chaque image
+- Ressource : CPU (recalcul des styles). Gravité moyenne. Contexte : image. Langage : JS (et la feuille de styles).
+- Fautif : `main.style.setProperty('--lx', x + 'px')` à chaque image, avec `--lx` lu par un dégradé ; `--lx` n'est pas déclarée, donc héritée par toute la page.
+- Correctif :
+  ```css
+  @property --lx { syntax: '<length-percentage>'; inherits: false; initial-value: 50%; }
+  /* héritage explicite pour les seuls calques qui en ont besoin */
+  .eclairage > .calque, .eclairage::before { --lx: inherit; }
+  ```
+- Coût évité : le navigateur recalcule le style de chaque descendant du conteneur, à chaque image. Mesuré sur notre visite sans 3D (des dizaines d'œuvres) : recalcul des styles de 354 à 66 ms par seconde (−81 %), fil principal de 621 à 313 ms par seconde, image identique au pixel près.
+- Mesure : `stylesMsParSeconde` de `greenskill-mesurer` pendant que l'animation tourne ; comparer les images avant/après (SSIM) pour prouver que rien ne change à l'œil.
+- Leçon : inverser l'ordre des lectures et des écritures ne gagne rien ici, car la propriété ne touche que la peinture : aucune mise en page n'est forcée. Seule la mesure montre où part le temps.
+
 ### `dom-boucle` : recherche dans le DOM répétée dans une boucle
 - Ressource : CPU. Gravité moyenne. Contexte : boucle. Langage : JS.
 - Fautif : `for (...) document.querySelector('#liste').append(li);`

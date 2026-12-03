@@ -41,7 +41,18 @@ Le gain est réel mais faible (4 µs sur 16 700 µs par image) : il lisse le jeu
 
 ## 3. Nuit Lucide (ce dépôt)
 
-34 fichiers de `src/` et `www/`, 10 signalements, aucun de gravité haute. Après lecture : faux positifs ou négligeables (code exécuté une fois au démarrage, listes de quelques éléments, effet de frappe volontairement séquentiel, images du premier écran).
+50 fichiers de `src/` et `www/` (moteur 3D compris), 26 signalements. Après lecture du code par le skill (**96 101 tokens**) :
+
+- les 7 cas graves du moteur 3D sont des faux positifs : la passe d'anticrénelage est créée une seule fois (`aa ??= …`), et le régulateur de densité ne change la résolution qu'avec hystérésis, au plus toutes les 3 à 10 s ;
+- un cas est confirmé : la lampe de la visite sans 3D (`www/lampe.js`), qui tourne à chaque image tant qu'elle bouge, écrit sa position en CSS puis relit la géométrie des œuvres.
+
+Le premier correctif (lire avant d'écrire) a été **mesuré sans effet** : 17 mises en page par seconde avant comme après, car la position ne touche que la peinture. La mesure a montré où partait vraiment le temps : le recalcul des styles. `--lx` et `--ly`, non déclarées, s'héritent, et chaque image refait le style de toute la page. Correctif : trois lignes de CSS (`@property … inherits: false`, et un héritage explicite pour les deux calques qui lisent la position). D'où la règle `variable-css-animee`.
+
+| `/visite`, lampe en mouvement, 5 tours alternés de 6 s | Avant | Après |
+|---|---|---|
+| Recalcul des styles | 354 ms/s | **66 ms/s (−81 %)** |
+| Travail total du fil principal | 621 ms/s | **313 ms/s (−50 %)** |
+| Image (accueil et visite, lampe au même endroit) | référence | identique (SSIM 1,000) |
 
 ## 4. Bilan tokens contre gain
 
@@ -51,5 +62,6 @@ Calculé par `greenskill-mesurer/scripts/bilan.mjs`. Hypothèses : 1 Wh pour 1 0
 |---|---|---|---|---|
 | three.js, Littlest Tokyo (visite de 60 s en densité 2) | 83 857 | 9 à 27 Wh | 0,027 Wh par visite | 332 à 1 002 visites |
 | SYNTHBLAST (partie de 10 min) | 129 299 | 14 à 42 Wh | 0,00016 Wh par partie | 85 380 à 258 122 parties |
+| Nuit Lucide, lampe (visite d'une minute, lampe en mouvement) | 96 101 et plus | 10 à 31 Wh | 0,021 Wh par visite | 502 à 1 518 visites |
 
 D'où la consigne inscrite dans le skill : classer les cas confirmés par fréquence × coût avant de dépenser des tokens à les corriger.
