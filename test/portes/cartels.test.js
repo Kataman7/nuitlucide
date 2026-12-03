@@ -1,7 +1,7 @@
 // Les salles et les cartels au terminal : mêmes collections, 80 colonnes, commandes copiables.
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { chargerMusee } from '../../src/mcp/musee.js';
+import { chargerMusee, creerMusee } from '../../src/mcp/musee.js';
 import { pageOeuvre, pageSalle } from '../../src/render/cartels.js';
 import { displayWidth, WIDTH } from '../../src/render/terminal.js';
 import { appMcp, musee } from './outils.js';
@@ -73,5 +73,23 @@ describe('les cartels au terminal', () => {
     const vrai = chargerMusee();
     const pages = [...vrai.salles.map((s) => pageSalle(s, { musee: vrai, site: SITE })), ...vrai.oeuvres.map((o) => pageOeuvre(o, { musee: vrai, site: SITE }))];
     expect(pages.flatMap(tropLarges)).toEqual([]);
+  });
+});
+
+describe('un cartel presque vide', () => {
+  const maigre = creerMusee({ oeuvres: [{ id: 'nue', titre: 'La carte sans date', salle: 'reserve', resume: 'Une carte retrouvée.', racine: { titre: 'Un relevé ancien' } }] });
+
+  it('donne le résumé à la place du texte, sans année vide ni source inventée', () => {
+    const page = pageOeuvre(maigre.oeuvre('nue'), { musee: maigre, site: SITE });
+    expect(aPlat(page)).toContain('Souvenir du futur, imaginé pour le musée. Une carte retrouvée.');
+    expect(aPlat(page)).toContain('Ses racines : une réussite bien réelle');
+    expect(page).not.toMatch(/\(\)|undefined|null|Source/);
+    expect(tropLarges(page)).toEqual([]);
+  });
+
+  it('liste la salle sans parenthèses vides', () => {
+    const page = pageSalle(maigre.salle('reserve'), { musee: maigre, site: SITE });
+    expect(page).toContain('La carte sans date');
+    expect(page).not.toContain('()');
   });
 });

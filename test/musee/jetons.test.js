@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // La caisse des jetons (www/jetons.js) : départ, gains, dépenses, album, garantie.
 import { afterEach, describe, expect, it } from 'vitest';
-import { CLE, creerCaisse, ecouterReveils, JETONS_DEPART } from '../../www/jetons.js';
+import { CLE, creerCaisse, ecouterReveils, HISTORIQUE_MAX, JETONS_DEPART } from '../../www/jetons.js';
 
 afterEach(() => localStorage.clear());
 
@@ -51,6 +51,75 @@ describe('la caisse', () => {
     const c = creerCaisse(bloque);
     c.ajouter(1);
     expect(c.jetons).toBe(JETONS_DEPART + 1);
+  });
+});
+
+describe('la monnaie du jeu', () => {
+  it('mise plusieurs jetons d’un coup, ou rien si le solde ne suffit pas', () => {
+    const c = creerCaisse();
+    expect(c.miser(2, 'blackjack')).toBe(true);
+    expect(c.solde).toBe(JETONS_DEPART - 2);
+    expect(c.miser(5)).toBe(false);
+    expect(c.miser(0)).toBe(false);
+    expect(c.miser(1.5)).toBe(false);
+    expect(c.solde).toBe(JETONS_DEPART - 2);
+  });
+
+  it('gagne des jetons avec un motif, et ignore un gain qui n’est pas un entier positif', () => {
+    const c = creerCaisse();
+    expect(c.gagner(3, 'trois contre deux')).toBe(JETONS_DEPART + 3);
+    expect(c.gagner(-4)).toBe(JETONS_DEPART + 3);
+    expect(c.ajouter(0)).toBe(JETONS_DEPART + 3);
+  });
+
+  it('tient l’historique des mouvements, borné aux plus récents', () => {
+    const c = creerCaisse();
+    c.reveil('a');
+    c.miser(2, 'poker');
+    c.depenser();
+    expect(c.historique).toEqual([{ n: 1, motif: 'réveil' }, { n: -2, motif: 'poker' }, { n: -1, motif: 'tirage' }]);
+    for (let i = 0; i < HISTORIQUE_MAX + 5; i += 1) c.gagner(1);
+    expect(c.historique).toHaveLength(HISTORIQUE_MAX);
+    expect(creerCaisse().historique).toHaveLength(HISTORIQUE_MAX);
+  });
+
+  it('donne un jeton par luciole retrouvée, une seule fois par édition', () => {
+    const c = creerCaisse();
+    expect(c.luciole(2016)).toBe(true);
+    expect(c.luciole('2016')).toBe(false);
+    expect(c.luciole('pas une année')).toBe(false);
+    expect(c.luciole(undefined)).toBe(false);
+    expect(c.lucioles).toEqual(['2016']);
+    expect(c.solde).toBe(JETONS_DEPART + 1);
+  });
+
+  it('prévient ses abonnés à chaque changement, puis les oublie', () => {
+    const c = creerCaisse();
+    const vus = [];
+    const arreter = c.ecouter((n) => vus.push(n));
+    c.gagner(1);
+    c.miser(2);
+    c.reveil('x');
+    c.collecter('x');
+    arreter();
+    c.gagner(1);
+    expect(vus).toEqual([JETONS_DEPART + 1, JETONS_DEPART - 1, JETONS_DEPART, JETONS_DEPART]);
+  });
+
+  it('suit un autre onglet qui dépense ou gagne des jetons', () => {
+    const fenetre = new EventTarget();
+    const c = creerCaisse(localStorage, { fenetre });
+    const vus = [];
+    const arreter = c.ecouter((n) => vus.push(n));
+    creerCaisse(localStorage, { fenetre: null }).gagner(4);
+    fenetre.dispatchEvent(Object.assign(new Event('storage'), { key: 'autre' }));
+    fenetre.dispatchEvent(Object.assign(new Event('storage'), { key: CLE }));
+    expect(vus).toEqual([JETONS_DEPART + 4]);
+    expect(c.solde).toBe(JETONS_DEPART + 4);
+    arreter();
+    creerCaisse(localStorage, { fenetre: null }).gagner(1);
+    fenetre.dispatchEvent(Object.assign(new Event('storage'), { key: CLE }));
+    expect(vus).toHaveLength(1);
   });
 });
 

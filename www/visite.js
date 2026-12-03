@@ -16,7 +16,8 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
   let lucioles = null;
   const lampe = creerLampe(main, { rayon: 220, surDeplacement: (x, y, allumee) => lucioles?.eclairer(x, y, allumee) });
   // Les 20 Nuits réunies : il est 16:39, tout le musée s'allume.
-  lucioles = creerLucioles(doc, { surFinal: () => lampe.toutEclairer() });
+  // Chaque luciole retrouvée pour la première fois rapporte aussi un jeton.
+  lucioles = creerLucioles(doc, { surFinal: () => lampe.toutEclairer(), surTrouvee: (annee) => caisse.luciole(annee) });
   // Chaque souvenir réveillé pour la première fois rapporte un jeton pour la machine.
   ecouterReveils(main, caisse);
   const nombre = doc.getElementById('compteur-nombre');

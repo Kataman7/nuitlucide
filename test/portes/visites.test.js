@@ -1,8 +1,10 @@
 // Les visites composées par un assistant : l'outil composer_visite_guidee, la mémoire des parcours,
 // la route JSON et la page /parcours/<code> (navigateur et terminal).
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { creerMusee } from '../../src/mcp/musee.js';
 import { AMBIANCES, creerVisites, versParcours } from '../../src/mcp/visites.js';
 import { appMcp, dossierTemporaire, musee, outil } from './outils.js';
 
@@ -95,6 +97,21 @@ describe('composer_visite_guidee', () => {
   });
 });
 
+describe('la page d’un parcours aux fiches incomplètes', () => {
+  it('n’écrit ni année vide ni lien de source absent', async () => {
+    const maigre = creerMusee({ oeuvres: [{ id: 'a', titre: 'Sans date', salle: 'reserve', racine: { titre: 'Un relevé' } }, { id: 'b', titre: 'Datée', annee: 2030, salle: 'reserve' }] });
+    const visites = creerVisites({ fichier: null });
+    const { app } = appMcp({ musee: maigre, visites });
+    const { visite } = visites.composer({ ids: ['a', 'b'] });
+    const page = await request(app).get(`/parcours/${visite.code}`).set('Accept', 'text/html');
+    const texte = page.text.replace(/ | /g, ' ');
+    expect(texte).toContain('<p class="cartel-mentions">reserve</p>');
+    expect(texte).toContain('<p class="cartel-mentions">2030, souvenir du futur · reserve</p>');
+    expect(texte).toContain('<p class="cartel-mentions">Né d’un fait réel : Un relevé</p>');
+    expect(texte).not.toContain('>source</a>');
+  });
+});
+
 describe('la mémoire des visites', () => {
   it('retire un autre code quand le premier est pris, et oublie les plus anciennes', () => {
     // Deux fois le même tirage, puis un autre : la deuxième visite ne peut pas écraser la première.
@@ -106,6 +123,19 @@ describe('la mémoire des visites', () => {
     expect(visites.lire('cccccc').ambiance).toBe('ronde');
     expect(visites.lire(undefined)).toBeNull();
     expect(visites.total()).toBe(3);
+  });
+
+  it.each([
+    ['un total négatif', '{"total": -1, "visites": []}'],
+    ['sans liste', '{"total": 3}'],
+    ['sans total', '{"visites": []}'],
+    ['un simple texte', '"visites"'],
+  ])('repart de zéro devant un fichier avec %s', (_cas, contenu) => {
+    const fichier = path.join(dossierTemporaire(), 'visites.json');
+    writeFileSync(fichier, contenu);
+    const visites = creerVisites({ fichier });
+    expect(visites.total()).toBe(0);
+    expect(visites.lire('AAAAAA')).toBeNull();
   });
 
   it('saute une œuvre disparue et garde un titre même pour une ambiance oubliée', () => {

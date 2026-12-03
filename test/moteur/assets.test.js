@@ -15,7 +15,7 @@ import {
   poserObjet,
   texturesDe,
 } from '../../www/musee/moteur/assets.js';
-import { construireMusee, creerOeuvre, HAUTEUR_SOCLE, OEUVRES } from '../../www/musee/moteur/hall.js';
+import { construireMusee, creerOeuvre, HAUTEUR_SOCLE, HAUTEUR_SUSPENDU, OEUVRES } from '../../www/musee/moteur/hall.js';
 import { creerTorche, installerTorche } from '../../www/musee/moteur/torche.js';
 
 const fauxShader = () => ({
@@ -179,6 +179,10 @@ describe('les œuvres en volume de l’atelier', () => {
     expect(grand.groupe.children[0].position.y).toBe(0);
     expect(grand.centre.y).toBeCloseTo(1, 6);
     expect(grand.rayon).toBe(1);
+    // une œuvre suspendue reste sous le plafond, même modelée pour le sol
+    const haut = creerOeuvre({ ...OEUVRES[0], support: 'suspendu' }, torche);
+    poserObjet(haut, new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), torche, { pose: 'sol', dimensions_m: [1, 0.8, 1] });
+    expect(haut.groupe.children[0].position.y).toBe(HAUTEUR_SUSPENDU);
   });
 });
 

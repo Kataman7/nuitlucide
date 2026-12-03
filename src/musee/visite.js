@@ -55,12 +55,12 @@ export function renderRacine(r) {
   if (!r) return '';
   const quand = dateLongue(r.date) || String(r.annee);
   const credit = r.credit ? ` Visuel&nbsp;: ${typo(r.credit)}.` : '';
-  return `<aside class="cartel-racine" aria-label="Ses racines">
+  return `<div class="cartel-racine">
 ${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="racine-mot">Ses racines</span> ${typo(r.titre)}, ${typo(quand)}</p>
 <p class="racine-qui">${typo(r.qui)}. ${typo(r.resume)}</p>
 <details class="racine-histoire"><summary>L’histoire vraie</summary><p>${typo(r.texte)}</p></details>
 <p class="cartel-mentions">${source(r)}${credit}</p>
-</aside>`;
+</div>`;
 }
 
 export function renderOeuvre(o) {

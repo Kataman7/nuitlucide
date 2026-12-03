@@ -331,6 +331,20 @@
       "boucle": false
     },
     {
+      "id": "oeuvre-tuile-mer-2034",
+      "personnage": "oeuvres-climat",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "tuile-mer-2034"
+      },
+      "texte": "Ah, du soleil ! C’est tout ce qu’il me faut. Je suis une tuile de terre cuite, un souvenir du futur. Posée au soleil, je rends un verre d’eau douce par heure, et un peu de sel pour la soupe. Ni pompe, ni électricité. Juste moi.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-tuile-mer-2034.30772c79a6.mp3",
+      "duree": 20.78,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
       "id": "chuchotement-1",
       "personnage": "oubli",
       "declencheur": {
@@ -684,6 +698,62 @@
       "texte": "Un troll, moi ? Je préfère « espèce menacée ». Le bureau de la Nuit de l’Info doit me gérer, paraît-il. Prière de ne pas me nourrir. Sauf de compliments.",
       "url": "https://medias.nuitlucide.fr/audio/secret-troll-discord.0bfe595e1b.mp3",
       "duree": 12.87,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-drepanocytose-une-visite-2033",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "drepanocytose-une-visite-2033"
+      },
+      "texte": "Ah, la lumière ! Je suis un souvenir du futur : le jour où la drépanocytose s’est soignée en une seule visite. Je suis né des ciseaux de CRISPR. Emmanuelle Charpentier et Jennifer Doudna avaient appris à les tenir, en 2012. La bactérie, elle, n’a toujours rien demandé.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-drepanocytose-une-visite-2033.eb22ec33e8.mp3",
+      "duree": 23.28,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-moto-dix-jours-2030",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "moto-dix-jours-2030"
+      },
+      "texte": "Oh… de la lumière ! Je suis la moto des dix jours, un souvenir du futur. Je suis née d’un vaccin contre Ebola, qu’on donnait en anneau : aux proches de chaque malade, puis aux proches de ces proches. Moi, j’apportais les doses. On m’a donnée au musée sans me laver : mon pilote y tenait.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-moto-dix-jours-2030.6f8d03cad0.mp3",
+      "duree": 22.39,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-atelier-vaccins-2031",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "atelier-vaccins-2031"
+      },
+      "texte": "Tiens… quelqu’un me regarde enfin. Je suis l’atelier à vaccins de quartier, un souvenir du futur. Une séquence reçue le lundi, des doses prêtes le vendredi, à deux rues de l’hôpital. Je suis né de l’ARN messager. Pendant quinze ans, presque personne n’y avait cru.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-atelier-vaccins-2031.bec1beb98c.mp3",
+      "duree": 20.92,
+      "volume": 0.9,
+      "spatial": true,
+      "boucle": false
+    },
+    {
+      "id": "oeuvre-remedes-maladies-rares-2036",
+      "personnage": "oeuvres-sante",
+      "declencheur": {
+        "type": "oeuvre",
+        "cle": "remedes-maladies-rares-2036"
+      },
+      "texte": "Oh… de la lumière ! Nous sommes les remèdes des maladies trop rares, un souvenir du futur. Douze enfants dans le monde avaient cette maladie : trop peu pour un laboratoire, assez pour leurs parents. Nous sommes nés d’AlphaFold, qui a deviné la forme des protéines.",
+      "url": "https://medias.nuitlucide.fr/audio/oeuvre-remedes-maladies-rares-2036.146001aaec.mp3",
+      "duree": 20.91,
       "volume": 0.9,
       "spatial": true,
       "boucle": false
