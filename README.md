@@ -6,11 +6,13 @@ Projet de l'équipe **LUCIA CAMINOS** (ESIEA Paris) pour la Nuit de l'Info 2026,
 
 | Visiter | Adresse |
 |---|---|
+| Pour le jury, en 5 minutes | https://nuitlucide.fr/jury |
 | Le musée | https://nuitlucide.fr |
 | La visite sans 3D, complète et accessible | https://nuitlucide.fr/visite |
 | La machine à souvenirs | https://nuitlucide.fr/machine |
 | Le labo de vérification (Data Detective) | https://nuitlucide.fr/labo/ |
 | Le serveur MCP (pour une IA) | https://nuitlucide.fr/mcp |
+| Le musée en texte, dans un terminal | `curl nuitlucide.fr` |
 
 Aucun compte, aucune installation.
 
@@ -31,9 +33,26 @@ Node 20 ou plus récent. Aucune étape de build : le site est en HTML, CSS et Ja
 | `src/` | Serveur : routes, données du musée, labo, rendu texte, serveur MCP |
 | `src/data/` | La seule source des données : œuvres, salles, éditions de la Nuit de l'Info. Le site, la visite sans 3D, le serveur MCP et le labo lisent les mêmes fichiers. |
 | `www/` | Site : pages, styles, scripts du navigateur |
+| `edge/` | Service en Europe : pages servies au plus près du visiteur, relais vers le serveur, copie de secours, manette, garde du guide |
 | `greenskill/` | Les skills d'éco-conception du code (défi GreenSkill) |
 | `test/` | Tests (Vitest) |
 | `deploy/` | Mise en ligne automatique sur le serveur |
+
+## Hébergement
+
+Le site est servi depuis l'Europe par un Worker Cloudflare (`edge/`). Les pages, les styles, les scripts et Three.js partent du centre de données le plus proche du visiteur. Seul ce que calcule le serveur Node, hébergé au Canada, lui est relayé : API, visite, serveur MCP, guide, rendu texte pour curl. Si ce serveur tombe, l'accueil et le musée 3D restent servis par l'edge, la visite, les données du musée et le labo sont resservis depuis une copie rafraîchie toutes les 15 minutes, et les écritures répondent proprement 503. La manette (le téléphone qui pilote l'écran) passe par un Durable Object, sans aller-retour au Canada.
+
+Premier octet mesuré le 3 décembre à 20h08, connexion chaude, médiane de 12 requêtes :
+
+| Adresse | Serveur seul | Avec l'edge |
+|---|---|---|
+| `/` | 153 ms | 60 ms |
+| `/musee/` | 147 ms | 42 ms |
+| `/visite` | 145 ms | 50 ms |
+| `/api/musee` | 139 ms | 48 ms |
+| Manette, téléphone → écran | 124 ms | 20 ms |
+
+Le guide-conservateur appelle une API payante. À l'edge, chaque question (`POST /api/assistant`) passe une vérification Turnstile invisible, sans case à cocher. Sans jeton valide, la question passe encore, dans une limite de 50 par jour pour tout le site, puis le guide répond 429. Code : `edge/garde.js`, tests `test/edge/`.
 
 ## Serveur MCP
 
@@ -74,15 +93,15 @@ Le compteur se lit sur https://nuitlucide.fr/api/souvenirs.
 
 ### Le musée (sujet national)
 
-Nuit Lucide répond au sujet « Votre musée des réussites de l'Humanité, 2006 → 2046 » par un seul univers : la nuit, les souvenirs du futur dorment dans le noir, et la lampe du visiteur les réveille. Une œuvre éclairée s'anime, se colore et raconte son histoire ; laissée dans le noir, elle se rendort. Le [musée en 3D](https://nuitlucide.fr/musee/) se visite à la première personne, au clavier et à la souris ou au téléphone (joystick, regard au doigt, gyroscope). La [visite sans 3D](https://nuitlucide.fr/visite) présente les 40 œuvres dans 10 salles, en HTML sémantique où la lampe suit le focus, avec un bouton « Tout éclairer ». Les œuvres : 24 réussites réelles de 2006 à 2026, chacune sourcée et datée, et 16 souvenirs du futur jusqu'en 2046, signalés comme tels. Les données vivent à part, dans `src/data/` : la 3D, la visite, le serveur MCP, la machine et le labo lisent les mêmes fichiers. Le premier écran pèse moins de 200 Ko et ne charge Three.js qu'au clic « Entrer » (`test/musee/poids.test.js`). Pour les 20 ans de la Nuit de l'Info, 20 lucioles sont cachées dans la visite, une par édition.
+Nuit Lucide répond au sujet « Votre musée des réussites de l'Humanité, 2006 → 2046 » par un seul univers : la nuit, les souvenirs du futur dorment dans le noir, et la lampe du visiteur les réveille. Une œuvre éclairée s'anime, se colore et raconte son histoire ; laissée dans le noir, elle se rendort. Le [musée en 3D](https://nuitlucide.fr/musee/) se visite à la première personne, au clavier et à la souris ou au téléphone (joystick, regard au doigt, gyroscope). On y marche à 2,6 m/s et on court deux fois plus vite : Maj maintenue, joystick poussé au bord, ou bouton « Courir » au téléphone ; le champ de vision s'élargit à la course, sauf avec `prefers-reduced-motion`. Chaque œuvre a son adresse : [`/musee/#oeuvre-trou-noir-2019`](https://nuitlucide.fr/musee/#oeuvre-trou-noir-2019) amène le visiteur face à elle. La [visite sans 3D](https://nuitlucide.fr/visite) présente les 40 œuvres dans 10 salles, en HTML sémantique où la lampe suit le focus, avec un bouton « Tout éclairer ». Dans un terminal, `curl nuitlucide.fr` présente le musée en texte de 80 colonnes, depuis les mêmes données. Les œuvres : 24 réussites réelles de 2006 à 2026, chacune sourcée et datée, et 16 souvenirs du futur jusqu'en 2046, signalés comme tels. Les données vivent à part, dans `src/data/` : la 3D, la visite, le serveur MCP, la machine et le labo lisent les mêmes fichiers. Le premier écran pèse moins de 200 Ko et ne charge Three.js qu'au clic « Entrer » (`test/musee/poids.test.js`). Pour les 20 ans de la Nuit de l'Info, 20 lucioles sont cachées dans la visite, une par édition.
 
 ### Développez façon TPS (Toyota)
 
-Le dépôt est notre ligne de production. Chaque push sur `main` lance la chaîne qualité Toyota (tests, SonarCloud, audit des dépendances) par le fichier d'appel fourni, inchangé : son empreinte est scellée dans `.github/toyota-workflow.sha256` et vérifiée avant chaque push. `main` est protégée par un ruleset : on y entre seulement par une pull request dont les deux contrôles obligatoires sont verts, « Tests et couverture » (Vitest, couverture d'au moins 80 % des lignes, fonctions et instructions de tout le code, puis `npm audit` sans faille haute ou critique) et « Quality Gate SonarCloud » (même paramétrage que le scan Toyota de `main` : un gate rouge bloque la fusion). Preuve : `gh api repos/nuit-lucide/nuitlucide/rulesets/28615366`. En local, `node test/outils/garde-fou.mjs` rejoue les mêmes contrôles avant chaque push, et refuse un secret, un `Math.random()` (point chaud Sonar) ou un message de commit hors format. Les fusions se font en `--merge`, jamais en squash, pour garder la trace de chaque commit : la trajectoire se suit sur le [classement](https://haingue.github.io/nuitdelinfo2026/).
+Le dépôt est notre ligne de production. Chaque push sur `main` lance la chaîne qualité Toyota (tests, SonarCloud, audit des dépendances) par le fichier d'appel fourni, inchangé : son empreinte est scellée dans `.github/toyota-workflow.sha256` et vérifiée avant chaque push. `main` est protégée par un ruleset : on y entre seulement par une pull request dont les deux contrôles obligatoires sont verts, « Tests et couverture » (Vitest, couverture d'au moins 80 % des lignes, fonctions et instructions de tout le code, puis `npm audit` sans faille haute ou critique) et « Quality Gate SonarCloud » (même paramétrage que le scan Toyota de `main` : un gate rouge bloque la fusion). Preuve : `gh api repos/nuit-lucide/nuitlucide/rulesets/28615366`. Depuis le socle posé à 17h50, tout est entré sur `main` par pull request : 57 fusions à 20h20, aucune poussée directe. Les installations npm de la CI et de l'image du serveur se font sans scripts de cycle de vie (`--ignore-scripts`). En local, `node test/outils/garde-fou.mjs` rejoue les mêmes contrôles avant chaque push, et refuse un secret, un `Math.random()` (point chaud Sonar) ou un message de commit hors format. Les fusions se font en `--merge`, jamais en squash, pour garder la trace de chaque commit : la trajectoire se suit sur le [classement](https://haingue.github.io/nuitdelinfo2026/).
 
 ### IA qu'à demander (Cyberg)
 
-Le serveur MCP (`src/mcp/`) est branché sur les données du musée, pas sur une démo à part : ses cinq outils lisent les mêmes œuvres que le site, et `reveiller_souvenir` agit sur le compteur collectif que tous les visiteurs voient. Le guide-conservateur du site utilise ce même serveur : on peut donc tester sans rien installer. Les noms d'outils disent ce qu'ils font, et chaque description donne quand s'en servir. Sécurité : lecture publique et une seule action, sans risque (un compteur), limitée par visiteur et par jour ; entrées vérifiées par des schémas stricts (longueurs, bornes, identifiants connus seulement) ; **confirmation avant d'agir**, car sans `confirmer: true`, `reveiller_souvenir` annonce son effet et ne change rien ; résultats d'outils traités comme des données et jamais comme des consignes, contre l'injection de prompt ; limite de débit sur `/mcp` ; la clé de l'API reste sur le serveur. Preuves : `test/portes/mcp.test.js` (un `tools/call` par outil, entrées hors bornes, identifiant inconnu, réveil sans confirmation, débit).
+Le serveur MCP (`src/mcp/`) est branché sur les données du musée, pas sur une démo à part : ses cinq outils lisent les mêmes œuvres que le site, et `reveiller_souvenir` agit sur le compteur collectif que tous les visiteurs voient. Le guide-conservateur du site utilise ce même serveur : on peut donc tester sans rien installer. Les noms d'outils disent ce qu'ils font, et chaque description donne quand s'en servir. Sécurité : lecture publique et une seule action, sans risque (un compteur), limitée par visiteur et par jour ; entrées vérifiées par des schémas stricts (longueurs, bornes, identifiants connus seulement) ; **confirmation avant d'agir**, car sans `confirmer: true`, `reveiller_souvenir` annonce son effet et ne change rien ; résultats d'outils traités comme des données et jamais comme des consignes, contre l'injection de prompt ; limite de débit sur `/mcp` ; la clé de l'API reste sur le serveur, et le guide du site est gardé contre les robots à l'edge (voir [Hébergement](#hébergement)). Preuves : `test/portes/mcp.test.js` (un `tools/call` par outil, entrées hors bornes, identifiant inconnu, réveil sans confirmation, débit).
 
 ### Data Detective (BGH)
 
@@ -90,7 +109,7 @@ Le musée affiche que la Nuit de l'Info a été multipliée par 30,6 en particip
 
 ### All in sur l'expérience utilisateur (CGI)
 
-La [machine à souvenirs](https://nuitlucide.fr/machine) est une machine à sous détournée en guide de visite. On mise un jeton gagné en réveillant des souvenirs avec la lampe, jamais avec de l'argent ; trois rouleaux (une époque, un domaine, un inventeur ou un collectif) s'arrêtent sur une vraie réussite du musée, et « Aller voir l'œuvre » y emmène le visiteur. Ici, la banque gagne toujours, mais elle fait gagner le visiteur : chaque tirage fait découvrir une réussite qu'il n'aurait pas cherchée. Raretés, jackpot légendaire, table des gains aux chances réelles, garantie d'une légendaire au 12ᵉ tirage, doublon remboursé et album de 40 cartes. Le croupier est remplacé par le guide-conservateur, une IA (`claude-haiku-5-5` par l'API Messages, qui consulte le musée par notre serveur MCP) : il commente chaque tirage, le relie aux souvenirs déjà réveillés et propose l'œuvre suivante ; un commentaire écrit à l'avance prend le relais s'il ne répond pas. Tout se joue au clavier, le lecteur d'écran annonce le tirage, les rouleaux ne défilent pas en mouvement réduit, aucun flash, son coupé par défaut. Le tirage pondéré utilise `crypto.getRandomValues`. Code : `www/machine.js`, `www/jetons.js`, tests `test/musee/machine.test.js`.
+La [machine à souvenirs](https://nuitlucide.fr/machine) est une machine à sous détournée en guide de visite. On mise un jeton gagné en réveillant des souvenirs avec la lampe, jamais avec de l'argent ; trois rouleaux (une époque, un domaine, un inventeur ou un collectif) s'arrêtent sur une vraie réussite du musée, et « Aller voir l'œuvre » y emmène le visiteur. Ici, la banque gagne toujours, mais elle fait gagner le visiteur : chaque tirage fait découvrir une réussite qu'il n'aurait pas cherchée. Raretés, jackpot légendaire, table des gains aux chances réelles, garantie d'une légendaire au 12ᵉ tirage, doublon remboursé et album de 40 cartes. Le croupier est remplacé par le guide-conservateur, une IA (`claude-haiku-5-5` par l'API Messages, qui consulte le musée par notre serveur MCP) : il commente chaque tirage, le relie aux souvenirs déjà réveillés et propose l'œuvre suivante ; un commentaire écrit à l'avance prend le relais s'il ne répond pas. Chaque tirage porte un numéro : un commentaire arrivé en retard n'écrase jamais celui du tirage suivant, et si les rouleaux se coincent, la machine se remet en état et rend le jeton. Tout se joue au clavier, le lecteur d'écran annonce le tirage, les rouleaux ne défilent pas en mouvement réduit, aucun flash, son coupé par défaut. Le tirage pondéré utilise `crypto.getRandomValues`. Code : `www/machine.js`, `www/jetons.js`, tests `test/musee/machine.test.js`.
 
 ### GreenSkill (Salvia Développement)
 
