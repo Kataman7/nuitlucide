@@ -12,12 +12,16 @@ export const POLICES = [
   { nom: 'Atkinson Hyperlegible Next', auteur: 'Braille Institute of America', url: 'https://github.com/googlefonts/atkinson-hyperlegible-next' },
 ];
 
+// Une photo libre est recadrée et compressée (mention exigée par les licences CC BY-SA) ;
+// une œuvre réelle sans photo parlante est montrée par un objet évocateur généré.
+export const natureVisuel = (o) => (/générée/i.test(o.credit ?? '') ? 'Objet évocateur, image générée' : 'Photographie recadrée en 4:3 et compressée');
+
 const lien = (url, texte) => (url ? `<a href="${esc(url)}">${typo(texte)}</a>` : typo(texte));
 
 export function renderCredits(musee) {
   const images = musee.oeuvres.filter((o) => o.visuel);
   const lignesImages = [
-    ...images.map((o) => `<tr><th scope="row"><a href="/visite#oeuvre-${esc(o.id)}">${typo(o.titre)}</a></th><td>${lien(o.creditUrl, o.credit)}</td><td>${o.type === 'futur' ? 'Souvenir du futur&nbsp;: l’objet n’existe pas encore' : 'Photographie'}</td></tr>`),
+    ...images.map((o) => `<tr><th scope="row"><a href="/visite#oeuvre-${esc(o.id)}">${typo(o.titre)}</a></th><td>${lien(o.creditUrl, o.credit)}</td><td>${o.type === 'futur' ? 'Souvenir du futur&nbsp;: l’objet n’existe pas encore' : natureVisuel(o)}</td></tr>`),
     ...IMAGES_DU_SITE.map((i) => `<tr><th scope="row">${typo(i.titre)}</th><td>${typo(i.credit)}</td><td>${typo(i.remarque)}</td></tr>`),
   ].join('\n');
   const sources = musee.oeuvres
