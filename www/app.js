@@ -1,5 +1,6 @@
-// Accueil de Nuit Lucide. Le sujet commence par un prompt : on y tape une année,
-// 2046, puis elle s'efface. Reste le hall endormi, que la lampe du visiteur réveille.
+// Accueil de Nuit Lucide. Le sujet commence par un prompt : on y tape n'importe quoi, Pythie
+// envoie le visiteur en 2046, l'année défile puis s'efface. Reste le hall endormi, que la
+// lampe du visiteur réveille.
 // Rien de lourd ici : la 3D ne se charge qu'en entrant dans le musée.
 import { creerLampe, mouvementReduit } from './lampe.js';
 import { ecouterCode } from './code.js';
@@ -40,14 +41,6 @@ export const DICT = {
     bande: 'Voir la bande-annonce, 47 secondes',
     bandeTitre: 'La bande-annonce du musée',
     fermer: 'Fermer',
-    promptMarque: 'Pythie 0.3 · assistant expérimental · décembre 2026',
-    promptAccueil: 'Bonjour ! Je réponds à tout. Ou presque.',
-    promptLabel: 'Pose-moi une question, n’importe laquelle :',
-    promptEnvoyer: 'Envoyer',
-    promptNote: 'Rien de ce que tu tapes ne quitte ton navigateur.',
-    promptReflechit: 'Pythie réfléchit…',
-    promptReponse: 'Je n’ai pas la réponse en 2026. Je t’envoie la chercher en 2046.',
-    promptVide: 'Même une question vide mérite une réponse. Je t’envoie la chercher en 2046.',
   },
   en: {
     skip: 'Skip to the museum doors',
@@ -74,16 +67,24 @@ export const DICT = {
     bande: 'Watch the trailer, 47 seconds',
     bandeTitre: 'The museum trailer',
     fermer: 'Close',
-    promptMarque: 'Pythia 0.3 · experimental assistant · December 2026',
-    promptAccueil: 'Hello! I can answer anything. Almost.',
-    promptLabel: 'Ask me a question, any question:',
-    promptEnvoyer: 'Send',
-    promptNote: 'Nothing you type leaves your browser.',
-    promptReflechit: 'Pythia is thinking…',
-    promptReponse: 'I don’t have the answer in 2026. I’m sending you to find it in 2046.',
-    promptVide: 'Even an empty question deserves an answer. I’m sending you to find it in 2046.',
   },
 };
+
+// Les répliques de Pythie, l'IA du prompt d'entrée : [français, anglais].
+export const TEXTES_PYTHIE = {
+  promptMarque: ['Pythie 0.3 · assistant expérimental · décembre 2026', 'Pythia 0.3 · experimental assistant · December 2026'],
+  promptAccueil: ['Bonjour ! Je réponds à tout. Ou presque.', 'Hello! I can answer anything. Almost.'],
+  promptLabel: ['Pose-moi une question, n’importe laquelle :', 'Ask me a question, any question:'],
+  promptEnvoyer: ['Envoyer', 'Send'],
+  promptNote: ['Rien de ce que tu tapes ne quitte ton navigateur.', 'Nothing you type leaves your browser.'],
+  promptReflechit: ['Pythie réfléchit…', 'Pythia is thinking…'],
+  promptReponse: ['Je n’ai pas la réponse en 2026. Je t’envoie la chercher en 2046.', 'I don’t have the answer in 2026. I’m sending you to find it in 2046.'],
+  promptVide: ['Même une question vide mérite une réponse. Je t’envoie la chercher en 2046.', 'Even an empty question deserves an answer. I’m sending you to find it in 2046.'],
+};
+for (const [cle, [francais, anglais]] of Object.entries(TEXTES_PYTHIE)) {
+  DICT.fr[cle] = francais;
+  DICT.en[cle] = anglais;
+}
 
 // 3 ter) La bande-annonce : sur notre domaine de médias, créée seulement au clic, jamais
 // lue toute seule. Les noms de fichiers changent avec leur contenu (cache d'un an).
