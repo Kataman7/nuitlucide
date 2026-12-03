@@ -222,7 +222,8 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
       let bouge = false;
       if (source) {
         bouge = source.maj(dt) || bouge;
-        for (const ev of source.evenements()) traiter(ev);
+        const evs = source.evenements();
+        for (let k = 0; k < evs.length; k += 1) traiter(evs[k]);
         const v = source.vue();
         if (v && v !== vue) {
           vue = v;
