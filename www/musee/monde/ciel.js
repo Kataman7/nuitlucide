@@ -17,8 +17,9 @@ export const ORDRE = { dome: 1000, etoiles: 1001, soleil: 1002, voisine: 1003, t
 
 // sommet « au fond » : position du monde, puis profondeur maximale
 const AU_FOND = /* glsl */ `gl_Position.z = gl_Position.w;`;
+// courbe exponentielle maison : elle garde la saturation de la Terre (l'AgX du musée la délaverait)
 const SORTIE = /* glsl */ `
-  #include <tonemapping_fragment>
+  gl_FragColor.rgb = 1.0 - exp(-gl_FragColor.rgb * 1.25);
   #include <colorspace_fragment>`;
 
 // matière de fond : lit la profondeur (les murs cachent le ciel), ne l'écrit pas, sans brouillard
@@ -32,7 +33,7 @@ function matiereFond({ uniforms, vertexShader, fragmentShader, additive = false,
     fog: false,
     side,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    toneMapped: true,
+    toneMapped: false,
   });
 }
 
@@ -141,8 +142,9 @@ function creerSoleil() {
       void main() {
         float r = length(vUv - 0.5) * 2.0;
         float disque = 1.0 - smoothstep(0.034, 0.042, r);
-        float halo = exp(-r * 7.0) * 0.9 + exp(-r * 2.4) * 0.12;
-        gl_FragColor = vec4(vec3(1.0, 0.96, 0.9) * (disque * 22.0 + halo * 3.0) * uForce * (1.0 - smoothstep(0.92, 1.0, r)), 1.0);
+        float bord = 1.0 - r;
+        float halo = (exp(-r * 10.0) * 0.9 + exp(-r * 4.0) * 0.08) * bord * bord;
+        gl_FragColor = vec4(vec3(1.0, 0.96, 0.9) * (disque * 22.0 + halo * 3.0) * uForce * step(r, 1.0), 1.0);
         ${SORTIE}
       }`,
   });
@@ -236,13 +238,13 @@ function creerTerre() {
           float f = fbm(p * 1.7 + 3.1);
           terre = smoothstep(0.5, 0.53, f);
           float lat = abs(p.y);
-          vec3 sol = mix(vec3(0.16, 0.24, 0.09), vec3(0.55, 0.46, 0.30), smoothstep(0.55, 0.62, fbm(p * 4.0 + 7.0)) * (1.0 - smoothstep(0.45, 0.6, lat)));
+          vec3 sol = mix(vec3(0.07, 0.14, 0.04), vec3(0.42, 0.32, 0.18), smoothstep(0.55, 0.62, fbm(p * 4.0 + 7.0)) * (1.0 - smoothstep(0.45, 0.6, lat)));
           sol = mix(sol, vec3(0.62, 0.66, 0.7), smoothstep(0.88, 0.93, lat));
-          vec3 mer = mix(vec3(0.015, 0.05, 0.13), vec3(0.03, 0.09, 0.18), smoothstep(0.45, 0.5, f));
+          vec3 mer = mix(vec3(0.004, 0.018, 0.06), vec3(0.01, 0.05, 0.1), smoothstep(0.45, 0.5, f));
           albedo = mix(mer, sol, terre);
           albedo = mix(albedo, vec3(0.85, 0.9, 0.95), smoothstep(0.93, 0.96, lat));
-          lumieres = terre * smoothstep(0.66, 0.74, fbm(p * 38.0)) * (1.0 - smoothstep(0.8, 0.9, lat));
-          nuages = smoothstep(0.52, 0.75, fbm(p * 3.2 + vec3(uTemps * 0.004, 0.0, 0.0)));
+          lumieres = terre * smoothstep(0.62, 0.7, fbm(p * 9.0 + 4.0)) * smoothstep(0.7, 0.78, fbm(p * 90.0)) * (1.0 - smoothstep(0.8, 0.9, lat));
+          nuages = smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
         }
         // les cicatrices des grands feux, qui se referment : la forêt repousse depuis leurs bords
         float motif = fbm(p * 22.0);
