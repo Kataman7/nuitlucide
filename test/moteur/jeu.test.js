@@ -508,6 +508,10 @@ describe('lancerJeu : modules', () => {
     const id = jeu.monde.oeuvres[0].oeuvre.id;
     expect(ctxMulti.reveiller(id)).toBeDefined();
     expect(ctxMulti.torchesAutres.definir([{ x: 0, y: 1.4, z: 0, dx: 0, dy: 0, dz: -1 }])).toBe(1);
+    // le ciel d'un module entre dans la scène (le faux renderer n'envoie pas de textures : tout de suite)
+    const ciel = new THREE.Group();
+    ctxMulti.environnement.ciel(ciel);
+    expect(ciel.parent).toBe(jeu.moteur.scene);
     expect(jeu.torche.uniforms.uAutresN.value).toBe(1);
   });
 
@@ -584,5 +588,39 @@ describe('lancerJeu : le final de 16 h 39', () => {
     const { jeu, images } = lancer({ params: 'final=1' });
     images(6);
     expect(jeu.final.actif).toBe(true);
+  });
+});
+
+describe('lancerJeu : le ciel d’un module', () => {
+  it('ses textures partent au GPU par la file, ses programmes sont compilés, puis il entre en scène', async () => {
+    let ctxModule = null;
+    ici.renderer = fauxRenderer();
+    ici.renderer.initTexture = vi.fn();
+    const canvas = preparerPage();
+    const jeu = lancerJeu({
+      canvas,
+      doc: document,
+      fenetre: fausseFenetre(),
+      importerJetons: jetonsFactices,
+      importerModule: async (url) => ({ default: url.includes('monde') ? { nom: 'monde', zones: ['hall'], monter: (c) => (ctxModule = c) } : null }),
+    });
+    let now = 1000;
+    const images = (n) => {
+      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
+    };
+    images(2);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    const texture = new THREE.Texture();
+    const ciel = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ map: texture }));
+    const fait = ctxModule.environnement.ciel(ciel);
+    expect(ciel.parent).toBeNull();
+    for (let i = 0; i < 20 && !ciel.parent; i++) {
+      images(1);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    await fait;
+    expect(ici.renderer.initTexture).toHaveBeenCalledWith(texture);
+    expect(ciel.parent).toBe(jeu.moteur.scene);
   });
 });

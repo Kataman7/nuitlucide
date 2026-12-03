@@ -16,7 +16,7 @@ import {
   orienterCamera,
   regarderManette,
 } from './controles.js';
-import { auPlusTard, brancherAssets, idsAvecObjet, lireManifeste } from './assets.js';
+import { auPlusTard, brancherAssets, envoyerTextures, idsAvecObjet, lireManifeste, texturesDe } from './assets.js';
 import { borneVisee, creerBorne } from './bornes.js';
 import { creerCarteEdition } from './editions3d.js';
 import { construireMusee, OEUVRES } from './hall.js';
@@ -192,6 +192,14 @@ export function lancerJeu({
     signalerMouvement: () => moteur.signalerMouvement?.(),
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
+    // le ciel d'un module : textures envoyées une par image, programmes compilés hors rendu, puis ajouté
+    ajouterCiel: (o) => {
+      if (!moteur.renderer.initTexture) return scene.add(o);
+      return envoyerTextures(moteur, texturesDe(o))
+        .then(() => moteur.garde.compiler(o))
+        .catch(() => {})
+        .then(() => scene.add(o));
+    },
     oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
     reveiller: (id) => reveil.maj(id, 1, 1),
     surErreur: (nom, e) => erreursModules.push({ nom, message: String(e?.message ?? e) }),
@@ -374,8 +382,9 @@ export function lancerJeu({
     }
     lucioles?.maj(dt, t);
     if (final.maj(dt)) moteur.signalerMouvement?.();
-    // les modules (ciel et baie, salle de jeu…) : montés quand leur zone est vue, une fois le musée jouable
-    if (pret) modules.maj(dt, vues);
+    // les modules (ciel et baie, salle de jeu…) : montés quand leur zone est vue, dès le chargement (derrière le
+    // rideau, leur montage ne se voit pas)
+    modules.maj(dt, vues);
     // borne visée, sinon l'invite d'un module à portée : l'aide « E : … » (ou le bouton sur téléphone)
     const b = salles ? borneVisee(salles.bornes, camera.position, regard) : null;
     const inv = b ? null : modules.invite();
