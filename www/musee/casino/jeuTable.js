@@ -4,19 +4,26 @@
 // conseille sur demande (stratégie de base et risque chiffré de sauter).
 import { HAUTEUR_TABLE, posesCartes } from './disposition.js';
 import { pluriel } from './interface.js';
+import { NOMS_RARETE } from '../../machine.js';
 import { phraseConseil } from './regles/conseil.js';
+import { commentaireGuide, souvenirDeTable } from './souvenir.js';
 
 export const MISES = [1, 2, 5, 10];
 export const DUREE_CARTE = 0.3;
 export const ECART_CARTES = 0.18;
 export const LIBELLES = { tirer: 'Tirer une carte', rester: 'Rester', doubler: 'Doubler', conseil: 'Conseil du croupier', rejouer: 'Rejouer', changer: 'Changer de mise' };
 
-// Prend n jetons dans la caisse, d'un coup ou pas du tout.
-export function miserDans(caisse, n) {
-  if (typeof caisse.miser === 'function') return caisse.miser(n);
+// Prend n jetons dans la caisse, d'un coup ou pas du tout ; le motif va dans l'historique de la caisse.
+export function miserDans(caisse, n, motif = 'blackjack') {
+  if (typeof caisse.miser === 'function') return caisse.miser(n, motif);
   if (caisse.jetons < n) return false;
   for (let i = 0; i < n; i += 1) caisse.depenser();
   return true;
+}
+
+// Rend n jetons à la caisse (gain de la table).
+export function gagnerDans(caisse, n, motif = 'blackjack') {
+  return typeof caisse.gagner === 'function' ? caisse.gagner(n, motif) : caisse.ajouter(n);
 }
 
 // Couleur d'une pile selon la mise : ivoire (1 à 4), rouge (5 à 9), laiton (10).
@@ -31,7 +38,7 @@ export function ligneEtat(vue) {
   return `Vous : ${p.total} · ${c}${r ? ` · ${r}${p.retour ? `, +${pluriel(p.retour, 'jeton')}` : ''}` : ''}`;
 }
 
-export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {} }) {
+export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}) }) {
   let source = null;
   let place = -1;
   let vue = null;
@@ -42,6 +49,26 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
   let enMouvement = false;
 
   const sabot = poseCroupier.sabot;
+  let numero = 0;
+
+  // Une main gagnée fait découvrir un souvenir du musée, rangé dans l'album et commenté par le guide.
+  async function offrirSouvenir(resultat) {
+    const o = souvenirDeTable(musee.oeuvres, resultat, hasard());
+    if (!o) return null;
+    numero += 1;
+    const n = numero;
+    caisse.collecter?.(o.id, o.rarete === 'légendaire');
+    ui.resultat({
+      rarete: `Souvenir gagné · ${NOMS_RARETE[o.rarete]}`,
+      titre: o.titre,
+      qui: o.qui,
+      gain: resultat === 'blackjack' ? 'Un blackjack paie en légende : ce souvenir rejoint ton album.' : 'Une main gagnée révèle un souvenir : il rejoint ton album.',
+      lien: `/musee/#oeuvre-${o.id}`,
+    });
+    const { texte, source } = await commentaireGuide({ oeuvre: o, musee, caisse, demanderGuide, jeu: 'table' });
+    if (n === numero) ui.commentaire(texte, source);
+    return o;
+  }
 
   function recalculer() {
     const anciennes = new Map(cibles.map((c) => [c.cle, c]));
@@ -105,6 +132,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
         voix.dire('sans-jetons', t);
         return;
       }
+      ui.cacherResultat();
       source.envoyer({ type: 'miser', montant: n });
     } else if (id === 'rejouer') choisir(`miser-${vue.places[place]?.derniereMise || MISES[0]}`);
     else if (id === 'changer') {
@@ -144,8 +172,9 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
       miserDans(caisse, ev.n);
       sons?.jeton();
     } else if (ev.type === 'credit') {
-      caisse.ajouter(ev.n);
+      gagnerDans(caisse, ev.n);
       sons?.jeton();
+      void offrirSouvenir(source.vue()?.places[place]?.resultat);
     } else if (ev.type === 'refus') ui.message(ev.raison);
     else if (ev.type === 'place') {
       place = ev.place;

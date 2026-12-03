@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { AIDE, creerModuleCasino, NOM } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
-import { ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
+import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
 import { caisseMemoire, fauxCtx, fauxWS, MUSEE } from './aides.js';
 
 const tourner = (c, secondes, pas = 0.1) => {
@@ -199,7 +199,9 @@ describe('petites règles de la table et de l’interface', () => {
     expect(miserDans(c, 5)).toBe(false);
     expect(miserDans(c, 2)).toBe(true);
     expect(c.jetons).toBe(1);
-    expect(miserDans({ miser: (n) => n === 1 }, 1)).toBe(true);
+    expect(miserDans({ miser: (n, motif) => n === 1 && motif === 'blackjack' }, 1)).toBe(true);
+    expect(gagnerDans(c, 2)).toBe(3);
+    expect(gagnerDans({ gagner: (n, motif) => `${n} ${motif}` }, 4)).toBe('4 blackjack');
   });
   it('couleur des piles et ligne d’état', () => {
     expect([1, 5, 10].map(valeurPile)).toEqual([0, 1, 2]);
