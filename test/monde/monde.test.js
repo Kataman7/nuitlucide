@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { chargerTexturesMonde, creerModuleMonde, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { chargerTexturesMonde, chaufferHorsChamp, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -103,6 +103,16 @@ describe('creerModuleMonde', () => {
     expect(ctx.racines.baie.getObjectByName('monde:borne')).toBeDefined();
     expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeDefined();
     expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeDefined();
+    // prêt quand le ciel a fini sa chauffe (4 images) : le moteur peut lever le rideau
+    let tenu = false;
+    void m.pret.then(() => (tenu = true));
+    for (let i = 0; i < 4; i++) m.surImage(0.016, ctx);
+    await attendre();
+    expect(tenu).toBe(false);
+    m.surImage(0.016, ctx);
+    await attendre();
+    expect(tenu).toBe(true);
+    m.surImage(0.016, ctx);
     expect([...ctx.interactions.liste.keys()]).toEqual(['monde:banc:baie-1', 'monde:banc:baie-2', 'monde:banc:baie-3', 'monde:banc:galerie-1', 'monde:banc:galerie-2', 'monde:borne']);
     expect(ctx.collisions.ajouter).toHaveBeenCalledTimes(5);
     expect(document.head.querySelector('link[data-monde]').href).toContain('monde.css');
@@ -347,5 +357,94 @@ describe('chargerTexturesMonde', () => {
     await attendre();
     expect(m.etat.ciel.terre.material.uniforms.uAvecTextures.value).toBe(1);
     m.demonter();
+  });
+});
+
+describe('entrée en scène sans image figée', () => {
+  it('envoie les textures, puis pose les objets une fois la compilation finie', async () => {
+    const ctx = fauxCtx();
+    const enCours = [];
+    ctx.compiler = vi.fn(() => new Promise((ok) => enCours.push(ok)));
+    ctx.envoyer = vi.fn();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    expect(ctx.compiler).toHaveBeenCalledWith(m.etat.ciel.groupe);
+    // rien n'est en scène tant que la compilation n'est pas finie
+    expect(ctx.scene.getObjectByName('monde:ciel')).toBeUndefined();
+    expect(ctx.racines.baie.children).toHaveLength(0);
+    for (const ok of enCours) ok();
+    await attendre();
+    await attendre();
+    expect(ctx.scene.getObjectByName('monde:ciel')).toBeDefined();
+    // le mobilier attend l'image suivante : tracé hors champ, puis posé
+    expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeUndefined();
+    ctx.renderer = { render: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(), getScissorTest: () => false, getScissor: (v) => v.set(0, 0, 800, 600) };
+    m.surImage(0.016, ctx);
+    expect(ctx.renderer.render).toHaveBeenCalledTimes(1);
+    expect(ctx.renderer.setScissor).toHaveBeenLastCalledWith(expect.objectContaining({ z: 800, w: 600 }));
+    expect(ctx.racines.baie.getObjectByName('monde:mur')).toBeDefined();
+    expect(ctx.racines.galerie.getObjectByName('monde:bancs')).toBeDefined();
+    // prêt quand le ciel a fini sa chauffe (4 images, dont celle de la pose) : le moteur peut lever le rideau
+    let tenu = false;
+    void m.pret.then(() => (tenu = true));
+    for (let i = 0; i < 3; i++) m.surImage(0.016, ctx);
+    await attendre();
+    expect(tenu).toBe(false);
+    m.surImage(0.016, ctx);
+    await attendre();
+    expect(tenu).toBe(true);
+    m.surImage(0.016, ctx);
+    // tracé raté : la pose a lieu quand même
+    m.etat.aChauffer.push([ctx.racines.baie, new THREE.Group()]);
+    ctx.renderer.render = vi.fn(() => {
+      throw new Error('contexte perdu');
+    });
+    m.surImage(0.016, ctx);
+    expect(ctx.racines.baie.children.length).toBe(6);
+    m.demonter();
+  });
+
+  it('un objet retiré pendant la compilation n’entre pas en scène, même si elle échoue', async () => {
+    const ctx = fauxCtx();
+    ctx.compiler = vi.fn(() => Promise.reject(new Error('compilation impossible')));
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    m.demonter();
+    await attendre();
+    await attendre();
+    expect(ctx.scene.getObjectByName('monde:ciel')).toBeUndefined();
+    expect(ctx.racines.baie.children).toHaveLength(0);
+  });
+
+  it('chaufferHorsChamp trace tout, même hors du champ, sur un pixel, puis rend tout comme avant', () => {
+    const renderer = { render: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(), getScissorTest: () => true, getScissor: (v) => v.set(1, 2, 3, 4) };
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b0f18, 0.028);
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+    let vue = null;
+    renderer.render = vi.fn((temp) => {
+      vue = { fog: temp.fog, culled: o.frustumCulled, parent: o.parent === temp };
+    });
+    expect(chaufferHorsChamp(renderer, scene, new THREE.PerspectiveCamera(), [o])).toBe(true);
+    expect(vue).toEqual({ fog: scene.fog, culled: false, parent: true });
+    expect(renderer.setScissor).toHaveBeenNthCalledWith(1, 0, 0, 1, 1);
+    expect(renderer.setScissorTest).toHaveBeenLastCalledWith(true);
+    expect(o.frustumCulled).toBe(true);
+    expect(o.parent).toBeNull();
+    expect(chaufferHorsChamp(null, scene, null, [o])).toBe(false);
+    expect(chaufferHorsChamp(renderer, scene, null, [])).toBe(false);
+  });
+
+  it('envoyerTextures ne fait rien sans file du moteur, et n’envoie chaque texture qu’une fois', async () => {
+    const t = new THREE.Texture();
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshLambertMaterial({ map: t, emissiveMap: t })));
+    expect(envoyerTextures({}, g)).toBe(0);
+    const envoyer = vi.fn();
+    expect(envoyerTextures({ envoyer }, g)).toBe(1);
+    expect(envoyer).toHaveBeenCalledTimes(1);
+    const ajouter = vi.fn();
+    expect(await poser({}, g, ajouter)).toBe(true);
+    expect(ajouter).toHaveBeenCalledTimes(1);
   });
 });

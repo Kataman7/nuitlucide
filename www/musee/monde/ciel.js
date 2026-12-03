@@ -238,21 +238,26 @@ function creerTerre() {
           float f = fbm(p * 1.7 + 3.1);
           terre = smoothstep(0.5, 0.53, f);
           float lat = abs(p.y);
-          vec3 sol = mix(vec3(0.07, 0.14, 0.04), vec3(0.42, 0.32, 0.18), smoothstep(0.55, 0.62, fbm(p * 4.0 + 7.0)) * (1.0 - smoothstep(0.45, 0.6, lat)));
-          sol = mix(sol, vec3(0.62, 0.66, 0.7), smoothstep(0.88, 0.93, lat));
+          // chaque bruit n'est calculé que là où il sert : sols sur la terre ferme, villes côté nuit
+          vec3 sol = vec3(0.0);
+          if (terre > 0.0) {
+            sol = mix(vec3(0.07, 0.14, 0.04), vec3(0.42, 0.32, 0.18), smoothstep(0.55, 0.62, fbm(p * 4.0 + 7.0)) * (1.0 - smoothstep(0.45, 0.6, lat)));
+            sol = mix(sol, vec3(0.62, 0.66, 0.7), smoothstep(0.88, 0.93, lat));
+          }
           vec3 mer = mix(vec3(0.004, 0.018, 0.06), vec3(0.01, 0.05, 0.1), smoothstep(0.45, 0.5, f));
           albedo = mix(mer, sol, terre);
           albedo = mix(albedo, vec3(0.85, 0.9, 0.95), smoothstep(0.93, 0.96, lat));
-          lumieres = terre * smoothstep(0.62, 0.7, fbm(p * 9.0 + 4.0)) * smoothstep(0.7, 0.78, fbm(p * 90.0)) * (1.0 - smoothstep(0.8, 0.9, lat));
+          lumieres = 0.0;
+          if (terre > 0.0 && l < 0.04) lumieres = terre * smoothstep(0.62, 0.7, fbm(p * 9.0 + 4.0)) * smoothstep(0.7, 0.78, fbm(p * 90.0)) * (1.0 - smoothstep(0.8, 0.9, lat));
           nuages = smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
         }
         // les cicatrices des grands feux, qui se referment : la forêt repousse depuis leurs bords
-        float motif = fbm(p * 22.0);
         float zone = 0.0;
         for (int i = 0; i < ${CICATRICES.length}; i++) {
           vec4 c = uCicatrices[i];
           zone = max(zone, smoothstep(c.w, mix(c.w, 1.0, 0.5), dot(p, c.xyz)));
         }
+        float motif = zone > 0.0 ? fbm(p * 22.0) : 0.0;
         float seuil = mix(0.42, 0.86, uGuerison);
         float brule = max(cicatrice * (1.0 - uGuerison * 0.7), zone * smoothstep(seuil, seuil + 0.04, motif)) * terre;
         float repousse = zone * smoothstep(seuil - 0.14, seuil, motif) * (1.0 - brule) * terre;
@@ -435,8 +440,8 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
   voisine.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(50);
   voisine.lookAt(0, 0, 0);
   groupe.add(voisine);
+  // visible à la création : son programme est compilé avec le reste ; maj le cache aussitôt
   const cargo = creerCargo();
-  cargo.visible = false;
   groupe.add(cargo);
 
   const ut = terre.material.uniforms;
@@ -451,7 +456,9 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
   const soleilMonde = new THREE.Vector3();
   const soleilLocal = new THREE.Vector3();
   const centreTerreMonde = centreTerre.clone().applyAxisAngle(Y, cap);
-  const etat = { terreVisible: true, guerison: 0.3 };
+  // chauffe : nombre d'images où tout est tracé (Terre, aurore, cargo), pour que le pilote compile ses variantes
+  // de shaders dès le montage, et non au premier regard vers la Terre
+  const etat = { terreVisible: true, guerison: 0.3, chauffe: 0 };
 
   return {
     groupe,
@@ -494,18 +501,21 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       ua.uCentre.value.copy(centreMonde);
       uVoisine.uSoleil.value.copy(soleilMonde);
       voisine.rotateZ(0.0015);
+      const chauffe = etat.chauffe > 0;
+      if (chauffe) etat.chauffe--;
       // la Terre et son atmosphère ne se dessinent que si la baie est en vue
-      pivotTerre.visible = etat.terreVisible;
-      atmosphere.visible = etat.terreVisible;
+      pivotTerre.visible = etat.terreVisible || chauffe;
+      atmosphere.visible = pivotTerre.visible;
       // événements
       const nom = evenement?.nom;
       const force = evenement ? enveloppe(evenement.progres) : 0;
-      aurore.visible = nom === 'aurore' && etat.terreVisible;
+      aurore.visible = (nom === 'aurore' && etat.terreVisible) || chauffe;
       uAurore.uForce.value = nom === 'aurore' ? force : 0;
       uAurore.uTemps.value = temps;
       uAurore.uSoleil.value.copy(soleilMonde);
-      cargo.visible = nom === 'vaisseau';
-      if (cargo.visible) {
+      cargo.visible = nom === 'vaisseau' || chauffe;
+      uCargo.uForce.value = 0;
+      if (nom === 'vaisseau') {
         // de l'ouest vers l'est, au-dessus du limbe, en légère courbe
         const p = evenement.progres;
         const az = (-38 + 76 * p) * DEG;

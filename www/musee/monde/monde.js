@@ -3,6 +3,7 @@
 // l'on réveille des souvenirs, les bancs où l'on s'assoit pour écouter le conservateur, la borne et le mur de
 // l'exposition éphémère « Ton souvenir du futur », et des événements rares (aurore, cargo).
 // Rien n'est alloué dans surImage. ?monde=aurore | vaisseau | lever | guerie : pour les essais et les captures.
+import * as THREE from 'three';
 import { amenagerBaie, bancsDeGalerie, boiteBanc, capVers, dansLaBaie, placeAssise, procheDeLaBaie, trouverBaie } from './baie.js';
 import { creerCartelTerre } from './cartel-terre.js';
 import { creerCiel } from './ciel.js';
@@ -28,6 +29,73 @@ export async function chargerTexturesMonde(renderer, entree, importer = (s) => i
   return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices) };
 }
 
+// envoie au GPU (par la file du moteur) les textures d'un objet, une seule fois chacune
+export function envoyerTextures(ctx, objet, vus = new Set()) {
+  if (!ctx.envoyer) return 0;
+  objet.traverse((o) => {
+    for (const m of [o.material].flat()) {
+      for (const t of [m?.map, m?.emissiveMap]) {
+        if (!t || vus.has(t)) continue;
+        vus.add(t);
+        ctx.envoyer(t);
+      }
+    }
+  });
+  return vus.size;
+}
+
+// pose un objet une fois ses programmes compilés (si le moteur sait compiler hors rendu), sinon tout de suite
+// trace des objets une fois, hors champ (ciseaux d'un pixel sur l'image en cours, même brouillard que la scène) :
+// le pilote compile ses variantes de shaders maintenant, et non quand la baie apparaît. À appeler avant le rendu.
+export function chaufferHorsChamp(renderer, scene, camera, objets) {
+  if (!renderer?.render || !renderer.setScissor || !objets.length) return false;
+  const temp = new THREE.Scene();
+  temp.fog = scene?.fog ?? null;
+  const coupes = [];
+  for (const o of objets) {
+    temp.add(o);
+    o.traverse((x) => {
+      if (!x.frustumCulled) return;
+      x.frustumCulled = false;
+      coupes.push(x);
+    });
+  }
+  const ciseaux = renderer.getScissorTest?.() ?? false;
+  const rect = new THREE.Vector4();
+  renderer.getScissor?.(rect);
+  renderer.setScissorTest(true);
+  renderer.setScissor(0, 0, 1, 1);
+  try {
+    renderer.render(temp, camera);
+  } finally {
+    renderer.setScissor(rect);
+    renderer.setScissorTest(ciseaux);
+    for (const x of coupes) x.frustumCulled = true;
+    for (const o of objets) temp.remove(o);
+  }
+  return true;
+}
+
+export function poser(ctx, objet, ajouter) {
+  if (!ctx.compiler) {
+    ajouter();
+    return Promise.resolve(true);
+  }
+  let compilation;
+  try {
+    compilation = Promise.resolve(ctx.compiler(objet));
+  } catch (e) {
+    compilation = Promise.reject(e);
+  }
+  return compilation
+    .catch(() => {})
+    .then(() => {
+      if (objet.userData.retire) return false;
+      ajouter();
+      return true;
+    });
+}
+
 export function creerModuleMonde({
   envoyer = globalThis.fetch?.bind(globalThis),
   fenetre = globalThis.window,
@@ -37,6 +105,19 @@ export function creerModuleMonde({
   feuille = new URL('./monde.css', import.meta.url).href,
 } = {}) {
   let st = null;
+  // pret : promesse tenue quand le ciel et le mobilier sont en scène et déjà tracés une fois (le moteur peut
+  // l'attendre avant de lever le rideau : aucune image figée ensuite)
+  let tenir;
+  const pret = new Promise((ok) => {
+    tenir = ok;
+  });
+  let estPret = false;
+  function verifierPret() {
+    if (estPret || st.ciel.etat.chauffe > 0 || !st.ciel.groupe.parent || st.aChauffer.length) return;
+    for (let i = 0; i < st.objets.length; i++) if (!st.objets[i][1].parent) return;
+    estPret = true;
+    tenir(true);
+  }
 
   function dire(r) {
     if (!r || !st) return;
@@ -59,6 +140,17 @@ export function creerModuleMonde({
     });
     dire(st.suite.suivante(banc.zone === 'baie' ? 'baie' : 'galerie'));
     return true;
+  }
+
+  // une fois, quand le mobilier compilé arrive : tracé hors champ, puis posé dans sa zone
+  function poserApresChauffe(ctx) {
+    const lot = st.aChauffer.splice(0);
+    try {
+      chaufferHorsChamp(ctx.renderer, ctx.scene, ctx.camera, lot.map(([, o]) => o));
+    } catch {
+      // un tracé raté ne doit pas empêcher la pose
+    }
+    for (const [parent, o] of lot) if (!o.userData.retire) parent.add(o);
   }
 
   async function ouvrirBorne(ctx) {
@@ -115,6 +207,7 @@ export function creerModuleMonde({
     try {
       const mf = await ctx.manifeste;
       const t = await chargerTexturesMonde(ctx.renderer, mf?.monde, importer);
+      if (t) await Promise.all([t.jour, t.masques, t.ciel].filter(Boolean).map((x) => ctx.envoyer?.(x)));
       if (t && st) st.ciel.textures(t);
       return t;
     } catch {
@@ -129,6 +222,7 @@ export function creerModuleMonde({
     get etat() {
       return st;
     },
+    pret,
 
     monter(ctx) {
       const params = new URLSearchParams(fenetre?.location?.search ?? '');
@@ -144,8 +238,7 @@ export function creerModuleMonde({
         // l'aurore attend qu'un pôle soit tourné vers la baie et dans la nuit
         propice: (nom) => nom !== 'aurore' || ciel.poleVisibleDeNuit(),
       });
-      if (ctx.environnement?.ciel) ctx.environnement.ciel(ciel.groupe);
-      else ctx.scene.add(ciel.groupe);
+      const ajouterCiel = (g) => (ctx.environnement?.ciel ? ctx.environnement.ciel(g) : ctx.scene.add(g));
       ciel.pixels(ctx.renderer?.getPixelRatio?.() ?? 1);
 
       const racine = (zone) => ctx.zones?.racine?.(zone) ?? ctx.scene;
@@ -159,7 +252,23 @@ export function creerModuleMonde({
       const cartelTerre = creerCartelTerre(amenagement.cartel, ctx.torche, { doc, total: TOTAL_SOUVENIRS });
       const flaque = creerFlaqueDeSoleil(baie);
       objets.push([racine('baie'), borne.groupe], [racine('baie'), mur.objet], [racine('baie'), cartelTerre.objet], [racine('baie'), flaque.objet]);
-      for (const [parent, o] of objets) parent.add(o);
+      // textures au GPU par la file du moteur et programmes compilés hors rendu, puis seulement l'entrée en scène :
+      // aucune image figée au premier regard vers la Terre
+      const vus = new Set();
+      const aChauffer = [];
+      for (const [parent, o] of [[null, ciel.groupe], ...objets]) {
+        envoyerTextures(ctx, o, vus);
+        // le mobilier attend l'image suivante : tracé hors champ, puis posé (le ciel, lui, chauffe en place)
+        poser(ctx, o, () => {
+          if (!parent) {
+            ajouterCiel(o);
+            // une fois en scène : quelques images où tout le ciel est tracé, Terre comprise
+            ciel.etat.chauffe = 4;
+          }
+          else if (ctx.compiler) aChauffer.push([parent, o]);
+          else parent.add(o);
+        });
+      }
 
       const calque = ctx.ui ?? doc.body;
       const css = doc.createElement('link');
@@ -196,6 +305,7 @@ export function creerModuleMonde({
         dejaVenu: false,
         texturesDemandees: false,
         dernierEvenement: null,
+        aChauffer,
         evenementDit: null,
       };
       ciel.etat.guerison = st.cible;
@@ -231,6 +341,8 @@ export function creerModuleMonde({
     surImage(dt, ctx) {
       if (!st) return;
       st.temps += dt;
+      if (st.aChauffer.length) poserApresChauffe(ctx);
+      if (!estPret) verifierPret();
       const o = st.orbite.maj(dt);
       const ev = st.evenements.maj(dt);
       const pos = ctx.joueur?.position ?? ctx.camera.position;
@@ -264,9 +376,13 @@ export function creerModuleMonde({
       st.sousTitre.element.remove();
       st.css.remove();
       doc.removeEventListener('souvenir-reveille', st.surReveil);
+      st.ciel.groupe.userData.retire = true;
       st.ciel.groupe.removeFromParent();
       st.ciel.jeter();
-      for (const [, o] of st.objets) o.removeFromParent();
+      for (const [, o] of st.objets) {
+        o.userData.retire = true;
+        o.removeFromParent();
+      }
       for (const id of ['monde:borne', ...[...st.amenagement.bancs, ...bancsDeGalerie()].map((b) => `monde:banc:${b.id}`)]) ctx.interactions?.retirer?.(id);
       if (fenetre?.__monde) delete fenetre.__monde;
       st = null;

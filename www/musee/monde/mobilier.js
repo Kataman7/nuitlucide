@@ -119,7 +119,8 @@ export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.haut
   const objet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m);
   objet.name = 'monde:flaque-soleil';
   objet.rotation.y = capVers(R.avant[0], R.avant[1]);
-  objet.visible = false;
+  // visible à la création (son programme est compilé avec le reste), sous le sol jusqu'à la première maj
+  objet.position.y = -1;
   const largeur = Math.max(1, R.largeur - 2 * pilier);
   return {
     objet,

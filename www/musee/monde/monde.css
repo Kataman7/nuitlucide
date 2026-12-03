@@ -3,8 +3,9 @@
 
 .monde-sous-titre {
   position: fixed;
+  /* en haut : le bas de l'écran appartient au cartel des œuvres et aux invites du moteur */
   left: 50%;
-  bottom: var(--e-7);
+  top: var(--e-7);
   transform: translateX(-50%);
   max-width: min(var(--mesure), calc(100vw - 2 * var(--marge)));
   margin: 0;
