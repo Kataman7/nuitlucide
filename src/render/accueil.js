@@ -39,7 +39,7 @@ export function pageAccueil(musee, { site }) {
   // L'étoile ne sert qu'à distinguer les souvenirs imaginés des faits : inutile quand ils le sont tous.
   const lignes = (o) => lignesOeuvre(o, { etoile: reelles > 0 });
   const intro = reelles
-    ? `Il fait nuit : ${reelles} réussites de l’Humanité et ${futurs} souvenirs du futur dorment dans le noir, de 2006 à 2046, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nUne étoile (*) marque un souvenir du futur : il est imaginé.`
+    ? `Il fait nuit : ${reelles} réussites de l’Humanité et ${futurs} souvenirs du futur dorment dans le noir, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nUne étoile (*) marque un souvenir du futur : il est imaginé.`
     : `Il fait nuit, en 2046 : ${futurs} souvenirs de ce que l’Humanité a réussi depuis 2026 dorment dans le noir, et ta lampe les réveille.\nDans un navigateur : ${adresse}/musee/\nCes souvenirs sont imaginés. Quand l’un d’eux est né d’un fait réel, c’est noté dessous.`;
   return renderPage({
     titre: 'Nuit Lucide',
