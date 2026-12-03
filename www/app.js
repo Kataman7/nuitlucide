@@ -36,6 +36,9 @@ export const DICT = {
     hasardVoir: 'Aller le voir',
     hasardTroisD: 'Dans le musée en 3D',
     hasardRate: 'Le hasard n’a rien trouvé. Réessaie dans un instant.',
+    bande: 'Voir la bande-annonce, 47 secondes',
+    bandeTitre: 'La bande-annonce du musée',
+    fermer: 'Fermer',
   },
   en: {
     skip: 'Skip to the museum doors',
@@ -58,8 +61,49 @@ export const DICT = {
     hasardVoir: 'Go and see it',
     hasardTroisD: 'In the 3D museum',
     hasardRate: 'Chance found nothing. Try again in a moment.',
+    bande: 'Watch the trailer, 47 seconds',
+    bandeTitre: 'The museum trailer',
+    fermer: 'Close',
   },
 };
+
+// 3 ter) La bande-annonce : sur notre domaine de médias, créée seulement au clic, jamais
+// lue toute seule. Les noms de fichiers changent avec leur contenu (cache d'un an).
+export const BANDE_ANNONCE = {
+  video: 'https://medias.nuitlucide.fr/videos/trailer.bda807e639.mp4',
+  affiche: 'https://medias.nuitlucide.fr/videos/trailer-affiche.021cc3d5bb.jpg',
+  sousTitres: 'https://medias.nuitlucide.fr/videos/trailer.d2bef734f3.vtt',
+};
+
+export function ouvrirBandeAnnonce(doc, media = BANDE_ANNONCE) {
+  const dialogue = doc.getElementById('bande-annonce');
+  const zone = doc.getElementById('bande-video');
+  if (!zone.querySelector('video')) {
+    const video = doc.createElement('video');
+    video.controls = true;
+    video.preload = 'none';
+    video.poster = media.affiche;
+    video.width = 1280;
+    video.height = 720;
+    video.setAttribute('playsinline', '');
+    // Sans « anonymous », la piste de sous-titres d'un autre domaine ne se charge pas.
+    video.setAttribute('crossorigin', 'anonymous');
+    const source = Object.assign(doc.createElement('source'), { src: media.video, type: 'video/mp4' });
+    const piste = Object.assign(doc.createElement('track'), { kind: 'captions', srclang: 'fr', label: 'Français', src: media.sousTitres, default: true });
+    video.append(source, piste);
+    zone.append(video);
+  }
+  if (typeof dialogue.showModal === 'function') dialogue.showModal();
+  else dialogue.setAttribute('open', '');
+  return zone.querySelector('video');
+}
+
+export function fermerBandeAnnonce(doc) {
+  const dialogue = doc.getElementById('bande-annonce');
+  doc.querySelector('#bande-video video')?.pause?.();
+  if (typeof dialogue.close === 'function') dialogue.close();
+  else dialogue.removeAttribute('open');
+}
 
 // 3 bis) Un souvenir au hasard : le mode aléatoire du musée. Les données ne se chargent
 // qu'au clic, pour garder le premier écran léger.
@@ -181,6 +225,12 @@ export function demarrer(doc = document) {
   });
 
   doc.getElementById('hasard').addEventListener('click', () => void souvenirAuHasard(doc));
+  const ouvrirBande = doc.getElementById('ouvrir-bande');
+  ouvrirBande.hidden = false;
+  ouvrirBande.addEventListener('click', () => ouvrirBandeAnnonce(doc));
+  doc.getElementById('fermer-bande').addEventListener('click', () => fermerBandeAnnonce(doc));
+  // Échap ferme la boîte nativement : la vidéo s'arrête aussi.
+  doc.getElementById('bande-annonce').addEventListener('close', () => doc.querySelector('#bande-video video')?.pause?.());
   doc.getElementById('langue').addEventListener('click', () => setLang(doc.documentElement.lang === 'fr' ? 'en' : 'fr'));
   setLang(lireStockage('localStorage', 'lang') ?? 'fr');
 
