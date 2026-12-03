@@ -90,17 +90,17 @@ export function tirerEtoiles(nombre = 2400, n = 7) {
 
 // ------------------------------------------------------------------ dôme et étoiles
 function creerDome() {
-  const uniforms = { uCarte: { value: null }, uAvecCarte: { value: 0 }, uEblouissement: { value: 0 }, uGalaxie: { value: GALAXIE.clone() } };
+  const uniforms = { uCarte: { value: null }, uAvecCarte: { value: 0 }, uRetourne: { value: 0 }, uEblouissement: { value: 0 }, uGalaxie: { value: GALAXIE.clone() } };
   const m = matiereFond({
     side: THREE.BackSide,
     uniforms,
     vertexShader: /* glsl */ `varying vec3 vDir; varying vec2 vUv;
       void main() { vDir = normalize(position); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${AU_FOND} }`,
-    fragmentShader: /* glsl */ `uniform sampler2D uCarte; uniform float uAvecCarte, uEblouissement; uniform vec3 uGalaxie;
+    fragmentShader: /* glsl */ `uniform sampler2D uCarte; uniform float uAvecCarte, uRetourne, uEblouissement; uniform vec3 uGalaxie;
       varying vec3 vDir; varying vec2 vUv;
       void main() {
         vec3 c;
-        if (uAvecCarte > 0.5) c = texture2D(uCarte, vUv).rgb;
+        if (uAvecCarte > 0.5) c = texture2D(uCarte, vec2(vUv.x, mix(vUv.y, 1.0 - vUv.y, uRetourne))).rgb;
         else {
           float h = dot(vDir, uGalaxie);
           float bande = exp(-h * h / 0.03) * (0.75 + 0.25 * sin(dot(vDir, vec3(11.0, 7.0, 13.0))));
@@ -521,6 +521,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       if (ciel) {
         uDome.uCarte.value = ciel;
         uDome.uAvecCarte.value = 1;
+        uDome.uRetourne.value = retourne ? 1 : 0;
       }
     },
     // taille des points selon la densité de pixels du rendu
