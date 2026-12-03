@@ -497,6 +497,8 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .prompt-champ { flex: 1 1 14rem; min-height: var(--bouton-hauteur); padding: 0 var(--e-4); background: var(--nuit-900); border: var(--trait) solid var(--brume); }
 .prompt-reponse { min-height: var(--bouton-hauteur); color: var(--lampe); font-size: var(--t-chapeau); line-height: var(--interligne-titre); }
 .prompt-note { font-size: var(--t-mention); color: var(--brume); }
+/* Sur la planche, le prompt est montré à plat, hors de l'intro. */
+.planche-prompt { display: grid; position: static; padding: 0; }
 
 .accueil-texte {
   position: relative;
