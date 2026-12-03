@@ -1,0 +1,201 @@
+// @vitest-environment happy-dom
+// La page du téléphone-manette (/m/<code>) : deux sticks et des boutons, avec un faux relais.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nettoyer } from '../src/manette/manette.js';
+import { cadencer, codeDepuisChemin, demarrerTelephone, vecteurJoystickTel } from '../www/telephone.js';
+
+const page = readFileSync(path.resolve('www/manette.html'), 'utf8')
+  .match(/<body[^>]*>([\s\S]*)<\/body>/)[1]
+  .replaceAll(/<script[\s\S]*?<\/script>/g, '');
+
+class FauxRelais {
+  static ouverts = [];
+  constructor(url) {
+    this.url = url;
+    this.readyState = 1;
+    this.envoyes = [];
+    this.ecouteurs = {};
+    FauxRelais.ouverts.push(this);
+  }
+  addEventListener(type, f) {
+    (this.ecouteurs[type] ??= []).push(f);
+  }
+  send(d) {
+    this.envoyes.push(d);
+  }
+  emettre(type, ev = {}) {
+    for (const f of this.ecouteurs[type] ?? []) f(ev);
+  }
+  recevoir(m) {
+    this.emettre('message', { data: typeof m === 'string' ? m : JSON.stringify(m) });
+  }
+  fermer() {
+    this.readyState = 3;
+    this.emettre('close');
+  }
+  messages() {
+    return this.envoyes.map((d) => JSON.parse(d));
+  }
+}
+
+const horloge = { Date, setTimeout: (...a) => setTimeout(...a), clearTimeout: (t) => clearTimeout(t) };
+
+function monter({ chemin = '/m/AB2C' } = {}) {
+  document.body.innerHTML = page;
+  const vibrations = [];
+  const fenetre = { location: { pathname: chemin, protocol: 'https:', host: 'site.fr' }, navigator: { vibrate: (ms) => vibrations.push(ms), wakeLock: { request: () => Promise.resolve() } } };
+  const telephone = demarrerTelephone(document, { fenetre, WebSocketImpl: FauxRelais, horloge });
+  const rejoindre = () => document.querySelector('#rejoindre').dispatchEvent(new Event('submit', { cancelable: true }));
+  return { fenetre, vibrations, telephone, rejoindre, etat: () => document.querySelector('#etat').textContent };
+}
+
+function connecter(options) {
+  const t = monter(options);
+  t.rejoindre();
+  const relais = FauxRelais.ouverts.at(-1);
+  relais.recevoir({ t: 'pret', numero: 1 });
+  return { ...t, relais };
+}
+
+const geste = (element, type, x, y, pointerId = 1) => element.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId, cancelable: true }));
+function stick(id) {
+  const element = document.querySelector(id);
+  element.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 });
+  return element;
+}
+
+beforeEach(() => vi.useFakeTimers({ now: 10_000 }));
+afterEach(() => {
+  vi.useRealTimers();
+  FauxRelais.ouverts = [];
+  document.body.innerHTML = '';
+});
+
+describe('la connexion', () => {
+  it('lit le code dans l’adresse, rejoint le salon et montre les commandes', () => {
+    expect(codeDepuisChemin('/m/ab2c/')).toBe('AB2C');
+    expect(codeDepuisChemin(undefined)).toBe('');
+    const t = monter();
+    expect(document.querySelector('#code').value).toBe('AB2C');
+    t.rejoindre();
+    const relais = FauxRelais.ouverts[0];
+    expect(relais.url).toBe('wss://site.fr/manette/ws?role=telephone&code=AB2C');
+    expect(t.etat()).toBe('Connexion…');
+    relais.recevoir({ t: 'pret', numero: 1 });
+    expect(document.querySelector('#commandes').hidden).toBe(false);
+    expect(document.querySelector('#rejoindre').hidden).toBe(true);
+    expect(t.etat()).toContain('tu marches');
+    relais.recevoir({ t: 'v', ms: 80 });
+    relais.recevoir('pas du json');
+    expect(t.vibrations).toEqual([30, 80]);
+  });
+
+  it('explique les refus, les codes mal saisis et la fin de l’écran', () => {
+    const t = connecter();
+    t.relais.recevoir({ t: 'erreur', raison: 'salon-inconnu' });
+    expect(t.etat()).toContain('aucun écran');
+    t.relais.recevoir({ t: 'erreur', raison: 'autre' });
+    expect(t.etat()).toBe('Connexion refusée.');
+    t.relais.recevoir({ t: 'fin' });
+    t.relais.fermer();
+    expect(t.etat()).toContain('L’écran s’est fermé');
+    expect(document.querySelector('#commandes').hidden).toBe(false);
+    expect(document.querySelector('#rejoindre').hidden).toBe(false);
+
+    document.querySelector('#code').value = 'x';
+    t.rejoindre();
+    expect(t.etat()).toContain('4 caractères');
+    expect(FauxRelais.ouverts).toHaveLength(1);
+    t.telephone.envoyer({ t: 'b', id: 'a' });
+    expect(t.relais.envoyes).toEqual([]);
+    expect(t.telephone.socket()).toBe(t.relais);
+  });
+
+  it('cache les commandes quand la liaison tombe', () => {
+    const t = connecter();
+    t.relais.fermer();
+    expect(document.querySelector('#commandes').hidden).toBe(true);
+  });
+});
+
+describe('les deux sticks', () => {
+  it('donne un vecteur dans le disque unité, avec un repos au centre', () => {
+    expect(vecteurJoystickTel(0, -44, 88)).toEqual({ x: 0, y: -0.5 });
+    expect(vecteurJoystickTel(300, 400, 88)).toEqual({ x: 0.6, y: 0.8 });
+    expect(vecteurJoystickTel(5, 5, 100)).toEqual({ x: 0, y: 0 });
+    expect(vecteurJoystickTel(10, 10, 0)).toEqual({ x: 0.71, y: 0.71 });
+  });
+
+  it('marche à gauche, regarde à droite, un doigt par stick', () => {
+    const t = connecter();
+    const marche = stick('#stick-marche');
+    const regard = stick('#stick-regard');
+    geste(marche, 'pointerdown', 100, 0, 1);
+    geste(regard, 'pointerdown', 200, 100, 2);
+    geste(marche, 'pointerdown', 0, 100, 3); // un deuxième doigt sur le même stick est ignoré
+    geste(marche, 'pointermove', 0, 100, 3);
+    expect(t.relais.messages()).toEqual([{ t: 'j', x: 0, y: -1 }, { t: 'p', x: 1, y: 0 }]);
+    expect(marche.style.getPropertyValue('--jy')).toBe('-1');
+    for (const d of t.relais.envoyes) expect(nettoyer(d)).not.toBeNull(); // le relais les accepte
+  });
+
+  it('revient au repos au relâchement, et le répète une fois', () => {
+    const t = connecter();
+    const marche = stick('#stick-marche');
+    geste(marche, 'pointerdown', 100, 0);
+    geste(marche, 'pointerup', 100, 0, 9); // un autre doigt ne relâche rien
+    geste(marche, 'pointerup', 100, 0);
+    vi.advanceTimersByTime(200);
+    expect(t.relais.messages().slice(1)).toEqual([{ t: 'j', x: 0, y: 0 }, { t: 'j', x: 0, y: 0 }]);
+    expect(marche.style.getPropertyValue('--jy')).toBe('0');
+  });
+
+  it('lâche les sticks quand la liaison tombe', () => {
+    const t = connecter();
+    const regard = stick('#stick-regard');
+    geste(regard, 'pointerdown', 200, 100);
+    t.relais.fermer();
+    expect(regard.style.getPropertyValue('--jx')).toBe('0');
+  });
+});
+
+describe('la cadence des envois', () => {
+  it('limite le débit sans jamais perdre la dernière valeur', () => {
+    const partis = [];
+    const c = cadencer((v) => partis.push(v), { frequence: 20, horloge });
+    for (const v of [1, 2, 3]) c.proposer(v);
+    expect(partis).toEqual([1]);
+    vi.advanceTimersByTime(50);
+    expect(partis).toEqual([1, 3]);
+    c.proposer(4);
+    c.imposer(0);
+    vi.advanceTimersByTime(200);
+    expect(partis).toEqual([1, 3, 0]);
+  });
+
+  it('reste sous la limite du relais avec les deux pouces en mouvement', () => {
+    const t = connecter();
+    const marche = stick('#stick-marche');
+    const regard = stick('#stick-regard');
+    geste(marche, 'pointerdown', 100, 0, 1);
+    geste(regard, 'pointerdown', 200, 100, 2);
+    for (let i = 0; i < 100; i++) {
+      vi.advanceTimersByTime(10);
+      geste(marche, 'pointermove', 100 + (i % 40), 10, 1);
+      geste(regard, 'pointermove', 10, 100 + (i % 40), 2);
+    }
+    expect(t.relais.envoyes.length).toBeLessThanOrEqual(50);
+  });
+});
+
+describe('les boutons', () => {
+  it('envoie l’appui puis le relâchement', () => {
+    const t = connecter();
+    const lampe = document.querySelector('[data-bouton="lampe"]');
+    geste(lampe, 'pointerdown', 0, 0);
+    geste(lampe, 'pointerup', 0, 0);
+    expect(t.relais.messages()).toEqual([{ t: 'b', id: 'lampe', appui: true }, { t: 'b', id: 'lampe', appui: false }]);
+  });
+});

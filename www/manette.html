@@ -4,12 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Manette · Nuit de l'Info 2026</title>
+  <title>Manette · Nuit Lucide</title>
   <link rel="stylesheet" href="/styles.css">
   <style>
-    /* joystick de la manette : un disque, un bouton qui suit le pouce (jetons de /styles.css) */
-    .joystick-tel { position: relative; width: 11rem; height: 11rem; margin: var(--e-5) auto; border-radius: var(--rayon-rond); border: var(--trait) solid var(--brume); touch-action: none; --jx: 0; --jy: 0; }
-    .joystick-tel span { position: absolute; left: 50%; top: 50%; width: 4rem; height: 4rem; border-radius: var(--rayon-rond); background: var(--lampe); translate: calc(-50% + var(--jx) * 3.5rem) calc(-50% + var(--jy) * 3.5rem); }
+    /* La manette : deux sticks et des boutons (jetons de /styles.css). */
+    .pupitre { display: grid; gap: var(--e-4); justify-items: center; grid-template-columns: 1fr 1fr; grid-template-areas: "centre centre" "marche regard"; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .pupitre-centre { grid-area: centre; display: flex; gap: var(--e-4); justify-content: center; }
+    .stick { position: relative; width: clamp(8rem, 40vmin, 11rem); aspect-ratio: 1; border-radius: var(--rayon-rond); border: var(--trait) solid var(--brume); touch-action: none; --jx: 0; --jy: 0; }
+    .stick span { position: absolute; left: 50%; top: 50%; width: 40%; aspect-ratio: 1; border-radius: var(--rayon-rond); background: var(--lampe); translate: calc(-50% + var(--jx) * 75%) calc(-50% + var(--jy) * 75%); pointer-events: none; }
+    #stick-marche { grid-area: marche; }
+    #stick-regard { grid-area: regard; }
+    .pupitre button { min-width: var(--bouton-hauteur); min-height: var(--bouton-hauteur); touch-action: none; }
+    .pupitre .touche-a { width: 5rem; height: 5rem; border-radius: var(--rayon-rond); font-size: var(--t-chapeau); }
   </style>
 </head>
 <body class="page-manette">
@@ -21,13 +27,13 @@
       <button type="submit">Prendre le contrôle</button>
     </form>
     <p id="etat" role="status" aria-live="polite"></p>
-    <div id="commandes" hidden>
-      <div id="pave" hidden aria-label="Pavé tactile : glissez le doigt pour diriger"></div>
-      <div id="joystick-tel" class="joystick-tel" role="img" aria-label="Joystick : pousse pour marcher, jusqu’au bord pour courir"><span></span></div>
-      <div class="boutons">
-        <button type="button" data-bouton="a" aria-label="A : ouvrir la borne visée">A</button>
-        <button type="button" data-bouton="b" aria-label="B : allumer ou éteindre la lampe">B</button>
+    <div id="commandes" class="pupitre" hidden>
+      <div id="stick-marche" class="stick" data-stick="j" role="img" aria-label="Stick gauche : pousse pour marcher, jusqu’au bord pour courir"><span></span></div>
+      <div class="pupitre-centre">
+        <button type="button" data-bouton="lampe" aria-label="Lampe : allumer ou éteindre">Lampe</button>
+        <button type="button" class="touche-a" data-bouton="a" aria-label="A : ouvrir ce que tu éclaires">A</button>
       </div>
+      <div id="stick-regard" class="stick" data-stick="p" role="img" aria-label="Stick droit : pousse pour tourner le regard"><span></span></div>
     </div>
   </main>
   <script type="module">

@@ -1,43 +1,29 @@
 // Manette, côté téléphone : page /m/<code> (www/manette.html).
-// Envoie l'inclinaison (gyroscope), à défaut un pavé tactile, et les boutons. Reçoit les vibrations.
+// Un stick pour marcher, un stick pour regarder et des boutons : le téléphone n'a jamais besoin de
+// bouger. L'écran répond par des vibrations.
 import { urlSocket } from './manette.js';
 
 export const codeDepuisChemin = (chemin) => (/^\/m\/([a-z0-9]{4})\/?$/i.exec(chemin ?? '')?.[1] ?? '').toUpperCase();
 
-// Vrai au plus `frequence` fois par seconde.
-export function limiter(frequence, maintenant = () => globalThis.performance.now()) {
-  let dernier = -Infinity;
-  return () => {
-    const t = maintenant();
-    if (t - dernier < 1000 / frequence) return false;
-    dernier = t;
-    return true;
-  };
-}
-
-// iOS demande l'accord du visiteur, et seulement pendant un geste (le clic sur « Prendre le contrôle »).
-export async function demanderCapteurs(fenetre = globalThis.window) {
-  const Orientation = fenetre.DeviceOrientationEvent;
-  if (!Orientation) return 'indisponible';
-  if (typeof Orientation.requestPermission !== 'function') return 'accorde';
-  try {
-    return (await Orientation.requestPermission()) === 'granted' ? 'accorde' : 'refuse';
-  } catch {
-    return 'refuse';
-  }
-}
-
 const ERREURS = {
-  'salon-inconnu': 'Ce code ne correspond à aucun écran ouvert. Vérifiez-le sur l’ordinateur.',
+  'salon-inconnu': 'Ce code ne correspond à aucun écran ouvert. Vérifie-le sur l’ordinateur.',
   'salon-plein': 'Quatre téléphones pilotent déjà cet écran.',
   'code-invalide': 'Le code fait 4 caractères, lettres et chiffres.',
 };
 
-// position du doigt par rapport au centre du joystick → x et y dans le disque unité, arrondis au centième
+// Sous ce rayon, le pouce se repose : le stick vaut zéro.
+const ZONE_MORTE = 0.12;
+// Envois par seconde et par stick : deux sticks et les boutons restent sous la limite du relais (60).
+const CADENCE = 20;
+// Le repos est répété une fois : un message perdu ne doit pas laisser le visiteur courir sans fin.
+const RAPPEL_REPOS = 150;
+
+// Position du doigt par rapport au centre du stick → x et y dans le disque unité, au centième.
 export function vecteurJoystickTel(dx, dy, rayon) {
   let x = dx / (rayon || 1);
   let y = dy / (rayon || 1);
   const l = Math.hypot(x, y);
+  if (l < ZONE_MORTE) return { x: 0, y: 0 };
   if (l > 1) {
     x /= l;
     y /= l;
@@ -46,12 +32,81 @@ export function vecteurJoystickTel(dx, dy, rayon) {
   return { x: c(x), y: c(y) };
 }
 
-export function demarrerTelephone(doc = globalThis.document, { fenetre = globalThis.window, WebSocketImpl = globalThis.WebSocket, url = urlSocket(fenetre.location) } = {}) {
+// Envoie au plus `frequence` fois par seconde, sans jamais perdre la dernière valeur proposée.
+export function cadencer(envoyer, { frequence = CADENCE, horloge = globalThis } = {}) {
+  const periode = 1000 / frequence;
+  let dernier = -Infinity;
+  let attente = null;
+  let valeur;
+  const partir = () => {
+    attente = null;
+    dernier = horloge.Date.now();
+    envoyer(valeur);
+  };
+  return {
+    proposer(v) {
+      valeur = v;
+      if (attente !== null) return;
+      const reste = dernier + periode - horloge.Date.now();
+      if (reste <= 0) partir();
+      else attente = horloge.setTimeout(partir, reste);
+    },
+    imposer(v) {
+      if (attente !== null) horloge.clearTimeout(attente);
+      valeur = v;
+      partir();
+    },
+  };
+}
+
+// Un stick suit un seul doigt à la fois : l'autre pouce pilote l'autre stick.
+export function brancherStick(element, envoyer, { horloge = globalThis } = {}) {
+  const cadence = cadencer(envoyer, { horloge });
+  let doigt = null;
+  let rappel = null;
+  const montrer = ({ x, y }) => {
+    element.style.setProperty('--jx', String(x));
+    element.style.setProperty('--jy', String(y));
+  };
+  const suivre = (e) => {
+    const r = element.getBoundingClientRect();
+    const rayon = (r.width || 1) / 2;
+    const v = vecteurJoystickTel(e.clientX - (r.left + rayon), e.clientY - (r.top + rayon), rayon);
+    montrer(v);
+    cadence.proposer(v);
+  };
+  const relacher = () => {
+    if (doigt === null) return;
+    doigt = null;
+    const repos = { x: 0, y: 0 };
+    montrer(repos);
+    cadence.imposer(repos);
+    rappel = horloge.setTimeout(() => envoyer(repos), RAPPEL_REPOS);
+  };
+  element.addEventListener('pointerdown', (e) => {
+    if (doigt !== null) return;
+    e.preventDefault();
+    horloge.clearTimeout(rappel);
+    doigt = e.pointerId;
+    suivre(e);
+    element.setPointerCapture?.(e.pointerId); // le doigt peut sortir du stick sans le lâcher
+  });
+  element.addEventListener('pointermove', (e) => {
+    if (e.pointerId === doigt) suivre(e);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    element.addEventListener(type, (e) => {
+      if (e.pointerId === doigt) relacher();
+    });
+  }
+  return { relacher };
+}
+
+export function demarrerTelephone(doc = globalThis.document, { fenetre = globalThis.window, WebSocketImpl = globalThis.WebSocket, url = urlSocket(fenetre.location), horloge = globalThis } = {}) {
   const formulaire = doc.querySelector('#rejoindre');
   const champ = doc.querySelector('#code');
   const etat = doc.querySelector('#etat');
   const commandes = doc.querySelector('#commandes');
-  const pave = doc.querySelector('#pave');
   champ.value = codeDepuisChemin(fenetre.location.pathname);
   let ws = null;
 
@@ -62,68 +117,18 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
     etat.textContent = texte;
   };
 
-  function suivreInclinaison() {
-    const autorise = limiter(30);
-    fenetre.addEventListener('deviceorientation', (e) => {
-      if (e.beta == null || !autorise()) return;
-      envoyer({ t: 'o', a: e.alpha ?? 0, b: e.beta, g: e.gamma ?? 0 });
-    });
-  }
-
-  function suivrePave() {
-    pave.hidden = false;
-    const autorise = limiter(30);
-    pave.addEventListener('pointermove', (e) => {
-      if (!autorise()) return;
-      const r = pave.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / (r.width || 1)) * 2 - 1;
-      const y = ((e.clientY - r.top) / (r.height || 1)) * 2 - 1;
-      envoyer({ t: 'p', x, y });
-    });
-  }
-
-  // joystick : pousser pour marcher, jusqu'au bord pour courir ; retour au centre au relâchement
-  const joystick = doc.querySelector('#joystick-tel');
-  if (joystick) {
-    const autorise = limiter(30);
-    const vers = (e) => {
-      const r = joystick.getBoundingClientRect();
-      const rayon = (r.width || 1) / 2;
-      return vecteurJoystickTel(e.clientX - (r.left + rayon), e.clientY - (r.top + rayon), rayon);
-    };
-    const bouger = (e) => {
-      if (!autorise()) return;
-      const v = vers(e);
-      joystick.style.setProperty('--jx', String(v.x));
-      joystick.style.setProperty('--jy', String(v.y));
-      envoyer({ t: 'j', x: v.x, y: v.y });
-    };
-    const relacher = () => {
-      joystick.style.setProperty('--jx', '0');
-      joystick.style.setProperty('--jy', '0');
-      envoyer({ t: 'j', x: 0, y: 0 });
-    };
-    joystick.addEventListener('pointerdown', (e) => {
-      joystick.setPointerCapture?.(e.pointerId);
-      bouger(e);
-    });
-    joystick.addEventListener('pointermove', (e) => {
-      if (e.buttons || e.pointerType === 'touch') bouger(e);
-    });
-    joystick.addEventListener('pointerup', relacher);
-    joystick.addEventListener('pointercancel', relacher);
-  }
+  // « j » : marcher (au bord, courir) ; « p » : regarder, en vitesse de rotation.
+  const sticks = [...doc.querySelectorAll('[data-stick]')].map((el) => brancherStick(el, (v) => envoyer({ t: el.dataset.stick, ...v }), { horloge }));
 
   for (const bouton of doc.querySelectorAll('[data-bouton]')) {
     bouton.addEventListener('pointerdown', () => envoyer({ t: 'b', id: bouton.dataset.bouton, appui: true }));
     bouton.addEventListener('pointerup', () => envoyer({ t: 'b', id: bouton.dataset.bouton, appui: false }));
   }
 
-  formulaire.addEventListener('submit', async (e) => {
+  formulaire.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = champ.value.trim().toUpperCase();
     if (!/^[A-Z0-9]{4}$/.test(code)) return dire(ERREURS['code-invalide']);
-    const capteurs = await demanderCapteurs(fenetre);
     fenetre.navigator.wakeLock?.request('screen').catch(() => {}); // l'écran du téléphone reste allumé
     ws = new WebSocketImpl(`${url}?role=telephone&code=${code}`);
     dire('Connexion…');
@@ -137,19 +142,18 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
       if (m.t === 'pret') {
         formulaire.hidden = true;
         commandes.hidden = false;
-        if (capteurs === 'accorde') suivreInclinaison();
-        else suivrePave();
-        dire(capteurs === 'accorde' ? 'Connecté. Inclinez votre téléphone.' : 'Connecté. Glissez le doigt sur le pavé.');
+        dire('Connecté. À gauche tu marches, à droite tu regardes.');
         fenetre.navigator.vibrate?.(30);
       } else if (m.t === 'v') {
         fenetre.navigator.vibrate?.(m.ms);
       } else if (m.t === 'fin') {
-        dire('L’écran s’est fermé. Scannez un nouveau QR pour recommencer.');
+        dire('L’écran s’est fermé. Scanne un nouveau QR pour recommencer.');
       } else if (m.t === 'erreur') {
         dire(ERREURS[m.raison] ?? 'Connexion refusée.');
       }
     });
     ws.addEventListener('close', () => {
+      for (const s of sticks) s.relacher();
       if (!etat.textContent.startsWith('L’écran')) commandes.hidden = true;
       formulaire.hidden = false;
     });
