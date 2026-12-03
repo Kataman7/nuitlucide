@@ -64,6 +64,13 @@ describe('accueil : la page', () => {
     expect(html).not.toContain('property="og:image" content="/');
   });
 
+  it('mène à la page de sobriété depuis le pied de page, en français et en anglais', () => {
+    document.body.innerHTML = body;
+    const lien = document.querySelector('.accueil-pied a[href="/sobriete"]');
+    expect(lien.dataset.i18n).toBe('sobriete');
+    expect(lien.textContent).toBe('Sobriété');
+  });
+
   it('ouvre deux portes : le musée en 3D et la visite sans 3D', () => {
     document.body.innerHTML = body;
     const liens = [...document.querySelectorAll('#portes a')].map((a) => [a.textContent, a.getAttribute('href')]);
