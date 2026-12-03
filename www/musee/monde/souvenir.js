@@ -20,7 +20,7 @@ const lireJson = async (envoyer, url, options) => {
 export async function chargerChoix(envoyer = globalThis.fetch) {
   try {
     const d = await lireJson(envoyer, `${API}/choix`);
-    const etapes = (d?.etapes ?? []).filter((e) => e?.id && Array.isArray(e.choix) && e.choix.length);
+    const etapes = (d?.etapes ?? []).filter((e) => e?.id && ((Array.isArray(e.choix) && e.choix.length) || (e.parDomaine && typeof e.parDomaine === 'object')));
     return etapes.length ? { titre: d.titre ?? 'Ton souvenir du futur', intro: d.intro ?? '', etapes } : null;
   } catch {
     return null;
@@ -46,6 +46,12 @@ export async function deposerSouvenir(choix, envoyer = globalThis.fetch) {
   }
 }
 
+// les choix d'une étape : sa liste, ou celle du domaine déjà choisi (parDomaine : { <domaine>: [choix] })
+export function choixDeLEtape(e, choix) {
+  if (Array.isArray(e?.choix)) return e.choix;
+  return e?.parDomaine?.[choix.domaine] ?? [];
+}
+
 // le parcours : une étape après l'autre, retour possible, et la phrase composée
 export function creerParcours(etapes) {
   const choix = {};
@@ -65,7 +71,7 @@ export function creerParcours(etapes) {
     },
     choisir(id) {
       const e = etapes[rang];
-      if (!e?.choix.some((c) => c.id === id)) return false;
+      if (!choixDeLEtape(e, choix).some((c) => c.id === id)) return false;
       choix[e.id] = id;
       rang++;
       return true;
@@ -80,7 +86,7 @@ export function creerParcours(etapes) {
     phrase() {
       return etapes
         .filter((e) => choix[e.id])
-        .map((e) => e.choix.find((c) => c.id === choix[e.id])?.libelle ?? '')
+        .map((e) => choixDeLEtape(e, choix).find((c) => c.id === choix[e.id])?.libelle ?? '')
         .filter(Boolean)
         .join(', ');
     },
@@ -172,7 +178,7 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     const groupe = el(doc, 'fieldset', { class: 'monde-borne-question' });
     groupe.append(el(doc, 'legend', {}, e.question ?? ''));
     const liste = el(doc, 'div', { class: 'monde-borne-choix' });
-    for (const c of e.choix) liste.append(action(c.libelle, () => choisir(c.id), 'monde-borne-option bouton-second'));
+    for (const c of choixDeLEtape(e, parcours.choix)) liste.append(action(c.libelle, () => choisir(c.id), 'monde-borne-option bouton-second'));
     groupe.append(liste);
     corps.append(el(doc, 'p', { class: 'monde-borne-etape' }, `Étape ${parcours.rang + 1} sur ${etapes.length}`), groupe, el(doc, 'div', { class: 'monde-borne-actions' }));
     if (parcours.rang > 0) corps.lastChild.append(action('Retour', retour));

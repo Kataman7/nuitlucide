@@ -19,6 +19,12 @@
   z-index: 30;
 }
 .monde-sous-titre[hidden] { display: none; }
+/* borne ouverte : le sous-titre se range à gauche du panneau */
+body:has(.monde-borne) .monde-sous-titre {
+  left: var(--marge);
+  transform: none;
+  max-width: calc(100vw - var(--largeur-cartel) - 3 * var(--marge));
+}
 .monde-sous-titre-qui {
   display: block;
   color: var(--brume);
