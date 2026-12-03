@@ -60,7 +60,8 @@ export function signalerReveil(id, envoyer = globalThis.fetch) {
 
 // l'événement que la manette, le compteur et le cartel écoutent
 export function emettreReveil(cible, oeuvre, total) {
-  const detail = { id: oeuvre.id, titre: oeuvre.titre, annee: oeuvre.annee, type: oeuvre.type, resume: oeuvre.resume, trouvees: total };
+  const { id, titre, annee, type, resume, qui, lieu, inventaire } = oeuvre;
+  const detail = { id, titre, annee, type, resume, qui, lieu, inventaire, trouvees: total };
   cible.dispatchEvent(new CustomEvent('souvenir-reveille', { detail }));
   return detail;
 }
