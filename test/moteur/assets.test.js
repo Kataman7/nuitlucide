@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  brancherAssets,
   chargerMaillage,
   chargerSalle,
   convertirSalle,
@@ -9,6 +10,7 @@ import {
   MANIFESTE,
   masquerProcedural,
   poserObjet,
+  texturesDe,
 } from '../../www/musee/moteur/assets.js';
 import { construireMusee, creerOeuvre, HAUTEUR_SOCLE, OEUVRES } from '../../www/musee/moteur/hall.js';
 import { creerTorche, installerTorche } from '../../www/musee/moteur/torche.js';
@@ -174,5 +176,103 @@ describe('les œuvres en volume de l’atelier', () => {
     expect(grand.groupe.children[0].position.y).toBe(0);
     expect(grand.centre.y).toBeCloseTo(1, 6);
     expect(grand.rayon).toBe(1);
+  });
+});
+
+describe('le branchement des assets de l’atelier', () => {
+  const fauxMoteur = () => {
+    const envois = [];
+    return {
+      envois,
+      renderer: { initTexture: (t) => envois.push(t) },
+      file: { ajouter: (_type, fn) => Promise.resolve(fn()) },
+      garde: { compiler: vi.fn(async () => {}) },
+    };
+  };
+  const fauxImporteur = (salle, objet) => async (s) => {
+    if (s.includes('GLTF')) {
+      return {
+        GLTFLoader: class {
+          setKTX2Loader() {
+            return this;
+          }
+          setMeshoptDecoder() {
+            return this;
+          }
+          async loadAsync(url) {
+            if (url.includes('panne')) throw new Error('404');
+            return { scene: url.includes('salle') ? salle() : new THREE.Group().add(objet()) };
+          }
+        },
+      };
+    }
+    if (s.includes('KTX2')) {
+      return {
+        KTX2Loader: class {
+          setTranscoderPath() {
+            return this;
+          }
+          setWorkerLimit() {
+            return this;
+          }
+          detectSupport() {
+            return this;
+          }
+          async loadAsync() {
+            return new THREE.Texture();
+          }
+        },
+      };
+    }
+    return { MeshoptDecoder: {} };
+  };
+  const manifeste = {
+    version: 'v-essai',
+    salles: { hall: { glb: 'salle-hall.glb', oubli: 'o', revele: 'r' }, espace: { glb: 'salle-espace.glb', oubli: 'o', revele: 'r' }, sante: { glb: 'panne.glb', oubli: 'o', revele: 'r' } },
+    oeuvres: { [OEUVRES[1].id]: { glb: 'objet.glb', pose: 'socle', dimensions_m: [0.3, 0.4, 0.3] } },
+  };
+  const envoyer = async () => ({ ok: true, json: async () => manifeste });
+  const objet = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));
+
+  it('pose le hall cuit et ses œuvres en volume, textures envoyées avant l’échange', async () => {
+    const moteur = fauxMoteur();
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    const a = await brancherAssets({ moteur, torche: creerTorche(), monde, envoyer, importer: fauxImporteur(salleFactice, objet) });
+    expect(a.etat.version).toBe('v-essai');
+    expect(a.etat.salles).toEqual(['hall']);
+    expect(a.etat.oeuvres).toEqual([OEUVRES[1].id]);
+    expect(monde.racine.getObjectByName('salle-cuite')).toBeDefined();
+    expect(monde.racine.getObjectByName('sol:hall').visible).toBe(false);
+    // les textures sont parties au GPU (albedo et lightmaps), la compilation a eu lieu hors rendu
+    expect(moteur.envois.length).toBeGreaterThan(1);
+    expect(moteur.garde.compiler).toHaveBeenCalled();
+    expect(a.etat.mesures[0].salle).toBe('hall');
+  });
+
+  it('charge une salle la première fois qu’on la voit, une seule fois, et compte les pannes', async () => {
+    const moteur = fauxMoteur();
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    const espace = { id: 'espace', groupe: new THREE.Group() };
+    const sante = { id: 'sante', groupe: new THREE.Group() };
+    const sansAsset = { id: 'labo', groupe: new THREE.Group() };
+    const a = await brancherAssets({ moteur, torche: creerTorche(), monde, envoyer, importer: fauxImporteur(salleFactice, objet), salles: () => ({ oeuvres: [] }) });
+    await a.approcher(espace);
+    await a.approcher(espace);
+    await a.approcher(sante);
+    await a.approcher(sansAsset);
+    await a.approcher(null);
+    expect(a.etat.salles).toEqual(['hall', 'espace']);
+    expect(espace.groupe.getObjectByName('salle-cuite')).toBeDefined();
+    expect(a.etat.echecs).toBe(1);
+    // sans manifeste : rien
+    await expect(brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: async () => ({ ok: false }) })).resolves.toBeNull();
+  });
+
+  it('trouve les textures d’un objet, une fois chacune', () => {
+    const t = new THREE.Texture();
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ map: t, lightMap: t })));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial()));
+    expect(texturesDe(g)).toEqual([t]);
   });
 });
