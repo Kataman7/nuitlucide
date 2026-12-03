@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { codeValide as codeServeur, nettoyer } from '../../src/manette/manette.js';
+import { ALPHABET, codeValide, debit, lireEcran, lireTelephone, origineAcceptee, tirerCode, tropGros } from '../../edge/manette/protocole.js';
+
+// Messages variés, valides ou piégés : l'edge doit répondre exactement comme le serveur.
+const ECHANTILLONS = [
+  { t: 'o', a: 10, b: 35.123, g: -12.5 },
+  { t: 'o', a: 400, b: -200, g: 95 },
+  { t: 'o', a: -1, b: 0, g: 0 },
+  { t: 'o', a: 1, b: 2 },
+  { t: 'o', a: '1', b: 2, g: 3 },
+  { t: 'o', a: null, b: 2, g: 3 },
+  { t: 'o', a: 1e400, b: 2, g: 3 },
+  { t: 'p', x: 0.333333, y: -0.5 },
+  { t: 'p', x: 3, y: -3 },
+  { t: 'p', x: true, y: 0 },
+  { t: 'b', id: 'a' },
+  { t: 'b', id: 'lampe', appui: false },
+  { t: 'b', id: 'lampe', appui: 0 },
+  { t: 'b', id: 'A' },
+  { t: 'b', id: 'x'.repeat(21) },
+  { t: 'b', id: 5 },
+  { t: 'constructor', a: 1 },
+  { t: '__proto__' },
+  { t: 'v', ms: 50 },
+  { t: 'x' },
+  {},
+  [],
+  null,
+  5,
+  'texte',
+];
+const BRUTS = [
+  ...ECHANTILLONS.map((m) => JSON.stringify(m)),
+  'pas du json',
+  '',
+  '{"t":"o","a":1,"b":2,"g":3,"remplissage":"' + 'x'.repeat(300) + '"}',
+  undefined,
+];
+
+describe('protocole de la manette (contrat avec le serveur)', () => {
+  it('nettoie chaque message du téléphone exactement comme src/manette/manette.js', () => {
+    for (const brut of BRUTS) expect(lireTelephone(brut), String(brut)).toEqual(nettoyer(brut));
+  });
+
+  it('lit aussi les messages binaires', () => {
+    const octets = new TextEncoder().encode('{"t":"p","x":0.5,"y":0.25}');
+    expect(lireTelephone(octets.buffer)).toEqual({ t: 'p', x: 0.5, y: 0.25 });
+    expect(lireTelephone(octets)).toEqual({ t: 'p', x: 0.5, y: 0.25 });
+  });
+
+  it('accepte les mêmes codes que le serveur', () => {
+    for (const code of ['ABCD', 'AB2D', 'abcd', 'ABC', 'ABCDE', 'ABCI', 'AB0D', 42, null]) expect(codeValide(code)).toBe(codeServeur(code));
+  });
+
+  it('tire des codes valides avec le hasard cryptographique', () => {
+    for (let i = 0; i < 50; i++) expect(codeValide(tirerCode())).toBe(true);
+    expect(tirerCode(() => 0)).toBe('AAAA');
+    expect(tirerCode(() => ALPHABET.length - 1)).toBe('9999');
+  });
+
+  it('ne laisse passer de l’écran qu’une vibration bornée', () => {
+    expect(lireEcran('{"t":"v","ms":60}')).toEqual({ t: 'v', ms: 60 });
+    expect(lireEcran('{"t":"v","ms":1}')).toEqual({ t: 'v', ms: 10 });
+    expect(lireEcran('{"t":"v","ms":9999}')).toEqual({ t: 'v', ms: 400 });
+    expect(lireEcran('{"t":"v","ms":10.495}')).toEqual({ t: 'v', ms: 10 });
+    expect(lireEcran('{"t":"v","ms":"60"}')).toBeNull();
+    expect(lireEcran('{"t":"o","a":1}')).toBeNull();
+    expect(lireEcran('cassé')).toBeNull();
+  });
+
+  it('mesure la taille des messages', () => {
+    expect(tropGros('x'.repeat(1024))).toBe(false);
+    expect(tropGros('é'.repeat(600))).toBe(true);
+    expect(tropGros(new Uint8Array(2000))).toBe(true);
+    expect(tropGros(new ArrayBuffer(10))).toBe(false);
+    expect(tropGros(undefined)).toBe(false);
+  });
+
+  it('limite le débit par seconde d’horloge', () => {
+    let maintenant = 1000;
+    const autorise = debit(3, () => maintenant);
+    expect([autorise(), autorise(), autorise(), autorise()]).toEqual([true, true, true, false]);
+    maintenant = 2000;
+    expect(autorise()).toBe(true);
+  });
+
+  it('vérifie l’origine de la page comme le serveur', () => {
+    expect(origineAcceptee(null, 'nuitlucide.fr')).toBe(true);
+    expect(origineAcceptee('https://nuitlucide.fr', 'nuitlucide.fr')).toBe(true);
+    expect(origineAcceptee('https://ailleurs.example', 'nuitlucide.fr')).toBe(false);
+    expect(origineAcceptee('pas une url', 'nuitlucide.fr')).toBe(false);
+  });
+});
