@@ -1,7 +1,24 @@
 /* Nuit Lucide : une seule ambiance, la nuit. Toutes les valeurs vivent dans :root ;
    les écrans n'écrivent aucune couleur, taille ou durée en dur. */
-@import url('/vendor/fontsource-variable/commissioner/flar.css');
-@import url('/vendor/fontsource-variable/atkinson-hyperlegible-next/wght.css');
+/* Polices : le seul sous-ensemble latin, déclaré ici plutôt qu'importé. On évite ainsi
+   une requête en chaîne (styles.css → feuille de la police → fichier) et les sous-ensembles
+   cyrillique, grec et vietnamien. */
+@font-face {
+  font-family: 'Commissioner Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/vendor/fontsource-variable/commissioner/files/commissioner-latin-flar-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('/vendor/fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* L'axe « flair » de Commissioner s'anime : enregistré pour pouvoir passer en transition. */
 @property --flair { syntax: '<number>'; inherits: true; initial-value: 0; }
