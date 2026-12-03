@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { HAUTEUR_SOCLE, HAUTEUR_SUSPENDU } from './hall.js';
 import { installerTorche } from './torche.js';
 
-export const MANIFESTE = 'https://medias.nuitlucide.fr/3d/manifeste.89bd11d858.json';
+export const MANIFESTE = 'https://medias.nuitlucide.fr/3d/manifeste.abe98df1e8.json';
 // reflet de la lampe selon la matière d'une salle cuite
 const BRILLANCES = { sol: [70, 0.5], pierre: [16, 0.06], socle: [22, 0.12], bronze: [40, 0.6], mur: [8, 0.03], voute: [8, 0.02], ombre: [4, 0] };
 
