@@ -58,8 +58,9 @@ describe('rendu de la visite', () => {
     const html = renderVisite(musee, editions);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('<html lang="fr">');
-    for (const s of musee.salles.filter((x) => x.id !== 'hall')) expect(html).toContain(`id="salle-${s.id}"`);
+    for (const s of musee.salles.filter((x) => x.id !== 'hall' && x.type !== 'couloir')) expect(html).toContain(`id="salle-${s.id}"`);
     expect(html).not.toContain('id="salle-hall"');
+    expect(html).not.toContain('id="salle-galerie"');
     for (const o of musee.oeuvres) expect(html).toContain(`id="oeuvre-${o.id}"`);
     expect(html).toContain(`/ ${musee.oeuvres.length} souvenirs réveillés`);
   });
