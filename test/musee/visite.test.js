@@ -84,6 +84,13 @@ describe('rendu de la visite', () => {
     expect(html).toContain(`Les ${musee.oeuvres.length} souvenirs du musée sont des réussites de 2026 à 2046`);
     expect(html).toContain(`${musee.oeuvres.filter((o) => o.racine).length} d’entre eux gardent leurs racines`);
   });
+
+  it('finit sur la baie d’observation, qui renvoie vers la Terre dans le musée en 3D', () => {
+    const html = renderVisite(musee, editions);
+    expect(html).toContain('id="salle-baie"');
+    expect(html).toContain('la Terre de 2046');
+    expect(html).toContain('Voir la Terre depuis la baie, dans le musée en 3D');
+  });
 });
 
 describe('routes du musée', () => {
