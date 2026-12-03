@@ -1,7 +1,7 @@
 // Tests du service worker (www/sw.js) avec un faux environnement de worker.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-async function chargerSw({ cles = ['ndi-v0', 'ndi-v1'], enCache } = {}) {
+async function chargerSw({ cles = ['ndi-v1', 'nuitlucide-v2'], enCache } = {}) {
   vi.resetModules();
   const handlers = {};
   const cache = { addAll: vi.fn(() => Promise.resolve()), put: vi.fn(() => Promise.resolve()) };
@@ -40,7 +40,7 @@ describe('service worker', () => {
     let attente;
     handlers.install({ waitUntil: (p) => { attente = p; } });
     await attente;
-    expect(cache.addAll).toHaveBeenCalledWith(['/', '/styles.css', '/app.js', '/manifest.webmanifest']);
+    expect(cache.addAll).toHaveBeenCalledWith(['/', '/styles.css', '/app.js', '/lampe.js', '/manifest.webmanifest']);
     expect(self.skipWaiting).toHaveBeenCalled();
   });
 
@@ -49,8 +49,8 @@ describe('service worker', () => {
     let attente;
     handlers.activate({ waitUntil: (p) => { attente = p; } });
     await attente;
-    expect(caches.delete).toHaveBeenCalledWith('ndi-v0');
-    expect(caches.delete).not.toHaveBeenCalledWith('ndi-v1');
+    expect(caches.delete).toHaveBeenCalledWith('ndi-v1');
+    expect(caches.delete).not.toHaveBeenCalledWith('nuitlucide-v2');
     expect(self.clients.claim).toHaveBeenCalled();
   });
 
@@ -64,35 +64,33 @@ describe('service worker', () => {
     expect(ailleurs.respondWith).not.toHaveBeenCalled();
   });
 
-  it('API : réseau d’abord, copie en cache', async () => {
-    const { handlers, fetchMock, cache } = await chargerSw();
-    const res = { clone: () => 'copie' };
+  // API, pages, styles et scripts suivent la même règle : réseau d'abord, copie en cache,
+  // et la version enregistrée seulement hors ligne.
+  it.each(['/api/items', '/styles.css', '/'])('%s : réseau d’abord, copie en cache', async (chemin) => {
+    const { handlers, fetchMock, cache } = await chargerSw({ enCache: 'ancienne-version' });
+    const res = { ok: true, clone: () => `copie ${chemin}` };
     fetchMock.mockResolvedValue(res);
-    const e = evenement(requete('/api/items'));
+    const e = evenement(requete(chemin));
     handlers.fetch(e);
     await expect(e.reponse).resolves.toBe(res);
     await Promise.resolve();
-    expect(cache.put).toHaveBeenCalledWith(e.request, 'copie');
+    expect(cache.put).toHaveBeenCalledWith(e.request, `copie ${chemin}`);
   });
 
-  it('API : cache en secours si le réseau tombe', async () => {
+  it.each(['/api/items', '/'])('%s : la version enregistrée sert hors ligne', async (chemin) => {
     const { handlers, fetchMock } = await chargerSw({ enCache: 'version-enregistree' });
     fetchMock.mockRejectedValue(new Error('hors ligne'));
-    const e = evenement(requete('/api/items'));
+    const e = evenement(requete(chemin));
     handlers.fetch(e);
     await expect(e.reponse).resolves.toBe('version-enregistree');
   });
 
-  it('pages : cache d’abord, réseau sinon', async () => {
-    const enCache = await chargerSw({ enCache: 'page-en-cache' });
-    const e1 = evenement(requete('/'));
-    enCache.handlers.fetch(e1);
-    await expect(e1.reponse).resolves.toBe('page-en-cache');
-
-    const absent = await chargerSw();
-    absent.fetchMock.mockResolvedValue('page-reseau');
-    const e2 = evenement(requete('/'));
-    absent.handlers.fetch(e2);
-    await expect(e2.reponse).resolves.toBe('page-reseau');
+  it('ne garde pas en cache une réponse en erreur', async () => {
+    const { handlers, fetchMock, caches } = await chargerSw();
+    fetchMock.mockResolvedValue({ ok: false, status: 404 });
+    const e = evenement(requete('/inconnue'));
+    handlers.fetch(e);
+    await e.reponse;
+    expect(caches.open).not.toHaveBeenCalled();
   });
 });
