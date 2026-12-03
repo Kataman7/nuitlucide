@@ -65,3 +65,7 @@ Calculé par `greenskill-mesurer/scripts/bilan.mjs`. Hypothèses : 1 Wh pour 1 0
 | Nuit Lucide, lampe (visite d'une minute, lampe en mouvement) | 96 101 et plus | 10 à 31 Wh | 0,021 Wh par visite | 502 à 1 518 visites |
 
 D'où la consigne inscrite dans le skill : classer les cas confirmés par fréquence × coût avant de dépenser des tokens à les corriger.
+
+## 5. Déclenchement
+
+Skill installé dans le dossier de skills du projet, l'assistant reçoit seulement la phrase « Réduis la consommation de www/lampe.js. » (sans nommer le skill) : il invoque `greenskill-analyser` de lui-même (71 382 tokens, diagnostic sans modification). L'essai a révélé une limite : lancé sur ce seul fichier, le détecteur ne voyait pas que la lampe tourne à chaque image, car sa boucle est planifiée depuis un autre fichier. D'où l'option `--seulement` : tout le code est lu pour le contexte, seule la portion demandée est rapportée (0 cas sur le fichier seul, 4 avec `src www --seulement www/lampe.js`).
