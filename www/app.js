@@ -72,7 +72,7 @@ export const DICT = {
 // 3 ter) La bande-annonce : sur notre domaine de médias, créée seulement au clic, jamais
 // lue toute seule. Les noms de fichiers changent avec leur contenu (cache d'un an).
 export const BANDE_ANNONCE = {
-  video: 'https://medias.nuitlucide.fr/videos/trailer.bda807e639.mp4',
+  video: 'https://medias.nuitlucide.fr/videos/trailer.ba87105b9b.mp4',
   affiche: 'https://medias.nuitlucide.fr/videos/trailer-affiche.021cc3d5bb.jpg',
   sousTitres: 'https://medias.nuitlucide.fr/videos/trailer.d2bef734f3.vtt',
 };
