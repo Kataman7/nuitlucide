@@ -51,13 +51,16 @@ describe('les données du musée', () => {
     expect(musee.oeuvre('film-trou-noir-2036').racine.titre).toBe('La première image d’un trou noir');
   });
 
-  it('montrent chaque œuvre avec un visuel crédité et décrit, le sien ou celui de sa racine', () => {
-    for (const o of oeuvres) {
-      const v = o.visuel ? o : o.racine;
-      expect(v?.visuel, o.id).toMatch(/^\/assets\//);
-      expect(v.credit, o.id).toBeTruthy();
-      expect(v.alt, o.id).toBeTruthy();
+  it('montrent chaque œuvre avec son propre visuel, crédité et décrit, et chaque racine avec le sien', () => {
+    for (const o of [...oeuvres, ...avecRacine.map((x) => ({ ...x.racine, id: `${x.id} (racine)` }))]) {
+      expect(o.visuel, o.id).toMatch(/^\/assets\//);
+      expect(o.credit, o.id).toBeTruthy();
+      expect(o.alt, o.id).toBeTruthy();
     }
+  });
+
+  it('présentent l’objet de 2046 comme une image générée, jamais comme une photographie', () => {
+    for (const o of avecRacine) expect(o.credit, o.id).toBe('Image générée, direction artistique de Nuit Lucide');
   });
 
   it('ne parlent plus d’un musée qui commence en 2006 ailleurs que dans les racines', () => {
