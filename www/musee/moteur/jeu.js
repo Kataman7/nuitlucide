@@ -113,8 +113,15 @@ export function lancerJeu({ canvas, doc = globalThis.document, fenetre = globalT
   let pret = false;
   let tAllume = null;
   torche.facteur = 0;
+  let seconde = -1;
   moteur.demarrer((dt, t) => {
     if (tAllume !== null) torche.facteur = allumage(t - tAllume, calme);
+    if (Math.floor(t) !== seconde) {
+      // l'horloge du hall donne l'heure du visiteur
+      seconde = Math.floor(t);
+      const d = new Date();
+      monde.horloge?.maj(d.getHours(), d.getMinutes());
+    }
     if (souris?.isLocked) lireCamera(camera, etat);
     if (manette.x || manette.y) tourner(etat, manette.x * 900 * dt, manette.y * 600 * dt);
     const { dx, dz } = avancer(etat, dt);

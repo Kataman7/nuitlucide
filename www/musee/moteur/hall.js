@@ -12,8 +12,9 @@ export const PLAN = {
   ],
   murs: [
     { salle: 'hall', x0: -7, z0: 9, x1: 7, z1: 9 },
-    { salle: 'hall', x0: -7, z0: -9, x1: -7, z1: 9 },
-    { salle: 'hall', x0: 7, z0: -9, x1: 7, z1: 9 },
+    // murs latéraux du hall : trois arches chacun (galerie noire au centre, tableaux au fond des niches)
+    { salle: 'hall', x0: -7, z0: -9, x1: -7, z1: 9, arches: [{ z: -5, tableau: 3 }, { z: 0, galerie: true }, { z: 5, tableau: 8 }] },
+    { salle: 'hall', x0: 7, z0: -9, x1: 7, z1: 9, arches: [{ z: -5, tableau: 5 }, { z: 0, galerie: true }, { z: 5, tableau: 11 }] },
     { salle: 'hall', x0: -7, z0: -9, x1: -1.6, z1: -9 },
     { salle: 'hall', x0: 1.6, z0: -9, x1: 7, z1: -9 },
     { salle: 'espace', x0: -6, z0: -23, x1: -6, z1: -9 },
@@ -32,7 +33,7 @@ export const OEUVRES = [
     type: 'futur',
     annee: 2038,
     titre: 'La grande clarté des océans',
-    resume: 'Souvenir du futur : en 2038, des bénévoles et de petits robots ont rendu aux océans leur transparence.',
+    resume: 'En 2038, des bénévoles et de petits robots ont rendu aux océans leur transparence. Ce bocal en est le premier échantillon.',
     forme: 'bocal',
     couleur: 0x9cc7bd,
     x: 0,
@@ -101,6 +102,8 @@ export const OEUVRES = [
 ];
 
 export const HAUTEUR_SOCLE = 1.05;
+// petites œuvres exposées sous vitrine
+const VITRINES = new Set(['bocal', 'helice']);
 
 // ------------------------------------------------------------------ textures dessinées (canvas 2D)
 export function toile(largeur, hauteur, dessiner, doc = globalThis.document) {
@@ -347,6 +350,95 @@ export function creerOeuvre(oeuvre, torche, { halo = null } = {}) {
   };
 }
 
+// ------------------------------------------------------------------ arcades
+export const ARCHE = { largeur: 2.6, hauteur: 4.4 };
+
+// contour d'un mur (longueur centrée sur 0, du sol à la hauteur) percé d'arches en plein cintre
+export function formeArcades(longueur, hauteur, centres, { largeur, hauteur: hArche } = ARCHE) {
+  const L = longueur / 2;
+  const r = largeur / 2;
+  const forme = new THREE.Shape();
+  forme.moveTo(-L, -0.05);
+  forme.lineTo(L, -0.05);
+  forme.lineTo(L, hauteur);
+  forme.lineTo(-L, hauteur);
+  forme.lineTo(-L, -0.05);
+  for (const c of centres) {
+    const trou = new THREE.Path();
+    trou.moveTo(c - r, -0.03);
+    trou.lineTo(c - r, hArche - r);
+    trou.absarc(c, hArche - r, r, Math.PI, 0, true);
+    trou.lineTo(c + r, -0.03);
+    trou.lineTo(c - r, -0.03);
+    forme.holes.push(trou);
+  }
+  return forme;
+}
+
+// un mur latéral à arcades, dans son repère local (x le long du mur, z vers la salle), puis tourné en place
+function creerMurArcades(m, s, { materiau, niche, galerie, cadre, tm, doc }) {
+  const e = PLAN.epaisseur;
+  const ouest = m.x0 < 0;
+  const sens = ouest ? -1 : 1;
+  const longueur = Math.abs(m.z1 - m.z0);
+  const g = new THREE.Group();
+  g.name = `arcades:${ouest ? 'ouest' : 'est'}`;
+  g.rotation.y = ouest ? Math.PI / 2 : -Math.PI / 2;
+  g.position.set(m.x0 + sens * (e / 2), 0, (m.z0 + m.z1) / 2);
+  // ouest : x local = -z du monde ; est : x local = z du monde
+  const local = (z) => (ouest ? -z : z);
+  const centres = m.arches.map((a) => local(a.z));
+  const mur = new THREE.Mesh(new THREE.ExtrudeGeometry(formeArcades(longueur, s.hauteur, centres), { depth: e, bevelEnabled: false, curveSegments: 20 }), materiau);
+  g.add(mur);
+  for (const a of m.arches) {
+    const profondeur = a.galerie ? 3.2 : 1.3;
+    const creux = new THREE.Mesh(new THREE.BoxGeometry(ARCHE.largeur, ARCHE.hauteur, profondeur), a.galerie ? galerie : niche);
+    creux.position.set(local(a.z), ARCHE.hauteur / 2, -profondeur / 2);
+    g.add(creux);
+    if (a.tableau) {
+      const t = new THREE.Group();
+      t.position.set(local(a.z), 2.1, -profondeur + 0.06);
+      const tex = toile(512, 384, (c, l, h) => dessinerTableau(c, l, h, a.tableau), doc);
+      const peinture = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.3), tm({ color: 0xffffff, map: tex }, [30, 0.12]));
+      peinture.position.z = 0.045;
+      t.add(new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.5, 0.08), cadre), peinture);
+      g.add(t);
+    }
+  }
+  return g;
+}
+
+// horloge sans chiffres : un cadran, deux aiguilles, l'heure du visiteur
+export function creerHorloge(tm, laiton) {
+  const g = new THREE.Group();
+  g.name = 'horloge';
+  const cadran = new THREE.Mesh(new THREE.CircleGeometry(0.72, 48), tm({ color: 0x1c2230 }, [20, 0.2]));
+  const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.045, 10, 64), laiton);
+  const aiguille = (longueur, epaisseur) => {
+    const pivot = new THREE.Group();
+    const a = new THREE.Mesh(new THREE.BoxGeometry(epaisseur, longueur, 0.02).translate(0, longueur / 2 - 0.06, 0.03), laiton);
+    pivot.add(a);
+    return pivot;
+  };
+  const heures = aiguille(0.42, 0.05);
+  const minutes = aiguille(0.62, 0.03);
+  g.add(cadran, anneau, heures, minutes);
+  // douze repères sans chiffres
+  for (let i = 0; i < 12; i++) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.03, i % 3 === 0 ? 0.12 : 0.06, 0.015), laiton);
+    const a = (i / 12) * Math.PI * 2;
+    r.position.set(Math.sin(a) * 0.62, Math.cos(a) * 0.62, 0.02);
+    r.rotation.z = -a;
+    g.add(r);
+  }
+  const maj = (h, m) => {
+    minutes.rotation.z = -(m / 60) * Math.PI * 2;
+    heures.rotation.z = -(((h % 12) + m / 60) / 12) * Math.PI * 2;
+  };
+  maj(16, 39);
+  return { groupe: g, maj };
+}
+
 // ------------------------------------------------------------------ le bâtiment
 export function construireMusee({ torche, doc = globalThis.document } = {}) {
   const racine = new THREE.Group();
@@ -379,26 +471,45 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
     racine.add(plafond);
   }
 
-  // murs : une matière par salle
+  const laiton = tm({ color: 0xb08d4a, emissive: 0x3a2a10, emissiveIntensity: 0.2 }, [40, 0.7]);
+  const cadreMat = tm({ color: 0x9c7f45 }, [36, 0.5]);
+  // murs : une matière par salle ; les murs à arcades lisent la texture en mètres (UV de l'extrusion)
   const matMur = {};
   for (const s of PLAN.salles) matMur[s.id] = tm({ color: s.mur, map: texMur });
+  const hHall = PLAN.salles[0].hauteur;
+  const texArcades = texMur?.clone();
+  texArcades?.repeat.set(1, 1 / hHall);
+  const arcades = {
+    materiau: tm({ color: PLAN.salles[0].mur, map: texArcades ?? null }),
+    niche: tm({ color: 0x5a554c, side: THREE.BackSide }),
+    galerie: tm({ color: 0x1c2230, side: THREE.BackSide }),
+    cadre: cadreMat,
+    tm,
+    doc,
+  };
   for (const m of PLAN.murs) {
     const s = PLAN.salles.find((x) => x.id === m.salle);
     const b = boiteDuMur(m, PLAN.epaisseur);
     boites.push(b);
     murs.push(b);
+    if (m.arches) {
+      racine.add(creerMurArcades(m, s, arcades));
+      continue;
+    }
     const mur = new THREE.Mesh(new THREE.BoxGeometry(b.maxX - b.minX, s.hauteur, b.maxZ - b.minZ), matMur[s.id]);
     mur.position.set((b.minX + b.maxX) / 2, s.hauteur / 2, (b.minZ + b.maxZ) / 2);
     racine.add(mur);
   }
   // linteau au-dessus de la porte, côté hall
   const { porte } = PLAN;
-  const hHall = PLAN.salles[0].hauteur;
   const linteau = new THREE.Mesh(new THREE.BoxGeometry(porte.largeur, hHall - porte.hauteur, PLAN.epaisseur), matMur.hall);
   linteau.position.set(porte.x, porte.hauteur + (hHall - porte.hauteur) / 2, porte.z);
   racine.add(linteau);
+  // horloge au-dessus de la porte
+  const horloge = creerHorloge(tm, laiton);
+  horloge.groupe.position.set(porte.x, 5.35, porte.z + PLAN.epaisseur / 2 + 0.02);
+  racine.add(horloge.groupe);
   // encadrement de la porte (laiton)
-  const laiton = tm({ color: 0xb08d4a, emissive: 0x3a2a10, emissiveIntensity: 0.2 }, [40, 0.7]);
   for (const dx of [-1, 1]) {
     const montant = new THREE.Mesh(new THREE.BoxGeometry(0.16, porte.hauteur, 0.42), laiton);
     montant.position.set(porte.x + (dx * porte.largeur) / 2, porte.hauteur / 2, porte.z);
@@ -420,7 +531,7 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
   const pilastres = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, hHall, 0.36), tm({ color: 0x6e665b }), 8);
   const m4 = new THREE.Matrix4();
   let n = 0;
-  for (const x of [-6.82, 6.82]) for (const z of [-6.5, -1, 4.5, 8.6]) pilastres.setMatrixAt(n++, m4.makeTranslation(x, hHall / 2, z));
+  for (const x of [-6.82, 6.82]) for (const z of [-7.5, -2.5, 2.5, 7.5]) pilastres.setMatrixAt(n++, m4.makeTranslation(x, hHall / 2, z));
   racine.add(pilastres);
 
   // verrière : la lune entre par le plafond du hall
@@ -448,26 +559,6 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
   ciel.position.set(0, sEsp.hauteur - 0.03, (sEsp.z0 + sEsp.z1) / 2);
   racine.add(ciel);
 
-  // tableaux du hall (décor) : un cadre doré, une toile qui redevient nette sous la lampe
-  const cadreMat = tm({ color: 0x9c7f45 }, [36, 0.5]);
-  const tableaux = [
-    { x: -6.83, z: -3.8, ry: Math.PI / 2, g: 3 },
-    { x: -6.83, z: 1.8, ry: Math.PI / 2, g: 8 },
-    { x: 6.83, z: -3.8, ry: -Math.PI / 2, g: 5 },
-    { x: 6.83, z: 1.8, ry: -Math.PI / 2, g: 11 },
-  ];
-  for (const t of tableaux) {
-    const g = new THREE.Group();
-    g.position.set(t.x, 2.6, t.z);
-    g.rotation.y = t.ry;
-    const cadre = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.75, 0.08), cadreMat);
-    const tex = toile(512, 384, (c, l, h) => dessinerTableau(c, l, h, t.g), doc);
-    const peinture = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 1.5), tm({ color: 0xffffff, map: tex }, [30, 0.12]));
-    peinture.position.z = 0.045;
-    g.add(cadre, peinture);
-    racine.add(g);
-  }
-
   // socles (une géométrie partagée) et œuvres
   const socleGeo = new THREE.BoxGeometry(0.8, HAUTEUR_SOCLE, 0.8).translate(0, HAUTEUR_SOCLE / 2, 0);
   const socleMat = tm({ color: 0x6e4a2c }, [22, 0.14]);
@@ -476,6 +567,9 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
   const veilleuseGeo = new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2);
   const veilleuseMat = tm({ color: 0x000000, emissive: 0xffe6b8, emissiveIntensity: 0.16 });
   const halo = toile(128, 128, dessinerHalo, doc);
+  // vitrine de verre : additive, elle n'ajoute que les reflets de la lampe et un léger voile
+  const vitrineGeo = new THREE.BoxGeometry(0.76, 1.2, 0.76).translate(0, 0.6, 0);
+  const verre = tm({ color: 0x0c1016, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }, [140, 1.6]);
   const oeuvres = [];
   for (const o of OEUVRES) {
     const socle = new THREE.Mesh(socleGeo, socleMat);
@@ -485,12 +579,18 @@ export function construireMusee({ torche, doc = globalThis.document } = {}) {
     const veilleuse = new THREE.Mesh(veilleuseGeo, veilleuseMat);
     veilleuse.position.set(o.x, HAUTEUR_SOCLE + 0.003, o.z);
     racine.add(socle, plaque, veilleuse);
+    if (VITRINES.has(o.forme)) {
+      const vitrine = new THREE.Mesh(vitrineGeo, verre);
+      vitrine.position.set(o.x, HAUTEUR_SOCLE, o.z);
+      vitrine.renderOrder = 6;
+      racine.add(vitrine);
+    }
     boites.push(boiteCentree(o.x, o.z, 0.8, 0.8));
     const oe = creerOeuvre(o, torche, { halo });
     racine.add(oe.groupe);
     oeuvres.push(oe);
   }
-  return { racine, boites, murs, oeuvres, depart: PLAN.depart };
+  return { racine, boites, murs, oeuvres, horloge, depart: PLAN.depart };
 }
 
 export function dessinerHalo(ctx, l, h) {

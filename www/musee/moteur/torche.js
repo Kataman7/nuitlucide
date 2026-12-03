@@ -12,7 +12,7 @@ export const CONE_INT = THREE.MathUtils.degToRad(9);
 export const PORTEE = 11;
 
 // valeurs de la direction artistique : lampe #FFD49A, lune #8DA2C8 très faible, voile #121826
-export function creerTorche({ couleur = 0xffd49a, force = 6, ambiance = 0x8da2c8, lune = 0.17, voile = 0x121826 } = {}) {
+export function creerTorche({ couleur = 0xffd49a, force = 4, ambiance = 0x8da2c8, lune = 0.17, voile = 0x121826 } = {}) {
   const uniforms = {
     uTorche: { value: new THREE.Vector4(0, 1.6, 0, Math.cos(CONE_EXT)) },
     uTorcheDir: { value: new THREE.Vector4(0, 0, -1, Math.cos(CONE_INT)) },
@@ -149,7 +149,7 @@ float reveleT = clamp( max( tacheT * 2.6, uEveil ), 0.0, 1.0 );
 // après l'éclairage : ambiance bleutée faible, lampe chaude, oubli hors du faisceau
 const OUBLI_FRAG = /* glsl */ `
 {
-  vec3 nT = normalize( vNorM );
+  vec3 nT = normalize( vNorM ) * ( gl_FrontFacing ? 1.0 : -1.0 );
   float ndlT = max( dot( nT, lLampe ), 0.0 ) * 0.85 + 0.15;
   // la lune tombe de la verrière : plus forte dessous et sur ce qui regarde le ciel, les coins restent sombres
   float dLune = length( ( vPosM.xz - uLune.xy ) / uLune.zw );
