@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
-import { ajouterJetonCaisse, brancherMulti, simulerAutres } from '../../www/musee/multi/multi.js';
+import { ajouterJetonCaisse, brancherMulti, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
 import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
@@ -65,8 +65,10 @@ describe('calque des lucioles', () => {
     expect(noms[0].textContent).toContain('Salut !');
     expect(noms[0].style.transform).toContain('translate(100.0px, 50.0px)');
     expect(noms[1].hidden).toBe(true);
-    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 1, y: 1, visible: true } }]);
+    expect(noms[0].style.opacity).toBe('1');
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 1, y: 1, visible: true, nettete: 0.25 } }]);
     expect(document.querySelectorAll('.multi-nom')).toHaveLength(1);
+    expect(document.querySelector('.multi-nom').style.opacity).toBe('0.25');
     c.retirer();
     expect(document.querySelector('.multi')).toBeNull();
   });
@@ -210,6 +212,7 @@ describe('brancherMulti', () => {
     multi.arreter();
     expect(fenetre.cancelAnimationFrame).toHaveBeenCalled();
     expect(simulerAutres(3, 0)).toHaveLength(3);
+    expect([2, 4, 10, 16, 30].map((d) => netteteNom(d))).toEqual([1, 1, 0.5, 0, 0]);
   });
 
   it('seul dans l’instance : rien n’est envoyé', () => {

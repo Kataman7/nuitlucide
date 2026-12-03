@@ -66,6 +66,8 @@ export function monterCalque(doc, { fenetre = doc.defaultView, surEmote = () => 
         el.hidden = !ecran.visible;
         if (!ecran.visible) continue;
         el.style.transform = `translate(${ecran.x.toFixed(1)}px, ${ecran.y.toFixed(1)}px) translate(-50%, -100%)`;
+        // un signe reste lisible de loin ; le nom seul s'estompe avec la distance
+        el.style.opacity = signe ? '1' : (ecran.nettete ?? 1).toFixed(2);
         el.querySelector('.multi-nom-signe').textContent = signe ? TEXTES_EMOTES[signe] ?? '' : '';
         el.classList.toggle('signe', Boolean(signe));
       }
