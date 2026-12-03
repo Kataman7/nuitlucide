@@ -1,0 +1,102 @@
+/* Musée partagé : noms des lucioles, signes, annonces. Couleurs et tailles : jetons de /styles.css. */
+.multi {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  font-family: var(--police-texte);
+}
+
+.multi-noms {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.multi-nom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--e-1);
+  font-size: var(--t-mention);
+  color: var(--luciole);
+  text-shadow: 0 0 var(--e-2) var(--luciole-halo);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.multi-nom-signe {
+  color: var(--lampe-coeur);
+  font-weight: var(--graisse-forte);
+}
+
+.multi-presence {
+  position: absolute;
+  left: var(--e-4);
+  bottom: var(--e-4);
+  margin: 0;
+  font-size: var(--t-mention);
+  color: var(--brume);
+}
+
+.multi-annonce {
+  position: absolute;
+  left: 50%;
+  top: var(--e-6);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--e-2) var(--e-4);
+  max-width: var(--mesure);
+  border-radius: var(--e-2);
+  background: var(--nuit-voile);
+  color: var(--lampe-coeur);
+  font-size: var(--t-texte);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.multi-annonce.visible {
+  opacity: 1;
+}
+
+.multi-emotes {
+  position: absolute;
+  right: var(--e-4);
+  bottom: var(--e-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  pointer-events: auto;
+}
+
+.multi-emote {
+  font: inherit;
+  font-size: var(--t-mention);
+  padding: var(--e-2) var(--e-3);
+  border: 1px solid var(--luciole);
+  border-radius: var(--e-5);
+  background: var(--nuit-voile);
+  color: var(--luciole);
+  cursor: pointer;
+}
+
+.multi-emote:hover,
+.multi-emote:focus-visible {
+  background: var(--luciole);
+  color: var(--encre);
+}
+
+.multi-emote:focus-visible {
+  outline: 2px solid var(--lampe-coeur);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .multi-annonce {
+    transition: none;
+  }
+}

@@ -1,0 +1,210 @@
+// @vitest-environment happy-dom
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { monterCalque } from '../../www/musee/multi/calque.js';
+import { ajouterJetonCaisse, brancherMulti, simulerAutres } from '../../www/musee/multi/multi.js';
+import { creerSilhouettes } from '../../www/musee/multi/silhouettes.js';
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  document.head.innerHTML = '';
+});
+
+describe('silhouettes en InstancedMesh', () => {
+  it('place corps, lampes et faisceaux ; un faisceau éteint est réduit à rien', () => {
+    const s = creerSilhouettes(THREE, { max: 3 });
+    expect(s.groupe.children).toHaveLength(3);
+    expect(s.maj([{ v: [1, 1.62, 2, 0, 0, 1] }, { v: [3, 1.62, 4, Math.PI / 2, 0.2, 0] }])).toBe(2);
+    const [corps, , faisceaux] = s.groupe.children;
+    expect(corps.count).toBe(2);
+    const m = new THREE.Matrix4();
+    corps.getMatrixAt(0, m);
+    const p = new THREE.Vector3().setFromMatrixPosition(m);
+    expect(p.x).toBeCloseTo(1);
+    expect(p.y).toBeCloseTo(0.84);
+    faisceaux.getMatrixAt(1, m);
+    expect(new THREE.Vector3().setFromMatrixScale(m).length()).toBe(0);
+    expect(s.maj(new Array(5).fill({ v: [0, 1.6, 0, 0, 0, 1] }))).toBe(3);
+    const scene = new THREE.Scene();
+    scene.add(s.groupe);
+    s.liberer();
+    expect(scene.children).toHaveLength(0);
+  });
+});
+
+describe('calque des lucioles', () => {
+  it('place les noms, montre les signes, cache ce qui est hors champ et retire les absents', () => {
+    const c = monterCalque(document, { fenetre: window });
+    c.placer([
+      { i: 2, nom: 'Luciole d’ambre', ecran: { x: 100, y: 50, visible: true }, signe: 'salut' },
+      { i: 3, nom: 'Luciole de jade', ecran: { x: 0, y: 0, visible: false } },
+    ]);
+    const noms = document.querySelectorAll('.multi-nom');
+    expect(noms).toHaveLength(2);
+    expect(noms[0].textContent).toContain('Salut !');
+    expect(noms[0].style.transform).toContain('translate(100.0px, 50.0px)');
+    expect(noms[1].hidden).toBe(true);
+    c.placer([{ i: 2, nom: 'Luciole d’ambre', ecran: { x: 1, y: 1, visible: true } }]);
+    expect(document.querySelectorAll('.multi-nom')).toHaveLength(1);
+    c.retirer();
+    expect(document.querySelector('.multi')).toBeNull();
+  });
+
+  it('montre les 4 signes seulement à plusieurs, par bouton ou par les touches 1 à 4', () => {
+    const signes = [];
+    const c = monterCalque(document, { fenetre: window, surEmote: (e) => signes.push(e) });
+    const barre = document.querySelector('.multi-emotes');
+    expect(barre.hidden).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1' }));
+    expect(signes).toEqual([]);
+    c.presence(3, 'Luciole de miel');
+    expect(barre.hidden).toBe(false);
+    expect(document.querySelector('.multi-presence').textContent).toBe('3 lucioles dans le musée. Tu es Luciole de miel.');
+    document.querySelector('[data-emote="bravo"]').click();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+    expect(signes).toEqual(['bravo', 'suivre']);
+    c.presence(1, 'Luciole de miel');
+    expect(document.querySelector('.multi-presence').textContent).toBe('');
+  });
+
+  it('annonce, puis efface l’annonce', () => {
+    const c = monterCalque(document, { fenetre: window });
+    const plus = [];
+    c.annoncer('Réveil commun', 10, (f) => plus.push(f));
+    const annonce = document.querySelector('.multi-annonce');
+    expect(annonce.textContent).toBe('Réveil commun');
+    c.annoncer('Deuxième', 10, (f) => plus.push(f));
+    plus[0]();
+    expect(annonce.textContent).toBe('Deuxième');
+    plus[1]();
+    expect(annonce.textContent).toBe('');
+  });
+});
+
+function jeuFactice({ recherche = '?multi=1', avecSurImage = true } = {}) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 100);
+  camera.position.set(0, 1.62, 5);
+  camera.updateMatrixWorld();
+  const reveils = [];
+  const rappels = [];
+  const torches = [];
+  const fenetre = { location: { search: recherche }, innerWidth: 800, innerHeight: 600, addEventListener: () => {}, removeEventListener: () => {}, requestAnimationFrame: vi.fn(() => 7), cancelAnimationFrame: vi.fn() };
+  const jeu = {
+    THREE,
+    scene,
+    camera,
+    doc: document,
+    fenetre,
+    etat: { yaw: 0, pitch: 0 },
+    torche: { allumee: true, eclairage: (centre) => (centre === 'trou' ? 0.9 : 0) },
+    oeuvres: [{ oeuvre: { id: 'trou-noir', titre: 'La première image d’un trou noir' }, centre: 'trou', rayon: 0.5 }],
+    reveil: { maj: (...a) => reveils.push(a) },
+    surImage: avecSurImage ? (f) => rappels.push(f) : undefined,
+    torchesAutres: { definir: (l) => torches.push(l) },
+  };
+  return { jeu, scene, camera, reveils, rappels, torches, fenetre };
+}
+
+function reseauFactice() {
+  const r = { envoyes: [], ouvert: true };
+  r.creer = ({ surMessage, surEtat }) => {
+    Object.assign(r, { surMessage, surEtat });
+    return { envoyer: (m) => (r.ouvert ? r.envoyes.push(m) && true : false), fermer: () => (r.ferme = true) };
+  };
+  return r;
+}
+
+describe('brancherMulti', () => {
+  it('suit l’instance : arrivées, positions lissées, signes, départs, torches et noms', () => {
+    let t = 1000;
+    const r = reseauFactice();
+    const { jeu, scene, rappels, torches } = jeuFactice();
+    const multi = brancherMulti(jeu, { reseau: r.creer, horloge: () => t, ajouterJeton: () => {} });
+    expect(document.querySelector('link[href="/musee/multi/multi.css"]')).not.toBeNull();
+    expect(scene.getObjectByName('visiteurs')).toBeDefined();
+    r.surMessage({ t: 'bienvenue', i: 1, nom: 'Luciole de miel', hz: 10, autres: [{ i: 2, nom: 'Luciole d’ambre', v: [0, 1.62, 0, 0, 0, 1] }] });
+    r.surMessage({ t: 'n', n: 3 });
+    r.surMessage({ t: 'arrive', i: 3, nom: 'Luciole de jade' });
+    r.surMessage({ t: 'p', i: 3, v: [1, 1.62, 1, 0, 0, 1] });
+    r.surMessage({ t: 'p', i: 3, v: [9999, 1, 1, 0, 0, 1] });
+    r.surMessage({ t: 'e', i: 2, e: 'salut' });
+    r.surMessage({ t: 'e', i: 42, e: 'salut' });
+    expect(multi.visiteurs).toBe(2);
+    t += 150;
+    rappels[0](0.016, t / 1000);
+    expect(torches.at(-1)).toHaveLength(2);
+    expect(document.querySelectorAll('.multi-nom')).toHaveLength(2);
+    expect(document.body.textContent).toContain('Salut !');
+    // je bouge : ma position part, puis l'œuvre que vise ma lampe
+    expect(r.envoyes.find((m) => m.t === 'p').v).toEqual([0, 1.62, 5, 0, 0, 1]);
+    expect(r.envoyes.find((m) => m.t === 'vise')).toEqual({ t: 'vise', o: 'trou-noir' });
+    r.surMessage({ t: 'part', i: 3 });
+    r.surMessage({ t: 'hz', hz: 2 });
+    expect(multi.moi().hz).toBe(2);
+    expect(multi.visiteurs).toBe(1);
+    r.surEtat('ouvert');
+    r.surEtat('ferme');
+    expect(multi.visiteurs).toBe(0);
+    multi.arreter();
+    expect(r.ferme).toBe(true);
+    expect(document.querySelector('.multi')).toBeNull();
+    expect(torches.at(-1)).toEqual([]);
+  });
+
+  it('réveil commun : réveille l’œuvre, ajoute un jeton une seule fois, annonce et prévient la page', () => {
+    const r = reseauFactice();
+    const { jeu, reveils } = jeuFactice();
+    const jetons = [];
+    const evenements = [];
+    document.addEventListener('reveil-commun', (e) => evenements.push(e.detail));
+    const multi = brancherMulti(jeu, { reseau: r.creer, horloge: () => 0, ajouterJeton: (n) => jetons.push(n) });
+    r.surMessage({ t: 'bienvenue', i: 1, nom: 'Luciole de miel', autres: [{ i: 2, nom: 'Luciole d’ambre' }] });
+    r.surMessage({ t: 'commun', o: 'trou-noir', i: [1, 2] });
+    expect(reveils).toEqual([['trou-noir', 1, 1]]);
+    expect(jetons).toEqual([1]);
+    expect(evenements).toEqual([{ id: 'trou-noir', avec: ['Luciole d’ambre'] }]);
+    expect(document.querySelector('.multi-annonce').textContent).toBe('Réveil commun avec Luciole d’ambre : « La première image d’un trou noir » · +1 jeton');
+    r.surMessage({ t: 'commun', o: 'trou-noir', i: [1, 2] });
+    expect(jetons).toEqual([1]);
+    // témoin d'un réveil commun des autres, et œuvre inconnue ici
+    r.surMessage({ t: 'arrive', i: 3, nom: 'Luciole de jade' });
+    r.surMessage({ t: 'commun', o: 'trou-noir', i: [2, 3] });
+    expect(document.querySelector('.multi-annonce').textContent).toBe('Luciole d’ambre et Luciole de jade ont réveillé « La première image d’un trou noir » ensemble.');
+    r.surMessage({ t: 'commun', o: 'inconnue', i: [1, 2] });
+    expect(reveils).toHaveLength(2);
+    multi.arreter();
+  });
+
+  it('?multi=12 : 11 visiteurs simulés sans réseau, et sa propre boucle sans surImage', () => {
+    const r = reseauFactice();
+    const { jeu, fenetre } = jeuFactice({ recherche: '?multi=12', avecSurImage: false });
+    const multi = brancherMulti(jeu, { reseau: r.creer, horloge: () => 500 });
+    expect(r.surMessage).toBeUndefined();
+    expect(fenetre.requestAnimationFrame).toHaveBeenCalled();
+    fenetre.requestAnimationFrame.mock.calls[0][0]();
+    expect(jeu.scene.getObjectByName('visiteurs').children[0].count).toBe(11);
+    expect(document.querySelector('.multi-presence').textContent).toContain('12 lucioles');
+    multi.arreter();
+    expect(fenetre.cancelAnimationFrame).toHaveBeenCalled();
+    expect(simulerAutres(3, 0)).toHaveLength(3);
+  });
+
+  it('seul dans l’instance : rien n’est envoyé', () => {
+    const r = reseauFactice();
+    const { jeu, rappels } = jeuFactice();
+    brancherMulti(jeu, { reseau: r.creer, horloge: () => 5000 });
+    r.surMessage({ t: 'bienvenue', i: 1, nom: 'Luciole de miel', autres: [] });
+    r.surMessage({ t: 'n', n: 1 });
+    rappels[0]();
+    expect(r.envoyes).toEqual([]);
+  });
+
+  it('le bonus passe par la caisse de la machine, sans jamais casser le jeu', async () => {
+    const ajouts = [];
+    expect(await ajouterJetonCaisse(1, async () => ({ creerCaisse: () => ({ ajouter: (n) => ajouts.push(n) && 4 }) }))).toBe(4);
+    expect(ajouts).toEqual([1]);
+    expect(await ajouterJetonCaisse(1, async () => { throw new Error('absente'); })).toBeNull();
+  });
+});
