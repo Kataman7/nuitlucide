@@ -91,7 +91,8 @@ export function creerMurSouvenirs(place, torche, { doc = globalThis.document } =
 
 // la flaque de soleil sur le sol de la baie : au lever, la lumière entre par la vitre, rasante et orangée,
 // rayée par l'ombre des meneaux ; elle raccourcit à mesure que le Soleil monte (un appel, additif)
-export function creerFlaqueDeSoleil(b, { allege = 0.6, haut = 7.4, meneaux = 8 } = {}) {
+// cotes de la vitre lues sur la salle du moteur (allège, hauteur, piliers), sinon celles de plan.js
+export function creerFlaqueDeSoleil(b, { allege = b.allege ?? 0.9, haut = b.hauteur ?? 8, pilier = b.pilier ?? 1.5, meneaux = 8 } = {}) {
   const R = repere(b);
   const m = new THREE.ShaderMaterial({
     uniforms: { uForce: { value: 0 }, uChaud: { value: 0 }, uMeneaux: { value: meneaux } },
@@ -115,7 +116,7 @@ export function creerFlaqueDeSoleil(b, { allege = 0.6, haut = 7.4, meneaux = 8 }
   objet.name = 'monde:flaque-soleil';
   objet.rotation.y = capVers(R.avant[0], R.avant[1]);
   objet.visible = false;
-  const largeur = Math.max(1, R.largeur - 2);
+  const largeur = Math.max(1, R.largeur - 2 * pilier);
   return {
     objet,
     // orbite : etat de creerOrbite (Soleil dans le repère de la vitre)

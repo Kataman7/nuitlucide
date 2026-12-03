@@ -86,7 +86,7 @@ describe('la flaque de soleil', () => {
     expect(f.objet.material.uniforms.uChaud.value).toBeLessThan(0.3);
     expect(f.objet.position.z).toBeGreaterThan(-93);
     expect(f.objet.position.z).toBeLessThan(-73);
-    expect(f.objet.scale.x).toBe(20);
+    expect(f.objet.scale.x).toBe(19);
     o.etat.theta = RAYON_TERRE + 15 * DEG;
     o.maj(0);
     f.maj(o.etat);
