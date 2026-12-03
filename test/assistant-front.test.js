@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Assistant côté page : www/assistant.js avec un faux fetch.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { avecLiens, creerGarde, GARDE, monterAssistant, resumeEntree, SUGGESTIONS } from '../www/assistant.js';
+import { avecLiens, creerGarde, GARDE, lireOeuvre, monterAssistant, ouvrirGuide, resumeEntree, suggestionsPour, SUGGESTIONS } from '../www/assistant.js';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const reponse = (status, corps) => Promise.resolve({ ok: status < 400, status, json: () => (corps === undefined ? Promise.reject(new Error('vide')) : Promise.resolve(corps)) });
@@ -138,6 +138,90 @@ describe('assistant côté page', () => {
     element.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(element.querySelector('input').value).toBe('Trois');
+  });
+});
+
+describe('le guide par-dessus la scène 3D', () => {
+  const trouNoir = { id: 'trou-noir', titre: 'La première image d’un trou noir', annee: 2019, type: 'reelle' };
+
+  function ouvrir(options = {}) {
+    const fetchImpl = vi.fn(() => reponse(200, { reponse: 'R', etapes: [{ type: 'outil', nom: 'reveiller_souvenir', entree: { id: 'trou-noir', confirmer: true } }] }));
+    const guide = ouvrirGuide({ fetchImpl, compteur: false, garde: null, pause: () => Promise.resolve(), ...options });
+    const suggestions = () => [...guide.element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent);
+    return { guide, fetchImpl, suggestions };
+  }
+
+  it('ouvre une fenêtre modale autour de l’œuvre éclairée et la joint à la question', async () => {
+    const vus = [];
+    const noter = (e) => vus.push([e.type, e.detail?.oeuvre?.id ?? e.detail?.id]);
+    for (const nom of ['guide-ouvert', 'guide-ferme', 'guide-reveil']) window.addEventListener(nom, noter);
+    const onFermer = vi.fn();
+    const { guide, fetchImpl, suggestions } = ouvrir({ oeuvre: trouNoir, onFermer });
+    const { element } = guide;
+    expect(element.open).toBe(true);
+    expect(element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « La première image d’un trou noir » (2019)');
+    expect(suggestions()).toEqual(suggestionsPour(trouNoir));
+    await guide.assistant.demander('Réveille-le');
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).historique).toEqual([{ role: 'contexte', oeuvre: 'trou-noir' }]);
+
+    element.querySelector('.guide-borne-fermer').click();
+    await flush();
+    expect(element.open).toBe(false);
+    expect(onFermer).toHaveBeenCalledTimes(1);
+    expect(vus).toEqual([['guide-ouvert', 'trou-noir'], ['guide-reveil', 'trou-noir'], ['guide-ferme', undefined]]);
+    for (const nom of ['guide-ouvert', 'guide-ferme', 'guide-reveil']) window.removeEventListener(nom, noter);
+  });
+
+  it('garde la conversation d’une ouverture à l’autre, sans œuvre éclairée la seconde fois', async () => {
+    const premier = ouvrir({ oeuvre: { id: 'futur', titre: 'Un océan guéri', type: 'futur' } });
+    expect(premier.suggestions()[0]).toBe('Raconte-moi ce souvenir du futur : « Un océan guéri ».');
+    expect(premier.guide.element.querySelector('.guide-borne-contexte').textContent).toBe('Dans ta lampe : « Un océan guéri »');
+    await premier.guide.assistant.demander('Q');
+    premier.guide.fermer();
+    premier.guide.fermer();
+
+    const second = ouvrirGuide({ oeuvre: { id: 'x' } });
+    expect(second.element).toBe(premier.guide.element);
+    expect(document.querySelectorAll('dialog.guide-borne, #guide-borne-style')).toHaveLength(2);
+    expect(second.element.querySelector('.guide-borne-contexte').hidden).toBe(true);
+    expect([...second.element.querySelectorAll('.assistant-suggestions button')].map((b) => b.textContent)).toEqual(SUGGESTIONS);
+    expect(second.element.querySelectorAll('.assistant-question')).toHaveLength(1);
+    await second.assistant.demander('Encore');
+    expect(JSON.parse(premier.fetchImpl.mock.calls[1][1].body).historique.map((m) => m.role)).toEqual(['user', 'assistant']);
+  });
+
+  it('prend la souris au jeu à l’ouverture et la lui rend à la fermeture, sans laisser passer les touches', async () => {
+    const canvas = document.createElement('canvas');
+    canvas.requestPointerLock = vi.fn(() => Promise.reject(new Error('sans geste')));
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => canvas });
+    document.exitPointerLock = vi.fn();
+    const lacher = vi.fn();
+    const touches = [];
+    window.addEventListener('blur', lacher);
+    const ecoute = (e) => touches.push(e.key);
+    window.addEventListener('keydown', ecoute);
+
+    const { guide } = ouvrir({ fenetre: Object.assign(window, { matchMedia: () => ({ matches: true }) }) });
+    expect(document.exitPointerLock).toHaveBeenCalledTimes(1);
+    expect(lacher).toHaveBeenCalled();
+    const champ = guide.element.querySelector('input');
+    for (const key of ['z', 'e', 'Escape']) champ.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    expect(touches).toEqual(['Escape']);
+    guide.fermer();
+    await flush();
+    expect(canvas.requestPointerLock).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener('blur', lacher);
+    window.removeEventListener('keydown', ecoute);
+    delete document.pointerLockElement;
+    delete document.exitPointerLock;
+  });
+
+  it('ne garde de l’œuvre qu’un identifiant et un titre bornés', () => {
+    expect(lireOeuvre(null)).toBeNull();
+    expect(lireOeuvre({ id: 'a', titre: '  ' })).toBeNull();
+    const o = lireOeuvre({ id: 'a'.repeat(200), titre: 't'.repeat(300), annee: '2019', type: 'autre' });
+    expect([o.id.length, o.titre.length, o.annee, o.type]).toEqual([80, 120, null, 'reelle']);
   });
 });
 
