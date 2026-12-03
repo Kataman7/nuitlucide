@@ -2,7 +2,7 @@
 // Les 20 lucioles (www/lucioles.js) et leur place dans la visite (src/musee/visite.js).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chargerMusee, lireEditions } from '../../src/data/musee.js';
-import { FINAL, placerLucioles, renderVisite } from '../../src/musee/visite.js';
+import { FINAL, pasLucioles, placerLucioles, renderVisite } from '../../src/musee/visite.js';
 import { CLE, creerLucioles, TOTAL } from '../../www/lucioles.js';
 
 const musee = chargerMusee();
@@ -32,6 +32,13 @@ describe('placement des lucioles', () => {
     expect(Object.values(places).filter(Boolean).length).toBeGreaterThan(5);
     expect(placerLucioles(editions, salles)).toEqual(places);
     expect(html).toContain('aria-label="Une luciole : la Nuit de l’Info 2007"');
+  });
+
+  it('visite toutes les salles, même quand leur nombre est pair', () => {
+    expect([pasLucioles(9), pasLucioles(10), pasLucioles(12), pasLucioles(1)]).toEqual([4, 3, 5, 4]);
+    const salles = Array.from({ length: 10 }, (_, i) => ({ id: `s${i}` }));
+    const places = placerLucioles(editions, salles);
+    expect(Object.values(places).filter(Boolean)).toHaveLength(10);
   });
 
   it('prépare le final des fondateurs, caché au départ', () => {
