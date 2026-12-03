@@ -1,33 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { FausseSocket } from '../edge/outils/fausse-socket.js';
 import { ABUS_MAX, ATTENTE_COMMUN, BUDGET_JOUR, InstanceMusee } from '../../edge/multi/instance.js';
 import { NOMS } from '../../www/musee/multi/protocole.js';
 
-class FausseSocket {
-  constructor() {
-    this.recus = [];
-    this.readyState = 1;
-    this.piece = null;
-    this.fermeture = null;
-  }
-  send(texte) {
-    if (this.readyState !== 1) throw new Error('fermée');
-    this.recus.push(JSON.parse(texte));
-  }
-  close(code, raison) {
-    if (this.readyState === 3) throw new Error('déjà fermée');
-    this.readyState = 3;
-    this.fermeture = { code, raison };
-  }
-  serializeAttachment(v) {
-    this.piece = structuredClone(v);
-  }
-  deserializeAttachment() {
-    return this.piece;
-  }
-  dernier(type) {
-    return this.recus.filter((m) => m.t === type).at(-1);
-  }
-}
 
 function instance() {
   const sockets = [];
@@ -41,7 +16,7 @@ function instance() {
   let derniere = null;
   const salle = new InstanceMusee(ctx, {}, {
     paire: () => {
-      derniere = new FausseSocket();
+      derniere = new FausseSocket({ ouverte: true });
       return [{ client: true }, derniere];
     },
     repondre: (client) => ({ status: 101, client }),

@@ -1,33 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { FausseSocket } from './outils/fausse-socket.js';
 import { SalonManette } from '../../edge/manette/salon.js';
 
-// Faux runtime : sockets hibernables, étiquettes et pièces jointes, comme dans un Durable Object.
-class FausseSocket {
-  constructor() {
-    this.recus = [];
-    this.readyState = 0;
-    this.piece = null;
-    this.fermeture = null;
-  }
-  accept() {
-    this.readyState = 1;
-  }
-  send(texte) {
-    if (this.readyState !== 1) throw new Error('fermée');
-    this.recus.push(JSON.parse(texte));
-  }
-  close(code, raison) {
-    if (this.readyState === 3) throw new Error('déjà fermée');
-    this.readyState = 3;
-    this.fermeture = { code, raison };
-  }
-  serializeAttachment(v) {
-    this.piece = structuredClone(v);
-  }
-  deserializeAttachment() {
-    return this.piece;
-  }
-}
 
 function salon() {
   const acceptees = [];
