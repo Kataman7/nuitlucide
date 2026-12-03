@@ -3,6 +3,7 @@
 // Rien de lourd ici : la 3D ne se charge qu'en entrant dans le musée.
 import { creerLampe, mouvementReduit } from './lampe.js';
 import { ecouterCode } from './code.js';
+import { alea, auHasard } from './hasard.js';
 
 // 1) Remontée des erreurs navigateur vers le journal admin.
 const report = (payload) =>
@@ -30,6 +31,11 @@ export const DICT = {
     planche: 'Planche de style',
     switch: 'English',
     pleinFeu: 'Il est 16 h 39 : tout le musée s’allume.',
+    hasard: 'Ou laisse le hasard choisir un souvenir',
+    hasardTire: 'Le hasard a tiré',
+    hasardVoir: 'Aller le voir',
+    hasardTroisD: 'Dans le musée en 3D',
+    hasardRate: 'Le hasard n’a rien trouvé. Réessaie dans un instant.',
   },
   en: {
     skip: 'Skip to the museum doors',
@@ -47,8 +53,33 @@ export const DICT = {
     planche: 'Style sheet',
     switch: 'Français',
     pleinFeu: 'It is 4:39 pm: the whole museum lights up.',
+    hasard: 'Or let chance pick a memory',
+    hasardTire: 'Chance picked',
+    hasardVoir: 'Go and see it',
+    hasardTroisD: 'In the 3D museum',
+    hasardRate: 'Chance found nothing. Try again in a moment.',
   },
 };
+
+// 3 bis) Un souvenir au hasard : le mode aléatoire du musée. Les données ne se chargent
+// qu'au clic, pour garder le premier écran léger.
+export async function souvenirAuHasard(doc, { charger = () => fetch('/api/musee').then((r) => r.json()), hasard = alea } = {}) {
+  const sortie = doc.getElementById('hasard-resultat');
+  const dict = DICT[doc.documentElement.lang] ?? DICT.fr;
+  sortie.hidden = false;
+  try {
+    const oeuvre = auHasard((await charger()).oeuvres, hasard());
+    if (!oeuvre) throw new Error('vide');
+    const lien = (href, texte, classe) => Object.assign(doc.createElement('a'), { href, textContent: texte, className: classe });
+    const phrase = doc.createElement('span');
+    phrase.textContent = `${dict.hasardTire} « ${oeuvre.titre} » (${oeuvre.type === 'futur' ? `vers ${oeuvre.annee}` : oeuvre.annee}).`;
+    sortie.replaceChildren(phrase, ' ', lien(`/visite#oeuvre-${oeuvre.id}`, dict.hasardVoir, 'bouton-second'), ' ', lien(`/musee/#oeuvre-${oeuvre.id}`, dict.hasardTroisD, ''));
+    return oeuvre;
+  } catch {
+    sortie.textContent = dict.hasardRate;
+    return null;
+  }
+}
 
 const lireStockage = (zone, cle) => {
   try {
@@ -149,6 +180,7 @@ export function demarrer(doc = document) {
     annonce.textContent = DICT[doc.documentElement.lang]?.pleinFeu ?? DICT.fr.pleinFeu;
   });
 
+  doc.getElementById('hasard').addEventListener('click', () => void souvenirAuHasard(doc));
   doc.getElementById('langue').addEventListener('click', () => setLang(doc.documentElement.lang === 'fr' ? 'en' : 'fr'));
   setLang(lireStockage('localStorage', 'lang') ?? 'fr');
 
