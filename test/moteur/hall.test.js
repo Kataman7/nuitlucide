@@ -18,8 +18,11 @@ import {
   dessinerHalo,
   dessinerMur,
   dessinerTableau,
+  dessinerVerre,
   dessinerVerriere,
   formeArcades,
+  plafondPerce,
+  VERRIERE,
   poserOeuvre,
   toile,
 } from '../../www/musee/moteur/hall.js';
@@ -578,6 +581,37 @@ describe('construireMusee', () => {
     expect(pos.y).toBeGreaterThan(PLAN.porte.hauteur);
     expect(pos.y).toBeLessThan(PLAN.salles[0].hauteur);
     expect(typeof musee.horloge.maj).toBe('function');
+  });
+
+  it('perce le plafond du hall d’une verrière en verre, au fond d’un puits, ouverte sur le ciel', () => {
+    const musee = construireMusee({ torche: creerTorche(), doc: null });
+    const verriere = musee.racine.getObjectByName('verriere');
+    expect(verriere.material.transparent).toBe(true);
+    expect(verriere.material.depthWrite).toBe(false);
+    expect(verriere.position.y).toBeCloseTo(PLAN.salles[0].hauteur + VERRIERE.puits - 0.02, 6);
+    // le plafond n'a plus de surface sous la verrière : un rayon vertical au centre ne le touche pas
+    const geo = plafondPerce(14, 18, { ...VERRIERE, x: 0, z: 0.5 });
+    const plafond = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    plafond.updateMatrixWorld();
+    const rayon = new THREE.Raycaster(new THREE.Vector3(0, -1, 0.5), new THREE.Vector3(0, 1, 0));
+    expect(rayon.intersectObject(plafond)).toHaveLength(0);
+    // ailleurs, si
+    rayon.set(new THREE.Vector3(5, -1, 5), new THREE.Vector3(0, 1, 0));
+    expect(rayon.intersectObject(plafond)).toHaveLength(1);
+    // et les parois du puits montent au-dessus du trou
+    geo.computeBoundingBox();
+    expect(geo.boundingBox.max.y).toBeCloseTo(VERRIERE.puits, 6);
+  });
+
+  it('dessine un verre presque transparent entre des meneaux opaques', () => {
+    const appels = [];
+    const ctx = { clearRect: () => appels.push('vide'), fillRect: () => {}, set fillStyle(v) {
+      appels.push(v);
+    } };
+    dessinerVerre(ctx, 256, 256);
+    expect(appels[0]).toBe('vide');
+    expect(appels).toContain('rgba(159, 182, 232, 0.1)');
+    expect(appels).toContain('#1a1f2c');
   });
 
   it('met sous vitrine les œuvres fragiles, et seulement elles', () => {

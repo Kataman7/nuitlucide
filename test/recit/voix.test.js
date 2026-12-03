@@ -14,7 +14,9 @@ const salles = lire('salles.json');
 const listeOeuvres = Array.isArray(oeuvres) ? oeuvres : oeuvres.oeuvres;
 const listeSalles = Array.isArray(salles) ? salles : salles.salles;
 
-const TYPES = new Set(['evenement', 'salle', 'oeuvre', 'endormie', 'radio', 'secret', 'ambiance', 'effet']);
+const TYPES = new Set(['evenement', 'salle', 'oeuvre', 'endormie', 'radio', 'secret', 'ambiance', 'effet', 'croupier', 'assise', 'evenement-monde', 'borne']);
+// Baie d'observation et borne des souvenirs du futur (station orbitale) : clés attendues par le monde.
+const CLES_MONDE = { assise: new Set(['baie', 'galerie']), 'evenement-monde': new Set(['aurore', 'vaisseau']), borne: new Set(['souvenir-futur', 'souvenir-futur-merci']) };
 const EVENEMENTS = new Set(['entree-avec-son', 'premiers-pas', 'relance', 'dix-reveils', 'tous-reveilles', 'hasard', 'code-1639', 'final-1639', 'reveil-commun', 'erreur-404']);
 const SECRETS = new Set(['luciole', 'cuvette-2020', 'mule-qrx16', 'ch2019', 'troll-discord']);
 const EFFETS = new Set(['lampe-allumer', 'lampe-eteindre', 'pas', 'reveil']);
@@ -42,7 +44,7 @@ describe('manifeste des voix', () => {
       expect(s.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
       expect(ids.has(s.id), s.id).toBe(false);
       ids.add(s.id);
-      expect(s.url, s.id).toMatch(new RegExp(`^https://medias\\.nuitlucide\\.fr/audio/${s.id}\\.[0-9a-f]{10}\\.mp3$`));
+      expect(s.url, s.id).toMatch(new RegExp(`^https://medias\\.nuitlucide\\.fr/audio/(croupier/)?${s.id}\\.[0-9a-f]{10}\\.mp3$`));
       expect(s.duree, s.id).toBeGreaterThan(0.1);
       expect(s.duree, s.id).toBeLessThanOrEqual(90);
       expect(s.volume, s.id).toBeGreaterThan(0);
@@ -68,6 +70,8 @@ describe('manifeste des voix', () => {
       if (d.type === 'evenement') expect(EVENEMENTS.has(d.cle), id).toBe(true);
       if (d.type === 'secret') expect(SECRETS.has(d.cle), id).toBe(true);
       if (d.type === 'effet') expect(EFFETS.has(d.cle), id).toBe(true);
+      if (CLES_MONDE[d.type]) expect(CLES_MONDE[d.type].has(d.cle), id).toBe(true);
+      if (d.type === 'croupier') expect(d.cle, id).toMatch(/^[a-z-]+$/);
     }
   });
 

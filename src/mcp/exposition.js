@@ -3,6 +3,7 @@
 // (src/data/souvenir-futur.json). Aucun texte libre n'entre : seuls des identifiants connus passent.
 // Le guide écrit le cartel (clé côté serveur uniquement) ; sans lui, un cartel est composé à partir
 // des mêmes choix. Les cartels déposés rejoignent le mur de la baie (/api/souvenirs-futur).
+import { randomInt } from 'node:crypto';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -13,14 +14,15 @@ import { MODELE } from './assistant.js';
 import { creerLimite, creerStockage, dossierDonnees } from './stockage.js';
 
 // Les identifiants envoyés → les choix du musée, ou null si l'un d'eux est inconnu. La réussite doit
-// appartenir au domaine choisi.
-export function composer(donnees, choix) {
+// appartenir au domaine choisi ; quand elle n'est pas demandée, le gardien en tire une de ce domaine.
+export function composer(donnees, choix, tirer = randomInt) {
   const etapes = new Map(donnees.etapes.map((e) => [e.id, e]));
   const trouver = (liste, id) => (typeof id === 'string' ? liste?.find((c) => c.id === id) : undefined);
   const domaine = trouver(etapes.get('domaine').choix, choix?.domaine);
   if (!domaine) return null;
   const porteurs = trouver(etapes.get('porteurs').choix, choix.porteurs);
-  const reussite = trouver(etapes.get('reussite').parDomaine[domaine.id], choix.reussite);
+  const reussites = etapes.get('reussite').parDomaine[domaine.id];
+  const reussite = choix.reussite === undefined ? reussites[tirer(reussites.length)] : trouver(reussites, choix.reussite);
   const annee = trouver(etapes.get('annee').choix, choix.annee);
   if (!porteurs || !reussite || !annee) return null;
   return { domaine, porteurs, reussite, annee: Number(annee.id) };

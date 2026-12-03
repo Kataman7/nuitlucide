@@ -497,6 +497,8 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .prompt-champ { flex: 1 1 14rem; min-height: var(--bouton-hauteur); padding: 0 var(--e-4); background: var(--nuit-900); border: var(--trait) solid var(--brume); }
 .prompt-reponse { min-height: var(--bouton-hauteur); color: var(--lampe); font-size: var(--t-chapeau); line-height: var(--interligne-titre); }
 .prompt-note { font-size: var(--t-mention); color: var(--brume); }
+/* Sur la planche, le prompt est montré à plat, hors de l'intro. */
+.planche-prompt { display: grid; position: static; padding: 0; }
 
 .accueil-texte {
   position: relative;
@@ -879,6 +881,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .n-lampe { background: var(--lampe); color: var(--encre); }
 .n-filament { background: var(--filament); color: var(--encre); }
 .n-luciole { background: var(--luciole); color: var(--encre); }
+.n-tapis { background: var(--tapis); color: var(--lune); }
 .tache {
   height: clamp(10rem, 24vw, 18rem);
   margin-top: var(--gouttiere);

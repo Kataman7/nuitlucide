@@ -37,7 +37,18 @@ describe('la composition d’un souvenir', () => {
       { ...bon, annee: '1999' },
       { ...bon, annee: 2035 }, // les identifiants sont des textes
       { ...bon, domaine: '__proto__' },
+      { ...bon, reussite: '' },
+      { ...bon, reussite: null },
     ]) expect(composer(donnees, faux)).toBeNull();
+  });
+
+  it('tire une réussite du domaine quand la borne n’en demande pas', () => {
+    const sans = { domaine: 'ocean', porteurs: 'cm2-brest', annee: '2035' };
+    const oceans = donnees.etapes[2].parDomaine.ocean;
+    expect(composer(donnees, sans, () => 0).reussite).toEqual(oceans[0]);
+    expect(composer(donnees, sans, (n) => n - 1).reussite).toEqual(oceans.at(-1));
+    expect(oceans).toContainEqual(composer(donnees, sans).reussite);
+    expect(composer(donnees, { ...sans, porteurs: undefined })).toBeNull();
   });
 });
 
@@ -177,5 +188,16 @@ describe('le mur de la nuit', () => {
     expect((await deposer({ choix: CHOIX })).body).toEqual({ erreur: REFUS_EXPOSITION.visiteur });
     expect((await deposer({ choix: CHOIX }, 'y')).status).toBe(201);
     expect((await deposer({ choix: CHOIX }, 'z')).body).toEqual({ erreur: REFUS_EXPOSITION.jour });
+  });
+
+  it('accroche aussi le dépôt de la borne à trois réponses', async () => {
+    const app = express();
+    app.use(express.json());
+    routesExposition(app, { exposition: creerExposition({ fichier: null, rediger: secours }), visiteurDe: () => 'borne' });
+    const { reussite, ...trois } = CHOIX;
+    const r = await request(app).post('/api/souvenirs-futur').send({ choix: trois });
+    expect(r.status).toBe(201);
+    expect(r.body.souvenir.texte).toContain('En 2040, ');
+    expect(r.body.souvenir.texte).not.toContain('undefined');
   });
 });

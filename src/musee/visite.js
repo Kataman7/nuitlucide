@@ -257,7 +257,7 @@ ${FINAL}
 ${corps}
 </main>
 <footer class="visite-pied">
-<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/sobriete">Sobriété</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
 </footer>
 <p id="annonce" class="visuellement-cache" aria-live="polite"></p>
 <script type="module" src="/visite.js"></script>
