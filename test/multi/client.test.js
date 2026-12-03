@@ -189,7 +189,11 @@ describe('brancherMulti', () => {
     // je bouge : ma position part, puis l'œuvre que vise ma lampe
     expect(r.envoyes.find((m) => m.t === 'p').v).toEqual([0, 1.62, 5, 0, 0, 1]);
     expect(r.envoyes.find((m) => m.t === 'vise')).toEqual({ t: 'vise', o: 'trou-noir' });
+    expect(document.querySelector('.multi-lecteur').textContent).toBe('Luciole de jade entre dans le musée.');
     r.surMessage({ t: 'part', i: 3 });
+    expect(document.querySelector('.multi-lecteur').textContent).toBe('Luciole de jade quitte le musée.');
+    r.surMessage({ t: 'part', i: 99 });
+    expect(document.querySelector('.multi-lecteur').textContent).toBe('Luciole de jade quitte le musée.');
     r.surMessage({ t: 'hz', hz: 2 });
     expect(multi.moi().hz).toBe(2);
     expect(multi.visiteurs).toBe(1);
