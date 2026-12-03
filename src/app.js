@@ -146,7 +146,7 @@ export function createApp({ store, logger = createLogger(), audience = createAud
     res.type('image/svg+xml').set('Cache-Control', 'no-store').send(qrSvg(urlTelephone(publicUrl, code)));
   });
   app.get(['/m', '/m/:code'], (req, res) => {
-    if (!isTerminalClient(req)) return res.set('Cache-Control', 'no-cache').sendFile(path.join(WWW, 'manette.html'));
+    if (!isTerminalClient(req)) return res.set('Cache-Control', 'no-cache').sendFile('manette.html', { root: WWW });
     sendText(res, renderPage({
       titre: 'Manette',
       sections: [
