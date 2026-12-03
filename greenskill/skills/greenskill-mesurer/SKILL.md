@@ -55,7 +55,7 @@ Relève les tokens de l'intervention (analyse et correction) dans le relevé d'u
 `gainParExecution` vient des mesures : par exemple, pour une visite de 60 s, `(cpuPourcent avant − cpuPourcent après) / 100 × 60` secondes de CPU.
 
 ```bash
-node <dossier-du-skill>/scripts/bilan.mjs intervention.json
+node <dossier-du-skill>/scripts/bilan.mjs < intervention.json
 ```
 
 Le script rend le coût en Wh, le gain en Wh par exécution, le **seuil de rentabilité** (nombre d'exécutions ou de visites pour rembourser les tokens), le nombre de jours au volume donné et le gain annuel. Ses facteurs d'énergie (`HYPOTHESES`) sont des ordres de grandeur publics et modifiables : présente-les avec le résultat, et donne une fourchette plutôt qu'un chiffre unique quand l'incertitude est grande.

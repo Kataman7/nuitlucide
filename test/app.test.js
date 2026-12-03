@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { cheminLocal } from '../src/securite.js';
 import { createStore } from '../src/data/store.js';
 import { createLogger } from '../src/logs/logger.js';
 
@@ -48,22 +47,7 @@ describe('sécurité et adresse canonique', () => {
       expect(r.headers['strict-transport-security']).toMatch(/max-age=\d+/);
     }
   });
-  it('renvoie le navigateur vers https et le domaine sans www, en gardant le chemin', async () => {
-    const { app } = make();
-    const http = await request(app).get('/stats?x=1').set({ ...BROWSER, ...HTTP, Host: 'nuitlucide.fr' });
-    expect(http.status).toBe(301);
-    expect(http.headers.location).toBe('https://nuitlucide.fr/stats?x=1');
-    const www = await request(app).get('/').set({ ...BROWSER, 'X-Forwarded-Proto': 'https', Host: 'www.nuitlucide.fr' });
-    expect(www.headers.location).toBe('https://nuitlucide.fr/');
-  });
-  it('ne redirige que vers l’hôte prévu, et seulement vers un chemin local', async () => {
-    const { app } = make();
-    const autre = await request(app).get('/').set({ ...BROWSER, ...HTTP, Host: 'www.ailleurs.example' });
-    expect(autre.status).toBe(200);
-    expect(cheminLocal('/salle?x=1')).toBe('/salle?x=1');
-    for (const piege of ['//ailleurs.example/x', '/\\ailleurs.example', 'https://ailleurs.example', '', undefined]) expect(cheminLocal(piege)).toBe('/');
-  });
-  it('ne redirige jamais curl, ni un envoi, ni un visiteur déjà en https', async () => {
+  it('ne redirige jamais : l’adresse canonique est faite par Cloudflare, avant le serveur', async () => {
     const { app } = make();
     const curl = await request(app).get('/').set({ ...CURL, ...HTTP, Host: 'www.nuitlucide.fr' });
     expect(curl.status).toBe(200);
