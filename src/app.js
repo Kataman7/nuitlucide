@@ -20,6 +20,7 @@ import { renderVisite } from './musee/visite.js';
 import { renderCredits } from './musee/credits.js';
 import { render404 } from './musee/erreur.js';
 import { renderConfidentialite, renderMentions } from './musee/legal.js';
+import voix from './data/voix.json' with { type: 'json' };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WWW = path.join(here, '..', 'www');
@@ -141,6 +142,8 @@ export function createApp({ logger = createLogger(), audience = createAudience()
   app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
   // Les éditions servent aux 20 cartes de la salle des 20 ans, en 3D comme sans 3D.
   app.get('/api/musee', (_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres, editions }));
+  // Voix, nappes et bruitages du musée (src/data/voix.json) : le moteur ne joue rien avant le choix du son.
+  app.get('/api/voix', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json(voix));
 
   // Bibliothèques du navigateur servies depuis node_modules : rien de copié dans le
   // dépôt (la couverture Sonar ne compte pas leur code), rien chargé chez un tiers (RGPD).
