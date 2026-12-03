@@ -209,6 +209,8 @@ export function construireSalles({ salles, fiches, kit, hall = null, boites = []
     if (z.construite) return;
     z.construite = true;
     z.construire();
+    // textures dessinées de la salle (enseignes, cartes, écrans) : envoyées au GPU par la file, pas au premier rendu
+    if (kit.envoyer) for (const t of texturesDessinees(z.groupe)) kit.envoyer(t);
   };
   return {
     plan,
@@ -220,6 +222,16 @@ export function construireSalles({ salles, fiches, kit, hall = null, boites = []
     construire,
     zoneDe: (x, zz) => zoneDe(x, zz, plan.places),
   };
+}
+
+// textures d'un groupe qui ont déjà leur image (canvas, image chargée), une seule fois chacune
+export function texturesDessinees(groupe) {
+  const vues = new Set();
+  groupe.traverse((o) => {
+    const mats = o.material ? [].concat(o.material) : [];
+    for (const m of mats) for (const cle of ['map', 'emissiveMap']) if (m[cle]?.image) vues.add(m[cle]);
+  });
+  return [...vues];
 }
 
 // les 20 cartes des éditions sur les murs de la salle des 20 ans : 8 au fond, 6 sur chaque côté
