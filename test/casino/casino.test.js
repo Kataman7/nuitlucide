@@ -13,7 +13,7 @@ const tourner = (c, secondes, pas = 0.1) => {
 const boutons = (ctx) => [...ctx.ui.querySelectorAll('.casino-action')].map((b) => b.dataset.action);
 
 async function monter({ hasard = () => 0.5, caisse = caisseMemoire(10), ...options } = {}) {
-  const module = creerModuleCasino({ chargerMusee: async () => MUSEE, demanderGuide: async () => ({ reponse: 'Un beau souvenir. Source : https://exemple.fr/x' }), hasard, reseau: false, style: null, ...options });
+  const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, demanderGuide: async () => ({ reponse: 'Un beau souvenir. Source : https://exemple.fr/x' }), hasard, reseau: false, style: null, ...options });
   const ctx = { ...fauxCtx(THREE, document), jetons: caisse };
   const c = await module.monter(ctx);
   return { module, ctx, c, caisse };
@@ -42,7 +42,7 @@ describe('le module casino', () => {
   it('se pose dans la zone donnée par le moteur', async () => {
     const { c } = await monter({});
     expect(c.repere.angle).toBe(0);
-    const module = creerModuleCasino({ chargerMusee: async () => { throw new Error('hors ligne'); }, reseau: false, style: null });
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => { throw new Error('hors ligne'); }, reseau: false, style: null });
     const ctx = { ...fauxCtx(THREE, document), plan: { zone: { x0: -37, x1: -17, z0: -60, z1: -46, porte: { x: -17, z: -53 } } } };
     const d = await module.monter(ctx);
     expect(d.repere.cx).toBe(-27);
@@ -203,7 +203,7 @@ describe('petites règles de la table et de l’interface', () => {
   });
   it('un moteur qui rend un id (ou rien) : le casino retire ses invitations par retirer(id), et se lève par rendre()', async () => {
     const retires = [];
-    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
     const ctx = { ...fauxCtx(THREE, document), interactions: { ajouter: () => undefined, retirer: (id) => retires.push(id) }, assise: { prendre() {}, rendre() { retires.push('rendu'); } } };
     const c = await module.monter(ctx);
     c.asseoirMachine(0);

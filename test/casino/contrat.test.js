@@ -119,7 +119,7 @@ describe('le module dans le moteur', () => {
 
 describe('le geste qui fait asseoir', () => {
   it('la touche E qui assoit ne tire pas aussi le levier ; la suivante, si', async () => {
-    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
     const ctx = fauxCtx(THREE, document);
     const c = await module.monter(ctx);
     const touche = new KeyboardEvent('keydown', { key: 'e' });
@@ -143,7 +143,7 @@ describe('le geste qui fait asseoir', () => {
 
 describe('se lever sans clavier', () => {
   it('le bouton « Se lever » du panneau relève le visiteur', async () => {
-    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
     const ctx = fauxCtx(THREE, document);
     const c = await module.monter(ctx);
     c.asseoirTable(2);

@@ -71,7 +71,7 @@ describe('la partie contre les automates', () => {
 
 describe('la table de poker dans la salle', () => {
   async function monter(caisse = caisseMemoire(30)) {
-    const module = creerModuleCasino({ chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
     const ctx = { ...fauxCtx(THREE, document), jetons: caisse };
     return { module, ctx, c: await module.monter(ctx), caisse };
   }

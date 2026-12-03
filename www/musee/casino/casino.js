@@ -21,6 +21,8 @@ import { creerTableSolo } from './tableSolo.js';
 import { chargerManifeste, creerVoix } from './voix.js';
 
 export const NOM = 'casino';
+// les répliques enregistrées du croupier (texte, mp3, enveloppe pour la mâchoire)
+export const MANIFESTE_VOIX = 'https://medias.nuitlucide.fr/audio/croupier/croupier.739f3a1349.json';
 export const RAYON_INVITE = 1.1;
 export const AIDE = {
   machine: 'E, A ou Entrée : tirer le levier · Échap ou B : se lever',
@@ -50,7 +52,7 @@ const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json(
 export function creerModuleCasino({
   chargerMusee = chargerMuseeDefaut,
   demanderGuide = demanderGuideDefaut,
-  manifesteVoix = null,
+  manifesteVoix = MANIFESTE_VOIX,
   hasard = alea,
   reseau = true,
   WS = globalThis.WebSocket,
