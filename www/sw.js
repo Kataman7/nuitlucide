@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/api/')) {
     e.respondWith(
       fetch(request)
-        .then((res) => { const copy = res.clone(); void caches.open(CACHE).then((c) => c.put(request, copy)); return res; })
+        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(request, copy)); return res; })
         .catch(() => caches.match(request)),
     );
     return;
