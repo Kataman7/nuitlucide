@@ -5,7 +5,7 @@ import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { creerMusee } from '../../src/mcp/musee.js';
-import { AMBIANCES, creerVisites, versParcours } from '../../src/mcp/visites.js';
+import { AMBIANCES, creerVisites, pageParcours, versParcours } from '../../src/mcp/visites.js';
 import { appMcp, dossierTemporaire, musee, outil } from './outils.js';
 
 const composer = (app, args) => outil(app, 'composer_visite_guidee', args);
@@ -142,5 +142,16 @@ describe('la mémoire des visites', () => {
     const p = versParcours({ code: 'ABC234', ambiance: 'disparue', oeuvres: ['retiree', 'philae'], quand: 'q' }, musee(), 'https://m.test');
     expect(p.titre).toBe(AMBIANCES.ronde);
     expect(p.etapes.map((e) => [e.etape, e.id])).toEqual([[1, 'philae']]);
+  });
+});
+
+describe('la carte de partage d’une visite', () => {
+  it('nomme la visite et ses premières étapes quand son lien est partagé', () => {
+    const etape = (n) => ({ id: `o${n}`, titre: `Œuvre ${n}`, resume: 'R', nomSalle: 'Espace' });
+    const html = pageParcours({ code: 'ABCD23', titre: 'La visite des étoiles', lien: 'https://musee.test/parcours/ABCD23', etapes: [1, 2, 3, 4].map(etape) });
+    expect(html).toContain('<meta property="og:title" content="La visite des étoiles">');
+    expect(html).toContain('<meta property="og:url" content="https://musee.test/parcours/ABCD23">');
+    expect(html).toContain('content="Une visite du musée en 4 étapes : Œuvre 1, Œuvre 2, Œuvre 3…"');
+    expect(pageParcours({ code: 'ABCD23', titre: 'T', lien: 'https://musee.test/parcours/ABCD23', etapes: [etape(1), etape(2)] })).toContain('en 2 étapes : Œuvre 1, Œuvre 2."');
   });
 });
