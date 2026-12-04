@@ -1,10 +1,11 @@
 // Visite sans 3D : la page est déjà complète sans script. Ici, on ajoute la lampe
 // (elle suit le pointeur, le doigt ou le focus), le compteur des souvenirs réveillés,
-// le bouton « Tout éclairer », les lucioles et le guide dans sa salle.
-import { creerLampe } from './lampe.js';
+// le bouton « Tout éclairer », les lucioles, les visites guidées et le guide dans sa salle.
+import { creerLampe, mouvementReduit } from './lampe.js';
 import { creerCaisse, ecouterReveils } from './jetons.js';
 import { creerLucioles } from './lucioles.js';
 import { ecouterCode } from './code.js';
+import { creerVisiteGuidee } from './visite-guidee.js';
 
 // Signale le réveil au compteur collectif du musée (sans bloquer la visite).
 export const signaler = (id, envoi = globalThis.fetch) =>
@@ -49,7 +50,10 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
     ? chargerGuide().then((m) => m.monterAssistant(guide)).catch(() => { guide.textContent = 'Le guide dort. Reviens dans un instant.'; })
     : Promise.resolve();
 
-  return { lampe, lucioles, guideMonte, caisse, get reveilles() { return reveilles; } };
+  // Les visites guidées : le gardien braque sa lampe d'œuvre en œuvre.
+  const visiteGuidee = doc.getElementById('guide-visite') ? creerVisiteGuidee(doc, { lampe, reduit: mouvementReduit() }) : null;
+
+  return { lampe, lucioles, guideMonte, caisse, visiteGuidee, get reveilles() { return reveilles; } };
 }
 
 if (globalThis.document?.body?.classList.contains('page-visite')) brancherVisite();
