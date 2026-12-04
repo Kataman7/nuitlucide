@@ -98,6 +98,8 @@ function decisionLisible(d) {
   return `n° ${d.numero}, ${quand(d.quand)} : ${d.libelle.toLowerCase()}. Motif : « ${d.motif} ». Retenu : ${d.retenu}.`;
 }
 
+const REPERES_BAS = ['#registre', '#sources']; // les parties placées sous les cas
+
 // Le cas visé par l'adresse : « #cas-chute-2020 », lien direct comme lien du tableau.
 const casVise = (doc) => /^#cas-([\w-]+)$/.exec(doc.defaultView?.location.hash ?? '')?.[1] ?? null;
 
@@ -242,8 +244,6 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
       montrerRegistre(bilan.decisions);
       const vise = casVise(doc) ?? ouvrir;
       if (vise) viser(vise);
-      // Le registre est sous les cas, qui viennent d'arriver : on y retourne après coup.
-      else if (doc.defaultView?.location.hash === '#registre') doc.getElementById('registre').scrollIntoView?.();
     } catch (erreur) {
       place('phrase').textContent = erreur.message;
       place('facteur').textContent = '—';
@@ -265,7 +265,15 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
   }
 
   doc.defaultView?.addEventListener('hashchange', () => viser(casVise(doc)));
-  return { pret: Promise.all([charger(), chargerSources()]) };
+  // Le registre et le relevé sont sous des contenus venus du serveur : on y retourne une fois la page complète.
+  function rejoindreRepere() {
+    const repere = doc.defaultView?.location.hash;
+    if (!REPERES_BAS.includes(repere)) return;
+    const partie = doc.querySelector(repere);
+    if (repere === '#sources') partie.querySelector('details')?.setAttribute('open', ''); // le lien direct montre la preuve
+    partie.scrollIntoView?.();
+  }
+  return { pret: Promise.all([charger(), chargerSources()]).then(rejoindreRepere) };
 }
 
 if (globalThis.document?.body?.classList.contains('page-labo')) monterLabo(globalThis.document);

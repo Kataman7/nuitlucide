@@ -84,11 +84,13 @@ export function outilsDuGuide({ reveil = false, visite = false } = {}) {
     [
       ['reveiller_souvenir', reveil],
       ['composer_visite_guidee', visite],
+      // Le visiteur du site est déjà devant son écran : guider à distance sert aux assistants venus d'ailleurs.
+      ['guider_visite', false],
     ]
       .filter(([, ouvert]) => !ouvert)
       .map(([nom]) => [nom, { enabled: false }]),
   );
-  return [{ type: 'mcp_toolset', mcp_server_name: SERVEUR, ...(Object.keys(fermes).length ? { configs: fermes } : {}) }];
+  return [{ type: 'mcp_toolset', mcp_server_name: SERVEUR, configs: fermes }];
 }
 
 // La visite publiée, pour que la page la fasse suivre au musée : lue dans les données de l'outil.

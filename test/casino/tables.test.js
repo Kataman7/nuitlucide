@@ -82,6 +82,28 @@ describe('table à plusieurs : traduction de l’état du serveur', () => {
   });
 });
 
+describe('table à plusieurs : la ligne de résultat', () => {
+  it('le résultat reçu après l’état de fin change la vue, et survit au compte à rebours', () => {
+    const WS = fauxWS();
+    const t = creerTableReseau({ url: 'ws://x', WS });
+    const ws = WS.instances[0];
+    ws.recevoir({ t: 'bienvenue', n: 2 });
+    const fin = { t: 'etat', phase: 'fin', manche: 4, croupier: [9, 12, 5], places: [{ n: 2, mise: 2, cartes: [9, 1], total: 12, statut: 'reste' }] };
+    ws.recevoir(fin);
+    const avant = t.vue();
+    ws.recevoir({ t: 'resultat', gains: { 2: 2 } });
+    expect(t.vue()).not.toBe(avant);
+    expect(t.vue().places[1]).toMatchObject({ resultat: 'gagne', retour: 4 });
+    expect(avant.places[1].resultat).toBeNull();
+    // le serveur renvoie son état pendant la fin (compte à rebours) : le résultat reste
+    ws.recevoir({ ...fin, reste: 3 });
+    expect(t.vue().places[1]).toMatchObject({ resultat: 'gagne', retour: 4 });
+    // manche suivante : on repart de zéro
+    ws.recevoir({ t: 'etat', phase: 'mises', manche: 5, places: [{ n: 2, mise: 0, cartes: [], statut: 'attend' }] });
+    expect(t.vue().places[1].resultat).toBeNull();
+  });
+});
+
 describe('table à plusieurs : la partie', () => {
   it('bienvenue, mise acceptée, doublé, résultat payé', () => {
     const WS = fauxWS();
