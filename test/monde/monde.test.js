@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, PHASES, lireEssais, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -661,5 +661,54 @@ describe('essais combinés pour les tournages', () => {
     expect(m.etat.orbite.etat.rotation).toBeCloseTo(PHASES.nuit.rotation);
     expect(m.etat.orbite.etat.visible).toBe(0);
     m.demonter();
+  });
+});
+
+describe('la Voie lactée de l’atelier', () => {
+  class KTX2Loader {
+    setTranscoderPath() {
+      return this;
+    }
+    setWorkerLimit() {
+      return this;
+    }
+    detectSupport() {
+      return this;
+    }
+    async loadAsync(u) {
+      if (u.includes('casse')) throw new Error('404');
+      const t = new THREE.Texture();
+      t.userData.url = u;
+      return t;
+    }
+  }
+  const importer = async () => ({ KTX2Loader });
+
+  it('chargerCiel charge le panorama KTX2 en sRGB, et rend null sans rendu, sans adresse ou en cas d’échec', async () => {
+    const t = await chargerCiel({}, CIEL_ATELIER, importer);
+    expect(t.userData.url).toBe(CIEL_ATELIER);
+    expect(t.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect(await chargerCiel(null, CIEL_ATELIER, importer)).toBeNull();
+    expect(await chargerCiel({}, null, importer)).toBeNull();
+    expect(await chargerCiel({}, 'casse.ktx2', importer)).toBeNull();
+  });
+
+  it('le module demande la Voie lactée sur ordinateur, pas sur téléphone', async () => {
+    for (const [grossier, attendu] of [
+      [false, CIEL_ATELIER],
+      [true, null],
+    ]) {
+      const demandes = [];
+      const fenetre = { location: { search: '' }, matchMedia: (q) => ({ matches: q === '(pointer: coarse)' ? grossier : q === '(pointer: fine)' ? !grossier : false }) };
+      const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5, importer: async (u) => (demandes.push(u), { KTX2Loader }) });
+      const ctx = fauxCtx();
+      ctx.renderer = { getPixelRatio: () => 1 };
+      ctx.manifeste = Promise.resolve(null);
+      m.monter(ctx);
+      await attendre();
+      await attendre();
+      expect(demandes.includes('three/addons/loaders/KTX2Loader.js')).toBe(Boolean(attendu));
+      m.demonter();
+    }
   });
 });

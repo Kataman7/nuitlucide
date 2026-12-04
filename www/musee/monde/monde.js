@@ -61,11 +61,34 @@ export async function chargerImagesTerre(entree, Chargeur = THREE.ImageBitmapLoa
   return { jour, masques, ciel: null, retourne: false, cicatrices: false };
 }
 
+// la Voie lactée de l'atelier (ESO/S. Brunier, CC BY 4.0, assombrie) : 4096 × 2048 en KTX2, sur ordinateur
+export const CIEL_ATELIER = 'https://medias.nuitlucide.fr/3d/monde/ciel-2046.22a6641e55.ktx2';
+
+async function chargeurKTX2(renderer, importer) {
+  const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
+  return new KTX2Loader().setTranscoderPath(TRANSCODEUR).setWorkerLimit(1).detectSupport(renderer);
+}
+
+// le panorama du ciel seul (KTX2, première ligne au nord) ; null s'il manque ou s'il échoue
+export async function chargerCiel(renderer, url, importer = (s) => import(/* @vite-ignore */ s)) {
+  if (!renderer || !url) return null;
+  try {
+    const t = await (await chargeurKTX2(renderer, importer)).loadAsync(url);
+    t.colorSpace = 'srgb';
+    return t;
+  } catch {
+    return null;
+  }
+}
+
 export async function chargerTexturesMonde(renderer, entree, importer = (s) => import(/* @vite-ignore */ s)) {
   if (!renderer || !entree?.jour || !entree?.masques) return null;
-  if (!/\.ktx2$/i.test(entree.jour)) return chargerImagesTerre(entree);
-  const { KTX2Loader } = await importer('three/addons/loaders/KTX2Loader.js');
-  const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODEUR).setWorkerLimit(1).detectSupport(renderer);
+  if (!/\.ktx2$/i.test(entree.jour)) {
+    // la Terre en images ordinaires, et le ciel de l'atelier à côté s'il est demandé
+    const [images, ciel] = await Promise.all([chargerImagesTerre(entree), chargerCiel(renderer, entree.ciel, importer)]);
+    return { ...images, ciel, retourneCiel: true };
+  }
+  const ktx2 = await chargeurKTX2(renderer, importer);
   const [jour, masques, ciel] = await Promise.all([entree.jour, entree.masques, entree.ciel].map((u) => (u ? ktx2.loadAsync(u) : null)));
   jour.colorSpace = 'srgb';
   if (ciel) ciel.colorSpace = 'srgb';
@@ -312,7 +335,9 @@ export function creerModuleMonde({
     st.texturesDemandees = true;
     try {
       const mf = await ctx.manifeste;
-      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde ?? TEXTURES_TERRE, importer);
+      // sur téléphone, pas de panorama de 4096 px : la bande procédurale suffit
+      const grossier = Boolean(fenetre?.matchMedia?.('(pointer: coarse)').matches) && !fenetre?.matchMedia?.('(pointer: fine)').matches;
+      const t = await chargerTexturesMonde(ctx.renderer, mf?.monde ?? { ...TEXTURES_TERRE, ciel: grossier ? null : CIEL_ATELIER }, importer);
       // envoyées au GPU une par image (surImage), puis seulement branchées sur la Terre
       if (t && st) {
         st.aEnvoyer.push(...[t.jour, t.masques, t.ciel].filter(Boolean));
