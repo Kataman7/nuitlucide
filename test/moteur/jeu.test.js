@@ -534,7 +534,7 @@ describe('lancerJeu : modules', () => {
     avec.images(8);
     await attendre();
     await attendre();
-    expect(avec.jeu.erreursModules.map((e) => e.nom)).toEqual(['monde']);
+    expect(avec.jeu.erreursModules.map((e) => e.nom).sort()).toEqual(['interface', 'monde']);
   });
 });
 
@@ -806,5 +806,51 @@ describe('lancerJeu : assis, la manette parle au module', () => {
     // debout, un id inconnu ne fait rien
     manette(fenetre, { type: 'bouton', id: 'miser', appui: true });
     expect(recus).toHaveLength(3);
+  });
+});
+
+describe('lancerJeu : l’interface et ses réglages', () => {
+  it('branche l’interface, lui donne réglages, voyage, plan et reprise ; applique les réglages au regard', async () => {
+    let ctxI = null;
+    const importerModule = vi.fn(async (url) => ({ default: url.includes('interface') ? { nom: 'interface', monter: (c) => (ctxI = c) } : null }));
+    const { jeu, fenetre, images } = lancer({ importerModule });
+    images(3);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(importerModule).toHaveBeenCalledWith('/musee/interface/interface.js');
+    expect(ctxI.reglages).toBe(jeu.reglages);
+    await jeu.fiches;
+    expect(ctxI.planActuel()).toBe(jeu.salles.plan);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
+    expect(ctxI.aller({ x: 1, z: -2, yaw: 0.5 })).toBe(true);
+    expect(jeu.modules.assise.assis).toBe(false);
+    images(1);
+    expect(jeu.moteur.camera.position.x).toBeCloseTo(1, 6);
+    expect(jeu.etat.yaw).toBeCloseTo(0.5, 6);
+    ctxI.aller({ x: 0, z: 0 });
+    // reprise de visite : des œuvres comptées, sans événement
+    const evenements = [];
+    document.addEventListener('souvenir-reveille', () => evenements.push(1));
+    expect(ctxI.reveil.restaurer(['a', 'b', 3])).toBe(2);
+    expect(ctxI.reveil.trouvees).toBe(2);
+    expect(ctxI.reveil.etat('a').reveils).toBe(1);
+    expect(evenements).toEqual([]);
+    // le curseur du téléphone règle la sensibilité de la manette ; l'inversion retourne l'axe vertical
+    manette(fenetre, { type: 'sensibilite', sens: 2 });
+    expect(jeu.reglages.valeurs['regard.manette']).toBe(2);
+    jeu.reglages.definir('regard.inverser', true);
+    jeu.etat.pitch = 0;
+    manette(fenetre, { type: 'inclinaison', x: 0, y: -1 });
+    images(20);
+    manette(fenetre, { type: 'inclinaison', x: 0, y: 0 });
+    expect(jeu.etat.pitch).toBeLessThan(0);
+    // Échap qui relève le visiteur est marqué comme utilisé
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
+    const echap = new KeyboardEvent('keydown', { code: 'Escape', cancelable: true });
+    fenetre.dispatchEvent(echap);
+    expect(echap.defaultPrevented).toBe(true);
+    const libre = new KeyboardEvent('keydown', { code: 'Escape', cancelable: true });
+    fenetre.dispatchEvent(libre);
+    expect(libre.defaultPrevented).toBe(false);
   });
 });
