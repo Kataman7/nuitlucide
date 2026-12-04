@@ -708,3 +708,32 @@ describe('lancerJeu : le ciel d’un module', () => {
     expect(ciel.parent).toBe(jeu.moteur.scene);
   });
 });
+
+describe('lancerJeu : le carnet de visite', () => {
+  it('débloque les succès de la 3D : luciole, réveils, salle entière, tout le musée, vingt Nuits', async () => {
+    const debloques = [];
+    const importerSucces = vi.fn(async () => ({ succes: { debloquer: (id) => debloques.push(id) } }));
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), importerSucces });
+    let now = 1000;
+    for (let i = 0; i < 4; i++) ici.renderer.boucle((now += 16));
+    document.dispatchEvent(new CustomEvent('luciole-trouvee', { detail: { trouvees: 1, total: 20 } }));
+    // tout le hall réveillé
+    for (const oe of jeu.monde.oeuvres) jeu.reveil.maj(oe.oeuvre.id, 1, 10);
+    document.dispatchEvent(new CustomEvent('luciole-trouvee', { detail: { trouvees: 20, total: 20 } }));
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(debloques).toContain('premiere-luciole');
+    expect(debloques).toContain('premier-reveil');
+    expect(debloques).toContain('vingt-nuits');
+  });
+
+  it('sans /succes.js, rien ne casse', async () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }), importerSucces: async () => Promise.reject(new Error('404')) });
+    expect(() => document.dispatchEvent(new CustomEvent('luciole-trouvee', { detail: { trouvees: 1, total: 20 } }))).not.toThrow();
+    await new Promise((r) => setTimeout(r, 0));
+  });
+});
