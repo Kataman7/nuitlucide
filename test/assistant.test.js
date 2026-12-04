@@ -3,7 +3,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { createLogger } from '../src/logs/logger.js';
-import { BETA_MCP, creerAssistant, creerQuotas, lieuDuVisiteur, MODELE, reveilDemande, SANS_RELANCE, SYSTEME, versEtapes, versMessages } from '../src/mcp/assistant.js';
+import { BETA_MCP, creerAssistant, creerQuotas, lieuDuVisiteur, MODELE, phrasesEntieres, reveilDemande, SANS_RELANCE, SYSTEME, versEtapes, versMessages } from '../src/mcp/assistant.js';
 import { creerMusee } from '../src/mcp/musee.js';
 import { SUGGESTIONS } from '../www/assistant.js';
 
@@ -107,7 +107,7 @@ describe('appel à Claude avec notre serveur MCP', () => {
     expect(appel).toMatchObject({
       model: MODELE,
       betas: [BETA_MCP],
-      max_tokens: 1024,
+      max_tokens: 2048,
       mcp_servers: [{ type: 'url', url: 'https://site.fr/mcp', name: 'site' }],
       tools: [{ type: 'mcp_toolset', mcp_server_name: 'site' }],
     });
@@ -234,5 +234,32 @@ describe('route /api/assistant', () => {
   it('crée l’assistant par défaut avec l’adresse MCP du site', async () => {
     const app = createApp({ publicUrl: 'https://site.fr/' });
     expect((await request(app).get('/api/assistant')).body.actif).toBe(Boolean(process.env.ANTHROPIC_API_KEY));
+  });
+});
+
+describe('une réponse arrêtée par la limite de longueur', () => {
+  const coupee = (text) => fauxClient({ stop_reason: 'max_tokens', content: [{ type: 'text', text }] });
+  const repondre = async (text) => (await creerAssistant({ client: coupee(text), urlMcp: 'u' }).repondre('Q', [], 'ip')).reponse;
+
+  it('finit sur la dernière phrase entière, jamais au milieu d’un mot', async () => {
+    expect(await repondre('Voilà un beau tirage. Va ensuite voir « L’ordinateur garanti trente ans » (2029), dans la salle Savo')).toBe('Voilà un beau tirage.');
+    expect(await repondre('La suite ? Source : https://www.nobel')).toBe('La suite ?');
+    expect(await repondre('Une racine. Source : https://www.')).toBe('Une racine.');
+    expect(await repondre('Il a mesuré 3.')).toBe('Je n’ai pas trouvé de réponse.');
+  });
+
+  it('garde un texte qui va au bout, et ne touche pas une réponse terminée', async () => {
+    expect(await repondre('Il dit : « Reviens demain. »')).toBe('Il dit : « Reviens demain. »');
+    expect(phrasesEntieres('Première phrase. Deuxième… et la trois')).toBe('Première phrase. Deuxième…');
+    expect(phrasesEntieres('Tout est dit !\n')).toBe('Tout est dit !');
+    expect(phrasesEntieres(undefined)).toBe('');
+    const entiere = fauxClient({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sans point final' }] });
+    expect((await creerAssistant({ client: entiere, urlMcp: 'u' }).repondre('Q', [], 'ip')).reponse).toBe('Sans point final');
+  });
+
+  it('laisse les textes d’avant un appel d’outil tels quels', async () => {
+    const client = fauxClient({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Je regarde' }, { type: 'mcp_tool_use', id: 't1', name: 'chercher_oeuvre', input: {} }] });
+    const r = await creerAssistant({ client, urlMcp: 'u' }).repondre('Q', [], 'ip');
+    expect(r.reponse).toBe('Je regarde');
   });
 });

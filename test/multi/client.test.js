@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
-import { ARRIERE_PLAN_MS, ajouterJetonCaisse, brancherMulti, eclatSigne, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
+import { ARRIERE_PLAN_MS, SUCCES_COMMUN, ajouterJetonCaisse, brancherMulti, debloquerSuccesCarnet, eclatSigne, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
 import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
@@ -210,13 +210,14 @@ describe('brancherMulti', () => {
     expect(torches.at(-1)).toEqual([]);
   });
 
-  it('réveil commun : réveille l’œuvre, ajoute un jeton une seule fois, annonce et prévient la page', () => {
+  it('réveil commun : réveille l’œuvre, ajoute un jeton et le succès une seule fois, annonce et prévient la page', () => {
     const r = reseauFactice();
     const { jeu, reveils } = jeuFactice();
     const jetons = [];
     const evenements = [];
     document.addEventListener('reveil-commun', (e) => evenements.push(e.detail));
-    const multi = brancherMulti(jeu, { reseau: r.creer, horloge: () => 0, ajouterJeton: (n) => jetons.push(n) });
+    const succes = [];
+    const multi = brancherMulti(jeu, { reseau: r.creer, horloge: () => 0, ajouterJeton: (n) => jetons.push(n), debloquerSucces: (id) => succes.push(id) });
     r.surMessage({ t: 'bienvenue', i: 1, nom: 'Luciole de miel', autres: [{ i: 2, nom: 'Luciole d’ambre' }] });
     r.surMessage({ t: 'commun', o: 'trou-noir', i: [1, 2] });
     expect(reveils).toEqual([['trou-noir', 1, 1]]);
@@ -225,6 +226,7 @@ describe('brancherMulti', () => {
     expect(document.querySelector('.multi-annonce').textContent).toBe('Réveil commun avec Luciole d’ambre : « La première image d’un trou noir » · +1 jeton');
     r.surMessage({ t: 'commun', o: 'trou-noir', i: [1, 2] });
     expect(jetons).toEqual([1]);
+    expect(succes).toEqual(['reveil-commun']);
     // témoin d'un réveil commun des autres, et œuvre inconnue ici
     r.surMessage({ t: 'arrive', i: 3, nom: 'Luciole de jade' });
     r.surMessage({ t: 'commun', o: 'trou-noir', i: [2, 3] });
@@ -314,5 +316,15 @@ describe('brancherMulti', () => {
     expect(await ajouterJetonCaisse(1, async () => ({ creerCaisse: () => ({ ajouter: (n) => ajouts.push(n) && 4 }) }))).toBe(4);
     expect(ajouts).toEqual([1]);
     expect(await ajouterJetonCaisse(1, async () => { throw new Error('absente'); })).toBeNull();
+  });
+
+  it('le succès « À deux lampes » passe par le carnet de visite, et son absence ne casse rien', async () => {
+    const debloques = [];
+    const carnet = async () => ({ succes: { debloquer: (id) => (debloques.push(id), debloques.length === 1) } });
+    expect(await debloquerSuccesCarnet(SUCCES_COMMUN, carnet)).toBe(true);
+    expect(await debloquerSuccesCarnet(SUCCES_COMMUN, carnet)).toBe(false); // le carnet ne le compte qu'une fois
+    expect(debloques).toEqual(['reveil-commun', 'reveil-commun']);
+    expect(await debloquerSuccesCarnet(SUCCES_COMMUN, async () => { throw new Error('absent'); })).toBeNull();
+    expect(await debloquerSuccesCarnet(SUCCES_COMMUN, async () => ({}))).toBeNull();
   });
 });

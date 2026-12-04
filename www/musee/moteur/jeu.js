@@ -33,6 +33,8 @@ import { creerReveil, emettreReveil, signalerReveil } from './reveil.js';
 import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.js';
 
 export const HAUTEUR_YEUX = 1.62;
+// le carnet de visite du site (succès communs à la 3D et à la visite sans 3D)
+const URL_SUCCES = '/succes.js';
 export const RAYON = 0.32;
 // fond et brouillard : --nuit-800 de la direction artistique
 const NUIT = 0x0b0f18;
@@ -51,6 +53,7 @@ export function lancerJeu({
   importerGuide = undefined,
   importerModule = (url) => import(/* @vite-ignore */ url),
   audio = null,
+  importerSucces = () => import(/* @vite-ignore */ URL_SUCCES),
 } = {}) {
   const moteur = creerMoteur({ canvas, params, fenetre });
   const { scene, camera } = moteur;
@@ -78,6 +81,12 @@ export function lancerJeu({
   const parId = new Map(monde.oeuvres.map((o) => [o.oeuvre.id, o.oeuvre]));
   let salles = null;
   let totalOeuvres = 40;
+  // les succès du carnet de visite (/succes.js, commun au site) : absent, rien ne se passe
+  const debloquer = (id) =>
+    void Promise.resolve()
+      .then(importerSucces)
+      .then((m) => m?.succes?.debloquer?.(id))
+      .catch(() => {});
   // les œuvres encore endormies à moins de 8 m : elles chuchotent (une fois par seconde, pas à chaque image)
   const endormiesProches = () => {
     const proches = [];
@@ -102,6 +111,11 @@ export function lancerJeu({
       emettreReveil(doc, parId.get(id), reveil.trouvees);
       const oe = [...monde.oeuvres, ...(salles?.oeuvres ?? [])].find((o) => o.oeuvre.id === id);
       declencheurs?.reveil(id, oe?.centre ?? null, reveil.trouvees, totalOeuvres);
+      // le carnet de visite : premier réveil, salle entière, tout le musée (un succès débloqué deux fois ne paie qu'une fois)
+      debloquer('premier-reveil');
+      const salle = salles?.plan.exposition.find((e) => e.oeuvres.some((o) => o.id === id));
+      if (salle && salle.oeuvres.every((o) => reveil.etat(o.id).eveillee)) debloquer('salle-entiere');
+      if (reveil.trouvees >= totalOeuvres) debloquer('tout-le-musee');
       void signalerReveil(id, fenetre.fetch?.bind(fenetre));
       if (tactile && fenetre.navigator?.userActivation?.hasBeenActive) fenetre.navigator.vibrate?.(60);
     },
@@ -129,8 +143,10 @@ export function lancerJeu({
   // le final de 16 h 39 : les vingt lucioles retrouvées (ou ?final=1), tout le musée s'allume
   const final = creerFinal({ element: monterPanneauFinal(doc), torche, calme, doc });
   doc.addEventListener('luciole-trouvee', (e) => {
+    debloquer('premiere-luciole');
     if (e.detail?.trouvees >= e.detail?.total) final.lancer();
   });
+  doc.addEventListener('final-1639', () => debloquer('vingt-nuits'));
   // le guide (outil MCP, par la manette) et les visites composées proposent ; le visiteur accepte ou refuse
   const ficheParId = new Map();
   const guidage = creerGuidage({
@@ -222,7 +238,8 @@ export function lancerJeu({
   });
   if (params.get('modules') !== '0') {
     modules.brancher({ nom: 'monde', zones: ['hall', 'galerie', 'baie'], charger: () => importerModule('/musee/monde/monde.js') });
-    modules.brancher({ nom: 'casino', zones: ['casino'], charger: () => importerModule('/musee/casino/casino.js') });
+    // la salle de jeu se prépare dès qu'on voit la salle de la machine qui y mène : elle est prête à l'entrée
+    modules.brancher({ nom: 'casino', zones: ['casino', 'machine'], charger: () => importerModule('/musee/casino/casino.js') });
     // le musée partagé (?multi=1, ou ?multi=12 pour 11 visiteurs simulés) : monté dès que le musée est jouable
     if (params.get('multi')) modules.brancher({ nom: 'multi', charger: () => importerModule('/musee/multi/module.js') });
   }
@@ -248,6 +265,9 @@ export function lancerJeu({
     chargerVoix(fenetre.fetch?.bind(fenetre)).then((mf) => {
       if (!mf || son) return;
       son = creerSon({ contexte, manifeste: mf, sousTitre, envoyer: fenetre.fetch?.bind(fenetre) });
+      // un contexte encore suspendu (le navigateur n'a pas compté le clic) repart au premier geste
+      const reprendre = () => void contexte.resume?.()?.catch?.(() => {});
+      for (const type of ['pointerdown', 'keydown']) fenetre.addEventListener(type, reprendre, { once: true });
       declencheurs = creerDeclencheurs(son);
       son.direCle('evenement:entree-avec-son');
       majBoutonSon();

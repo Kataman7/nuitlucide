@@ -76,6 +76,24 @@ function comparaison(doc, c) {
   );
 }
 
+const VERDICTS = { confirmee: 'Confirmée', partielle: 'En partie', 'non-lue': 'Page refusée au robot : à lire à la main', 'a-revoir': 'À relire' };
+
+function racines(doc, corps, liste) {
+  corps.replaceChildren(
+    ...liste.map((r) =>
+      creer(
+        doc,
+        'tr',
+        { 'data-verdict': r.verdict },
+        creer(doc, 'th', { scope: 'row' }, creer(doc, 'a', { href: `/visite#oeuvre-${encodeURIComponent(r.id)}` }, r.racine), creer(doc, 'small', {}, String(r.annee ?? ''))),
+        creer(doc, 'td', {}, r.preuves.length ? r.preuves.map((p) => `${p.texte} ${p.trouvee ? '✓' : '✗'}`).join(' · ') : '—'),
+        creer(doc, 'td', {}, VERDICTS[r.verdict] ?? VERDICTS['a-revoir']),
+        creer(doc, 'td', {}, lienSource(doc, r.source, r.sourceNom ?? nomSource(r.source))),
+      ),
+    ),
+  );
+}
+
 function decisionLisible(d) {
   return `n° ${d.numero}, ${quand(d.quand)} : ${d.libelle.toLowerCase()}. Motif : « ${d.motif} ». Retenu : ${d.retenu}.`;
 }
@@ -232,8 +250,22 @@ export function monterLabo(doc, { fetchImpl = globalThis.fetch?.bind(globalThis)
     }
   }
 
+  // Le relevé des sources se charge à part : son échec ne gêne pas le contrôle du chiffre.
+  async function chargerSources() {
+    const resume = place('sources-resume');
+    if (!resume) return;
+    try {
+      const b = await lire('/api/labo/sources');
+      const jour = b.releveLe ? ` Relevé du ${quand(b.releveLe)}.` : '';
+      resume.textContent = `${b.phrase}${jour}`;
+      racines(doc, place('racines'), b.racines);
+    } catch {
+      resume.textContent = 'Le relevé des sources ne répond pas pour le moment.';
+    }
+  }
+
   doc.defaultView?.addEventListener('hashchange', () => viser(casVise(doc)));
-  return { pret: charger() };
+  return { pret: Promise.all([charger(), chargerSources()]) };
 }
 
 if (globalThis.document?.body?.classList.contains('page-labo')) monterLabo(globalThis.document);

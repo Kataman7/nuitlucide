@@ -155,6 +155,12 @@ function monter(options = {}) {
 }
 
 describe('la page de la machine', () => {
+  it('dit d’où viennent les jetons : souvenirs réveillés et lucioles, jamais d’argent', () => {
+    expect(html).toContain('en réveillant des souvenirs et en retrouvant des lucioles, un par trouvaille. Aucun argent, jamais.');
+    expect(html).toContain('ou retrouve une luciole');
+    expect(html).toContain('une réussite de 2026 à 2046');
+  });
+
   it('affiche la table des gains, les jetons et l’album vide', async () => {
     const m = monter();
     await m.pret;
