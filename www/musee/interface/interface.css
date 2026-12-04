@@ -57,8 +57,10 @@
 .nl-manette-place .entree-manette:not([data-telephones]) .manette-etat { display: none; }
 .nl-manette-place .manette-ouvrir { min-height: var(--cible); }
 
-/* ---- le bouton des réglages : une plaque secondaire, plus petite que celle du son */
-.nl-reglages-bouton {
+/* ---- plan et réglages : deux petites plaques côte à côte */
+.nl-coin-ligne { display: flex; gap: var(--e-2); pointer-events: none; }
+.nl-coin-ligne > * { pointer-events: auto; }
+.nl-plan-bouton, .nl-reglages-bouton {
   min-height: var(--cible); padding: var(--e-2) var(--e-4);
   font-size: var(--t-mention); font-weight: var(--graisse-forte); color: var(--lune); background: var(--nuit-voile);
 }
@@ -87,6 +89,33 @@
 .nl-options legend { padding: 0; margin-bottom: var(--e-1); color: var(--lune); }
 .nl-options span { display: inline-flex; margin-right: var(--e-4); }
 .nl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); margin: var(--e-5) 0 0; }
+
+/* ---- le plan (M) : la toile à gauche, la liste des salles à droite (dessous sur un écran étroit) */
+.nl-carte { width: min(60rem, calc(100vw - 2 * var(--e-3))); }
+.nl-carte .nl-titre { margin-bottom: var(--e-2); }
+.nl-carte-corps { display: grid; gap: var(--e-3); }
+.nl-carte-toile { display: block; width: 100%; height: min(46dvh, 26rem); background: var(--nuit-800); cursor: pointer; }
+.nl-carte-salles {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--e-1) var(--e-2);
+  list-style: none; margin: 0; padding: 0;
+}
+.nl-carte-salles li { margin: 0; }
+.nl-carte-salles button {
+  width: 100%; min-height: var(--cible); padding: var(--e-1) var(--e-3); text-align: left;
+  font-size: var(--t-mention); color: var(--lune); border-color: var(--nuit-600);
+}
+.nl-carte-salles button:hover:not([disabled]) { color: var(--lampe); border-color: var(--lampe); }
+.nl-carte-salles button[disabled] { color: var(--brume); cursor: default; }
+.nl-carte-lucioles { display: flex; align-items: center; padding: 0 var(--e-3); color: var(--brume); font-size: var(--t-mention); }
+@media (max-width: 40rem) {
+  .nl-carte-toile { height: 34dvh; }
+}
+/* le fondu du voyage : un noir bref, jamais un flash */
+.nl-fondu {
+  position: fixed; inset: 0; z-index: 8; background: var(--nuit-900); opacity: 0; pointer-events: none;
+  transition: opacity 160ms var(--courbe-ui);
+}
+.nl-fondu.actif { opacity: 1; }
 
 /* ---- la lecture, réglée par le visiteur : le texte grandit avec la racine (tout est en rem) */
 html[data-texte='grand'] { font-size: 112.5%; }
