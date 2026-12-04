@@ -1,0 +1,44 @@
+[
+ {
+  "id": "courbe-redescend-2033",
+  "source": "https://unfccc.int/process-and-meetings/the-paris-agreement",
+  "le": "2026-12-04",
+  "verdict": "partielle",
+  "preuves": [
+   {
+    "texte": "Paris Agreement",
+    "trouvee": true
+   },
+   {
+    "texte": "2015",
+    "trouvee": true
+   },
+   {
+    "texte": "196",
+    "trouvee": false
+   }
+  ],
+  "note": "La page parle aujourd’hui de 195 Parties à l’adoption ; le cartel en annonce 196."
+ },
+ {
+  "id": "ligne-electrique-iles-2038",
+  "source": "https://aroundtheworld.solarimpulse.com/adventure",
+  "le": "2026-12-04",
+  "verdict": "confirmee",
+  "preuves": [
+   {
+    "texte": "Piccard",
+    "trouvee": true
+   },
+   {
+    "texte": "Borschberg",
+    "trouvee": true
+   },
+   {
+    "texte": "Solar Impulse",
+    "trouvee": true
+   }
+  ],
+  "note": "La page raconte le premier tour du monde sans carburant, achevé en 2016 par les deux pilotes."
+ }
+]

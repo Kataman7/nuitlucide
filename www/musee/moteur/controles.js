@@ -200,7 +200,8 @@ export function brancherClavier(etat, cible = globalThis.window, { surAction = (
 }
 
 // tactile : moitié gauche = joystick, moitié droite = regard. surJoystick(origine, point) dessine le joystick.
-export function brancherTactile(etat, element, { largeur = () => globalThis.innerWidth, surJoystick = () => {}, sensibilite = 0.0045 } = {}) {
+// sensibilite : un nombre, ou une fonction relue à chaque geste (réglages) ; inverser() retourne l'axe vertical
+export function brancherTactile(etat, element, { largeur = () => globalThis.innerWidth, surJoystick = () => {}, sensibilite = 0.0045, inverser = () => false } = {}) {
   const doigts = new Map();
   const debut = (e) => {
     if (e.pointerType === 'mouse') return;
@@ -216,7 +217,7 @@ export function brancherTactile(etat, element, { largeur = () => globalThis.inne
       etat.joystick = vecteurJoystick(d.ox, d.oy, e.clientX, e.clientY);
       surJoystick({ x: d.ox, y: d.oy }, { x: e.clientX, y: e.clientY });
     } else {
-      tourner(etat, e.clientX - d.x, e.clientY - d.y, sensibilite);
+      tourner(etat, e.clientX - d.x, (e.clientY - d.y) * (inverser() ? -1 : 1), typeof sensibilite === 'function' ? sensibilite() : sensibilite);
     }
     d.x = e.clientX;
     d.y = e.clientY;
