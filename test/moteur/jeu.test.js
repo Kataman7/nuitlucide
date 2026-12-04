@@ -772,6 +772,7 @@ describe('la manette contextuelle', () => {
     expect(contexteManette({ borne: { titre: 'Parler au guide' } })).toMatchObject({ mode: 'marche', titre: 'Parler au guide', actions: [{ libelle: 'Ouvrir' }] });
     expect(contexteManette({ invite: { libelle: 's’asseoir' } })).toMatchObject({ titre: 's’asseoir', actions: [{ libelle: 'Y aller' }] });
     expect(contexteManette({})).toEqual({ mode: 'marche', titre: '', actions: [] });
+    expect(contexteManette({ assis: true, actionsAssis: [{ id: 'miser', libelle: 'Miser' }] }).actions.map((x) => x.id)).toEqual(['miser', 'menu']);
   });
 
   it('le jeu l’annonce à chaque changement, pas à chaque image', () => {
@@ -783,5 +784,27 @@ describe('la manette contextuelle', () => {
     jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
     images(5);
     expect(recus).toEqual(['marche', 'assis']);
+  });
+});
+
+describe('lancerJeu : assis, la manette parle au module', () => {
+  it('A et les boutons du module vont au module assis ; menu relève toujours', () => {
+    const { jeu, fenetre, images } = lancer();
+    images(4);
+    const recus = [];
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 }, actions: [{ id: 'miser', libelle: 'Miser' }], surAction: (id) => recus.push(id) > 0 });
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    manette(fenetre, { type: 'bouton', id: 'miser', appui: true });
+    manette(fenetre, { type: 'bouton', id: 'miser', appui: false });
+    expect(recus).toEqual(['a', 'miser']);
+    const allumee = jeu.torche.allumee;
+    manette(fenetre, { type: 'bouton', id: 'lampe', appui: true });
+    expect(recus).toEqual(['a', 'miser', 'lampe']);
+    expect(jeu.torche.allumee).toBe(allumee);
+    manette(fenetre, { type: 'bouton', id: 'menu', appui: true });
+    expect(jeu.modules.assise.assis).toBe(false);
+    // debout, un id inconnu ne fait rien
+    manette(fenetre, { type: 'bouton', id: 'miser', appui: true });
+    expect(recus).toHaveLength(3);
   });
 });

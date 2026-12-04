@@ -38,10 +38,10 @@ export const HAUTEUR_YEUX = 1.62;
 const URL_SUCCES = '/succes.js';
 
 // ce que propose la manette du téléphone selon la situation (mêmes ids de boutons que la manette v2)
-export function contexteManette({ guidage, final, assis = false, borne = null, invite = null }) {
+export function contexteManette({ guidage, final, assis = false, actionsAssis = [], borne = null, invite = null }) {
   if (guidage?.ouverte) return { mode: 'question', titre: 'Le guide propose', actions: [{ id: 'a', libelle: 'Y aller', style: 'principal' }, { id: 'menu', libelle: 'Non merci' }] };
   if (final?.etape === 'plaque' || final?.etape === 'retour') return { mode: 'final', titre: '16:39', actions: [{ id: 'a', libelle: 'Continuer', style: 'principal' }] };
-  if (assis) return { mode: 'assis', titre: '', actions: [{ id: 'menu', libelle: 'Se lever' }] };
+  if (assis) return { mode: 'assis', titre: '', actions: [...actionsAssis.slice(0, 7), { id: 'menu', libelle: 'Se lever' }] };
   const cible = borne?.titre ?? invite?.libelle ?? null;
   if (cible) return { mode: 'marche', titre: String(cible).slice(0, 40), actions: [{ id: 'a', libelle: borne ? 'Ouvrir' : 'Y aller', style: 'principal' }] };
   return { mode: 'marche', titre: '', actions: [] };
@@ -393,6 +393,8 @@ export function lancerJeu({
   const agirManette = (a, appui) => {
     if (a === 'courir') etat.courirTactile = Boolean(appui);
     if (!appui) return;
+    // assis : les boutons vont d'abord au module (machine à sous, table…), « menu » relève toujours
+    if (modules.assise.assis && a !== 'menu' && modules.assise.action(a === 'interagir' ? 'a' : a)) return;
     if (a === 'lampe') basculerLampe();
     else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') basculerSon();
@@ -404,7 +406,7 @@ export function lancerJeu({
     const d = e.detail;
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
-    else if (d.type === 'bouton') agirManette(actionBouton(d.id), d.appui);
+    else if (d.type === 'bouton') agirManette(actionBouton(d.id) ?? (modules.assise.assis ? d.id : null), d.appui);
     else if (d.type === 'aller') guidage.proposer(d.oeuvre);
     else if (d.type === 'sensibilite' && Number.isFinite(d.sens)) reglesRegard = { ...REGARD_MANETTE, lacet: REGARD_MANETTE.lacet * d.sens, tangage: REGARD_MANETTE.tangage * d.sens };
   });
@@ -514,10 +516,10 @@ export function lancerJeu({
       }
     }
     // la manette du téléphone suit le contexte (question du guide, final, assis, invite à portée, marche)
-    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.assise.assis}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
+    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
     if (cleManette !== derniereManette) {
       derniereManette = cleManette;
-      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, assis: modules.assise.assis, borne: visee, invite }) }));
+      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
     }
     images++;
     if (!pret && images > 3 && !moteur.garde.occupe() && moteur.file.longueur === 0) {

@@ -42,14 +42,15 @@ export function regardVers(depuis, cible) {
 }
 
 // s'asseoir : la caméra est posée, les déplacements bloqués ; Échap (ou le module) rend la main.
-// Au lever, le visiteur retrouve la place où il était debout.
+// Au lever, le visiteur retrouve la place où il était debout. actions (8 au plus, { id, libelle }) s'affichent sur la
+// manette du téléphone ; surAction(id) reçoit les boutons du téléphone et le A de la manette tant qu'on est assis.
 export function creerAssise({ pos, etat, surChangement = () => {} }) {
   let courante = null;
   const assise = {
-    prendre({ position, regard = null, surQuitter = null } = {}) {
+    prendre({ position, regard = null, surQuitter = null, actions = [], surAction = null } = {}) {
       if (!position) return false;
       if (courante) assise.rendre();
-      courante = { y: position.y, surQuitter, debout: { x: pos.x, z: pos.z } };
+      courante = { y: position.y, surQuitter, surAction, actions: Array.isArray(actions) ? actions.slice(0, 7) : [], debout: { x: pos.x, z: pos.z } };
       Object.assign(pos, { x: position.x, z: position.z });
       const r = regard && Number.isFinite(regard.yaw) ? regard : regard ? regardVers(position, regard) : null;
       if (r) Object.assign(etat, { yaw: r.yaw, pitch: r.pitch ?? 0 });
@@ -72,6 +73,19 @@ export function creerAssise({ pos, etat, surChangement = () => {} }) {
     },
     get assis() {
       return courante !== null;
+    },
+    // les actions du module assis, pour la manette du téléphone
+    get actions() {
+      return courante?.actions ?? [];
+    },
+    // un bouton pendant qu'on est assis : au module, s'il l'écoute ; rend vrai s'il l'a pris
+    action(id) {
+      if (!courante?.surAction) return false;
+      try {
+        return courante.surAction(id) !== false;
+      } catch {
+        return false;
+      }
     },
     // hauteur des yeux assis, ou null debout
     get hauteur() {
