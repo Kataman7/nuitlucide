@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { AIDE, creerModuleCasino, NOM, orientation } from '../../www/musee/casino/casino.js';
+import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
@@ -58,7 +58,7 @@ describe('les machines à sous', () => {
     expect(ctx.assises[0].position.y).toBeGreaterThan(1);
     expect(c.assis).toEqual({ type: 'machine', i: 0 });
     expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(AIDE.machine);
-    expect(boutons(ctx)).toEqual(['tirer']);
+    expect(boutons(ctx)).toEqual(['moins', 'tirer', 'plus']);
     // un second geste pendant qu'on est assis ne rassoit pas
     c.asseoirTable(0);
     expect(c.assis.type).toBe('machine');
@@ -79,12 +79,17 @@ describe('les machines à sous', () => {
     c.lever();
   });
   it('jackpot : une légendaire allume la machine, sans flash si le visiteur le demande', async () => {
-    const { ctx, c, caisse } = await monter({ hasard: () => 0.97, demanderGuide: async () => ({}) });
+    const debloques = [];
+    const { ctx, c, caisse } = await monter({ hasard: () => 0.97, demanderGuide: async () => ({}), debloquer: (id) => debloques.push(id) });
     c.asseoirMachine(2);
     c.agir('valider');
     tourner(c, 3);
     expect(c.machines.etat(2).jackpot).toBeGreaterThanOrEqual(0);
     expect(caisse.jetons).toBe(9 + 3);
+    expect(debloques).toEqual(['jackpot']);
+    // le succès débloqué s'annonce au panneau
+    document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { id: 'jackpot', titre: 'Jackpot', jetons: 2 } }));
+    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès « Jackpot » : +2 jetons.');
     expect(ctx.ui.querySelector('.casino-resultat').dataset.rarete).toBe('Jackpot, légendaire');
     await vi.waitFor(() => expect(ctx.ui.querySelector('.casino-source').textContent).toMatch(/écrit à l’avance/));
     tourner(c, DUREE_JACKPOT + 0.5);
@@ -98,7 +103,7 @@ describe('les machines à sous', () => {
   it('sans jeton, la machine dit comment en gagner', async () => {
     const { ctx, c } = await monter({ caisse: caisseMemoire(0) });
     c.asseoirMachine(1);
-    expect(ctx.ui.querySelector('.casino-action').disabled).toBe(true);
+    expect(ctx.ui.querySelector('.casino-action[data-action="tirer"]').disabled).toBe(true);
     expect(c.machines.lancer()).toBe(false);
     expect(ctx.ui.querySelector('.casino-message').textContent).toMatch(/Réveille un souvenir/);
   });
@@ -145,7 +150,8 @@ describe('la table de blackjack', () => {
     expect(c.table.vue.manche).toBe(2);
     c.lever();
     expect(c.table.place).toBe(-1);
-    expect(ctx.ui.querySelector('.casino-sous-titres').textContent).toMatch(/Au revoir/);
+    // le croupier parle moins : « Au revoir » se tait, le panneau se ferme
+    expect(ctx.ui.querySelector('.casino-panneau').hidden).toBe(true);
   });
   it('sans assez de jetons, le croupier le dit et rien n’est misé', async () => {
     const { ctx, c, caisse } = await monter({ caisse: caisseMemoire(1) });
@@ -194,6 +200,27 @@ describe('la table de blackjack', () => {
     c.maj(0.1);
     expect(c.table.source.solo).toBe(true);
     expect(ctx.ui.querySelector('.casino-message').textContent).toMatch(/seul/);
+  });
+});
+
+describe('le carnet de succès', () => {
+  it('débloque par le carnet chargé à la demande ; sans carnet, rend false sans erreur', async () => {
+    const debloques = [];
+    const carnet = { succes: { debloquer: (id) => debloques.push(id) > 0 } };
+    expect(await debloquerPar(async (url) => (url === URL_SUCCES ? carnet : null))('blackjack')).toBe(true);
+    expect(debloques).toEqual(['blackjack']);
+    expect(await debloquerPar(async () => ({}))('jackpot')).toBe(false);
+    expect(await debloquerPar(() => { throw new Error('absent'); })('jackpot')).toBe(false);
+    // le vrai chargeur : le carnet n'existe pas pour les tests, l'échec est silencieux
+    expect(await debloquerPar(importerSucces)('jackpot')).toBe(false);
+  });
+  it('sans carnet (fichier absent), débloquer ne casse rien ; debout, un succès n’est pas annoncé', async () => {
+    const { ctx, c } = await monter({ debloquer: undefined });
+    c.asseoirMachine(0);
+    c.lever();
+    document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { titre: 'X', jetons: 1 } }));
+    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('');
+    document.dispatchEvent(new CustomEvent('succes-debloque', { detail: null }));
   });
 });
 

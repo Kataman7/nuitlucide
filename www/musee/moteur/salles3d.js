@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boiteCentree, boiteDuMur } from './collisions.js';
-import { dessinerEnseigne, dessinerVerriere, OEUVRES, poserOeuvre, toile } from './hall.js';
+import { dessinerEnseigne, OEUVRES, plafondPerce, poserOeuvre, toile, verreDeVerriere } from './hall.js';
 import { AMBIANCES, BAIE, EPAISSEUR, GALERIE, HALL, HAUTEUR_PORTE, planMusee, zoneDe } from './plan.js';
 
 // couleur des objets en volume (forme et couleur définies avec les œuvres du hall)
@@ -77,7 +77,7 @@ function fusion(geos) {
 }
 
 // sol, plafond, murs fusionnés d'une zone rectangulaire
-function coque(kit, r, murs, amb, { etoiles = false } = {}) {
+function coque(kit, r, murs, amb, { etoiles = false, trous = null } = {}) {
   const g = new THREE.Group();
   const L = r.x1 - r.x0;
   const P = r.z1 - r.z0;
@@ -91,7 +91,9 @@ function coque(kit, r, murs, amb, { etoiles = false } = {}) {
     t.repeat.set(L / 9, P / 9);
     plafondMat = kit.tm({ color: 0x0b1024, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.85 });
   }
-  const plafond = new THREE.Mesh(new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2), plafondMat);
+  // trous : verrières percées dans le plafond (coordonnées monde), ouvertes sur le ciel
+  const geoPlafond = trous ? plafondPerce(L, P, trous.map((t) => ({ ...t, x: t.x - r.cx, z: t.z - r.cz }))) : new THREE.PlaneGeometry(L, P).rotateX(Math.PI / 2);
+  const plafond = new THREE.Mesh(geoPlafond, plafondMat);
   plafond.position.set(r.cx, r.hauteur, r.cz);
   sol.userData.coque = true;
   plafond.userData.coque = true;
@@ -149,20 +151,25 @@ export function vitre(kit, s) {
 }
 
 // la galerie : sol, plafond à verrières, bancs, et ses murs percés des portes
+// les verrières de la galerie : percées dans la voûte, au fond d'un puits, ouvertes sur le ciel de la station
+export const VERRIERES_GALERIE = { largeur: 3.2, profondeur: 4, puits: 0.8, pas: 12 };
+
 function galerie(kit, murs) {
   const r = { ...GALERIE, cx: (GALERIE.x0 + GALERIE.x1) / 2, cz: (GALERIE.z0 + GALERIE.z1) / 2 };
-  const g = coque(kit, r, murs, AMBIANCES.defaut);
-  const texVerriere = toile(256, 256, (c, l, h) => dessinerVerriere(c, l, h), kit.doc);
-  const verriereMat = kit.tm({ color: 0x000000, emissive: 0x6f88c4, emissiveMap: texVerriere, emissiveIntensity: 0.16 });
+  const V = VERRIERES_GALERIE;
+  const trous = [];
   const verrieres = [];
   const bancs = [];
   const boites = [];
-  for (let z = GALERIE.z1 - 7; z > GALERIE.z0 + 4; z -= 12) {
-    verrieres.push(new THREE.PlaneGeometry(3.2, 4).rotateX(Math.PI / 2).translate(0, GALERIE.hauteur - 0.02, z));
+  for (let z = GALERIE.z1 - 7; z > GALERIE.z0 + 4; z -= V.pas) {
+    trous.push({ x: 0, z, largeur: V.largeur, profondeur: V.profondeur, puits: V.puits });
+    verrieres.push(new THREE.PlaneGeometry(V.largeur, V.profondeur).rotateX(Math.PI / 2).translate(0, GALERIE.hauteur + V.puits - 0.02, z));
     bancs.push(new THREE.BoxGeometry(0.7, 0.45, 2.4).translate(0, 0.225, z - 6));
     boites.push(boiteCentree(0, z - 6, 0.7, 2.4));
   }
-  g.add(Object.assign(new THREE.Mesh(fusion(verrieres), verriereMat), { userData: { coque: true } }), new THREE.Mesh(fusion(bancs), kit.tm({ color: 0x6e4a2c }, [22, 0.14])));
+  const g = coque(kit, r, murs, AMBIANCES.defaut, { trous });
+  const verre = Object.assign(new THREE.Mesh(fusion(verrieres), verreDeVerriere(kit.tm, kit.doc)), { name: 'verrieres-galerie', renderOrder: 7, userData: { coque: true } });
+  g.add(verre, new THREE.Mesh(fusion(bancs), kit.tm({ color: 0x6e4a2c }, [22, 0.14])));
   return { groupe: g, boites };
 }
 

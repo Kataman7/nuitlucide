@@ -11,6 +11,7 @@ import {
   OUVERTURE_MIN,
   ouvertureApparente,
   texturesDessinees,
+  VERRIERES_GALERIE,
   zonesVisibles,
 } from '../../www/musee/moteur/salles3d.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
@@ -79,6 +80,24 @@ describe('les salles autour du hall', () => {
     const verre = baie.groupe.getObjectByName('vitre');
     expect(verre.material).toBe(monde.kit.verre);
     expect(verre.userData.coque).toBe(true);
+  });
+
+  it('perce la voûte de la galerie de verrières en verre, ouvertes sur le ciel', () => {
+    const { salles } = monter();
+    const galerie = salles.zones.get('galerie');
+    salles.construire(galerie);
+    const verre = galerie.groupe.getObjectByName('verrieres-galerie');
+    expect(verre.material.transparent).toBe(true);
+    expect(verre.renderOrder).toBe(7);
+    verre.geometry.computeBoundingBox();
+    expect(verre.geometry.boundingBox.max.y).toBeCloseTo(GALERIE.hauteur + VERRIERES_GALERIE.puits - 0.02, 6);
+    // le plafond n'a plus de surface sous la première verrière
+    const plafond = galerie.groupe.children[0].children.find((m) => m.isMesh && m.position.y === GALERIE.hauteur);
+    plafond.updateMatrixWorld(true);
+    const rayon = new THREE.Raycaster(new THREE.Vector3(0, 1, GALERIE.z1 - 7), new THREE.Vector3(0, 1, 0));
+    expect(rayon.intersectObject(plafond)).toHaveLength(0);
+    rayon.set(new THREE.Vector3(0, 1, GALERIE.z1 - 1), new THREE.Vector3(0, 1, 0));
+    expect(rayon.intersectObject(plafond)).toHaveLength(1);
   });
 
   it('ouvre l’aile du casino sur la salle de la machine, enseigne tournée vers elle', () => {

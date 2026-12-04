@@ -8,6 +8,7 @@ import { ecouterCode } from './code.js';
 import { monterCarnet, suivreVisite } from './carnet.js';
 import { creerCarnet } from './succes.js';
 import { creerVisiteGuidee } from './visite-guidee.js';
+import { brancherLangue } from './langue.js';
 
 // Signale le réveil au compteur collectif du musée (sans bloquer la visite).
 export const signaler = (id, envoi = globalThis.fetch) =>
@@ -32,6 +33,8 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
   });
   // Chaque souvenir réveillé pour la première fois rapporte un jeton pour la machine.
   ecouterReveils(main, caisse);
+  // La langue de l'interface : la même préférence que sur l'accueil.
+  brancherLangue(doc);
   // Le carnet de visite : ses succès, son panneau dans l'en-tête et sa bulle.
   suivreVisite(doc, carnet, caisse);
   monterCarnet(doc, carnet);

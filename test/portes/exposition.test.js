@@ -11,6 +11,7 @@ import { compterMots } from '../../src/data/musee.js';
 import { lireSouvenirFutur } from '../../src/data/souvenir-futur.js';
 import { MODELE } from '../../src/mcp/assistant.js';
 import { accorder, cartelAcceptable, cartelDeSecours, composer, consigne, creerExposition, creerRedacteur, REFUS_EXPOSITION, routesExposition } from '../../src/mcp/exposition.js';
+import { displayWidth } from '../../src/render/terminal.js';
 
 const donnees = lireSouvenirFutur();
 const toutes = () => {
@@ -92,6 +93,7 @@ describe('le cartel écrit par le guide', () => {
       { titre: 'La pluie', texte: `${TEXTE} ${TEXTE} ${TEXTE}` },
       { titre: 'La pluie', texte: `${TEXTE} https://exemple.fr` },
       { titre: '**La pluie**', texte: TEXTE },
+      { titre: 'La pluie' + String.fromCharCode(27) + '[2J', texte: TEXTE },
     ];
     for (const brut of refuses) expect(cartelAcceptable(brut)).toBeNull();
   });
@@ -199,5 +201,41 @@ describe('le mur de la nuit', () => {
     expect(r.status).toBe(201);
     expect(r.body.souvenir.texte).toContain('En 2040, ');
     expect(r.body.souvenir.texte).not.toContain('undefined');
+  });
+});
+
+describe('le mur hors de la 3D', () => {
+  const app = express();
+  const mur = creerExposition({ fichier: null, rediger: async () => ({ titre: 'La mare <revenue> & ses "voisins"', texte: TEXTE, par: 'guide' }) });
+  routesExposition(app, { exposition: mur, visiteurDe: () => 'x', site: 'https://musee.test/' });
+
+  it('s’ouvre dans un navigateur avec les cartels, du plus récent au plus ancien', async () => {
+    await mur.deposer(CHOIX);
+    const r = await request(app).get('/exposition').set('User-Agent', 'Mozilla/5.0').set('Accept', 'text/html');
+    expect(r.status).toBe(200);
+    expect(r.type).toBe('text/html');
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.text).toContain('<h1>Ton souvenir du futur</h1>');
+    expect(r.text).toContain('La mare &lt;revenue&gt; &amp; ses &quot;voisins&quot;');
+    expect(r.text.indexOf('NL-EPH-0007')).toBeLessThan(r.text.indexOf('NL-EPH-0001'));
+    expect(r.text).toContain('1 souvenir rapporté par les visiteurs.');
+    expect(r.text).toContain('href="/musee/"');
+    expect(r.text).toContain('imaginés pour le musée');
+  });
+
+  it('se lit au terminal sur 80 colonnes', async () => {
+    const r = await request(app).get('/exposition').set('User-Agent', 'curl/8.5.0').set('Accept', '*/*');
+    expect(r.type).toBe('text/plain');
+    expect(r.text).toContain('NL-EPH-0001');
+    expect(r.text).toContain('https://musee.test/exposition');
+    expect(r.text).not.toContain('<p');
+    expect(r.text.split('\n').filter((l) => displayWidth(l) > 80 && !l.includes('https://'))).toEqual([]);
+  });
+
+  it('dit que le mur attend son premier visiteur', async () => {
+    const vide = express();
+    routesExposition(vide, { exposition: creerExposition({ fichier: null, rediger: secours }), visiteurDe: () => 'x' });
+    const r = await request(vide).get('/exposition').set('Accept', 'text/html').set('User-Agent', 'Mozilla/5.0');
+    expect(r.text).toContain('premier visiteur');
   });
 });

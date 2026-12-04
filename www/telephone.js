@@ -138,14 +138,15 @@ export function brancherStick(element, envoyer, { horloge = globalThis } = {}) {
 }
 
 // Un bouton dit quand il est pressé et quand il est lâché (« courir » se garde enfoncé), au doigt
-// comme au clavier. Un doigt qui glisse hors du bouton le lâche.
-export function brancherBouton(bouton, envoyer) {
+// comme au clavier. Un doigt qui glisse hors du bouton le lâche. `vibrer` répond sous le pouce.
+export function brancherBouton(bouton, envoyer, { vibrer } = {}) {
   const id = bouton.dataset.bouton;
   let appuye = false;
   const changer = (appui) => {
     if (appui === appuye) return;
     appuye = appui;
     bouton.toggleAttribute('data-appui', appui);
+    if (appui) vibrer?.();
     envoyer({ t: 'b', id, appui });
   };
   bouton.addEventListener('pointerdown', () => changer(true));
@@ -158,6 +159,21 @@ export function brancherBouton(bouton, envoyer) {
     });
   }
   return { relacher: () => changer(false) };
+}
+
+// Le plein écran, là où le navigateur le permet (sur iPhone, le bouton reste caché). Rend le débranchement.
+export function brancherPleinEcran(bouton, doc = globalThis.document) {
+  const racine = doc.documentElement;
+  if (!bouton || !racine.requestFullscreen || doc.fullscreenEnabled === false) return () => {};
+  bouton.hidden = false;
+  const suivre = () => bouton.setAttribute('aria-pressed', String(Boolean(doc.fullscreenElement)));
+  bouton.addEventListener('click', () => {
+    const demande = doc.fullscreenElement ? doc.exitFullscreen() : racine.requestFullscreen({ navigationUI: 'hide' });
+    Promise.resolve(demande).catch(() => {}); // refusé par le navigateur : la manette reste telle quelle
+  });
+  doc.addEventListener('fullscreenchange', suivre);
+  suivre();
+  return () => doc.removeEventListener('fullscreenchange', suivre);
 }
 
 export function demarrerTelephone(doc = globalThis.document, { fenetre = globalThis.window, WebSocketImpl = globalThis.WebSocket, url = urlSocket(fenetre.location), horloge = globalThis } = {}) {
@@ -178,7 +194,9 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   // « j » : marcher (au bord, courir) ; « p » : regarder, en vitesse de rotation.
   const sticks = [...doc.querySelectorAll('[data-stick]')].map((el) => brancherStick(el, (v) => envoyer({ t: el.dataset.stick, ...v }), { horloge }));
 
-  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer));
+  const vibrer = () => fenetre.navigator.vibrate?.(12);
+  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer, { vibrer }));
+  const debrancherPleinEcran = brancherPleinEcran(doc.querySelector('#plein-ecran'), doc);
   const toutLacher = () => {
     for (const c of [...sticks, ...boutons]) c.relacher();
   };
@@ -254,6 +272,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   fenetre.addEventListener?.('blur', toutLacher);
   const arreter = () => {
     horloge.clearTimeout(reprise);
+    debrancherPleinEcran();
     doc.removeEventListener('visibilitychange', auChangement);
     fenetre.removeEventListener?.('blur', toutLacher);
   };
