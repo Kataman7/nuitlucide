@@ -3,6 +3,8 @@
 export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans I, L, O, 0 ni 1
 export const TAILLE_CODE = 4;
 export const TAILLE_MAX_MESSAGE = 1024;
+// l'écran envoie aussi la manette contextuelle (8 actions au plus, libellés accentués) : 2 Ko
+export const TAILLE_MAX_ECRAN = 2048;
 export const TELEPHONES_MAX = 4;
 export const MESSAGES_PAR_SECONDE = 60;
 
@@ -20,6 +22,7 @@ const CHAMPS = {
   o: { a: [0, 360], b: [-180, 180], g: [-90, 90] }, // orientation en degrés
   p: { x: [-1, 1], y: [-1, 1] }, // pavé tactile
   j: { x: [-1, 1], y: [-1, 1] }, // joystick : x vers la droite, y vers le bas de l'écran du téléphone
+  r: { sens: [0.3, 3] }, // réglage : sensibilité du regard
 };
 const BOUTON = /^[a-z0-9-]{1,20}$/;
 const OEUVRE = /^[a-z0-9-]{1,80}$/;
@@ -63,16 +66,41 @@ export function lireTelephone(donnees) {
   return propre;
 }
 
-/** Message brut de l'écran : seule une vibration (10 à 400 ms) passe. */
+// Manette contextuelle : le jeu dit au téléphone quels boutons montrer ; ils reviennent en { t: 'b', id },
+// d'où le même identifiant que les boutons (20 caractères au plus) : une action doit pouvoir revenir.
+export const ACTIONS_MAX = 8;
+export const TITRE_MAX = 40;
+export const LIBELLE_MAX = 24;
+const MODE = /^[a-z-]{1,20}$/;
+const texteBorne = (v, max) => typeof v === 'string' && v.length <= max;
+
+function lireAction(a) {
+  if (!a || typeof a.id !== 'string' || !BOUTON.test(a.id) || !texteBorne(a.libelle, LIBELLE_MAX) || !a.libelle) return null;
+  if (a.style === undefined) return { id: a.id, libelle: a.libelle };
+  return typeof a.style === 'string' && MODE.test(a.style) ? { id: a.id, libelle: a.libelle, style: a.style } : null;
+}
+
+// { t: 'ctx', mode, titre?, actions? } : tout ou rien, et rien d'autre que ces champs n'est relayé.
+function lireContexte(m) {
+  if (typeof m.mode !== 'string' || !MODE.test(m.mode)) return null;
+  const titre = m.titre ?? '';
+  const brutes = m.actions ?? [];
+  if (!texteBorne(titre, TITRE_MAX) || !Array.isArray(brutes) || brutes.length > ACTIONS_MAX) return null;
+  const actions = brutes.map(lireAction);
+  return actions.includes(null) ? null : { t: 'ctx', mode: m.mode, titre, actions };
+}
+
+/** Message brut de l'écran : une vibration (10 à 400 ms) ou la manette contextuelle. */
 export function lireEcran(donnees) {
-  const m = objetJson(enTexte(donnees), TAILLE_MAX_MESSAGE);
+  const m = objetJson(enTexte(donnees), TAILLE_MAX_ECRAN);
+  if (m?.t === 'ctx') return lireContexte(m);
   if (m?.t !== 'v') return null;
   const ms = nombreBorne(m.ms, [10, 400]);
   return ms === undefined ? null : { t: 'v', ms: Math.round(ms) };
 }
 
-export const tropGros = (donnees) =>
-  (typeof donnees === 'string' ? new TextEncoder().encode(donnees).length : (donnees?.byteLength ?? 0)) > TAILLE_MAX_MESSAGE;
+export const tropGros = (donnees, max = TAILLE_MAX_MESSAGE) =>
+  (typeof donnees === 'string' ? new TextEncoder().encode(donnees).length : (donnees?.byteLength ?? 0)) > max;
 
 /** Au plus `max` messages par seconde d'horloge. */
 export function debit(max = MESSAGES_PAR_SECONDE, horloge = Date.now) {

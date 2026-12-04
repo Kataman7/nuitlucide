@@ -65,7 +65,8 @@ export function creerBorneSouvenir(place, torche, { doc = globalThis.document } 
 export function creerMurSouvenirs(place, torche, { doc = globalThis.document } = {}) {
   const [l, h] = TOILE_MUR;
   let souvenirs = [];
-  const tex = toile(l, h, (c) => dessinerMur(c, l, h, souvenirs), doc);
+  let depots = null;
+  const tex = toile(l, h, (c) => dessinerMur(c, l, h, souvenirs, depots), doc);
   const matiere = installerTorche(
     new THREE.MeshLambertMaterial(
       tex ? { color: 0xffffff, map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.32 } : { color: 0x121826, emissive: 0xffd49a, emissiveIntensity: 0.04 },
@@ -83,10 +84,15 @@ export function creerMurSouvenirs(place, torche, { doc = globalThis.document } =
       return souvenirs;
     },
     // redessine la toile (hors de la boucle de rendu : à l'arrivée de nouveaux souvenirs seulement)
-    afficher(liste) {
+    get depots() {
+      return depots;
+    },
+    // liste des souvenirs, et le nombre de dépôts des visiteurs s'il est connu (sinon on garde le dernier)
+    afficher(liste, { depots: n = depots } = {}) {
       souvenirs = Array.isArray(liste) ? liste : [];
+      depots = n;
       if (!tex) return false;
-      dessinerMur(tex.image.getContext('2d'), l, h, souvenirs);
+      dessinerMur(tex.image.getContext('2d'), l, h, souvenirs, depots);
       tex.needsUpdate = true;
       return true;
     },

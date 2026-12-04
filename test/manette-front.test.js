@@ -66,6 +66,7 @@ describe('manette côté écran', () => {
     ws.recevoir({ t: 'p', x: 0.2, y: -0.4, n: 1 });
     ws.recevoir({ t: 'b', id: 'a', appui: true, n: 1 });
     ws.recevoir({ t: 'aller', oeuvre: 'tuile-mer-2034', n: 1 });
+    ws.recevoir({ t: 'r', sens: 1.5, n: 1 });
     ws.recevoir({ t: 'inconnu' });
     ws.recevoir('{cassé');
     ws.recevoir({ t: 'telephone', numero: 1, etat: 'parti' });
@@ -78,6 +79,7 @@ describe('manette côté écran', () => {
       { type: 'inclinaison', numero: 1, x: 0.2, y: -0.4 },
       { type: 'bouton', numero: 1, id: 'a', appui: true },
       { type: 'aller', numero: 1, oeuvre: 'tuile-mer-2034' },
+      { type: 'sensibilite', numero: 1, sens: 1.5 },
     ]);
 
     liaison.vibrer();
@@ -113,6 +115,9 @@ describe('manette côté écran', () => {
     // un souvenir réveillé fait vibrer les téléphones
     document.dispatchEvent(new CustomEvent('souvenir-reveille', { detail: { id: 'x' } }));
     expect(ws.envoyes.at(-1)).toEqual({ t: 'v', ms: 80 });
+    // le jeu choisit la manette affichée sur le téléphone
+    document.dispatchEvent(new CustomEvent('manette-contexte', { detail: { mode: 'assis', titre: 'Banc', actions: [{ id: 'menu', libelle: 'Se lever' }] } }));
+    expect(ws.envoyes.at(-1)).toEqual({ t: 'ctx', mode: 'assis', titre: 'Banc', actions: [{ id: 'menu', libelle: 'Se lever' }] });
     expect(element.dataset.telephones).toBe('2');
     ws.recevoir({ t: 'telephone', numero: 1, etat: 'parti' });
     ws.recevoir({ t: 'telephone', numero: 2, etat: 'parti' });
