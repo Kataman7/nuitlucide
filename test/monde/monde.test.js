@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, PHASES, lireEssais, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -633,6 +633,33 @@ describe('le mur vivant', () => {
     await attendre();
     expect(afficher).toHaveBeenCalledTimes(1);
     expect(m.etat.mur.souvenirs[0].id).toBe('b');
+    m.demonter();
+  });
+});
+
+describe('essais combinés pour les tournages', () => {
+  it('lireEssais sépare les mots par des virgules', () => {
+    expect([...lireEssais('baie, jour,,aurore')]).toEqual(['baie', 'jour', 'aurore']);
+    expect(lireEssais(null).size).toBe(0);
+  });
+  it('?monde=baie,jour : assis dans la baie, l’Afrique en plein jour, sans recaler le lever', () => {
+    const fenetre = { location: { search: '?monde=baie,jour' }, matchMedia: () => ({ matches: false }) };
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5 });
+    const ctx = fauxCtx();
+    m.monter(ctx);
+    expect(m.etat.orbite.etat.theta).toBeCloseTo(PHASES.jour.theta);
+    for (let i = 0; i < 7; i++) m.surImage(0.016, ctx);
+    expect(ctx.assise.prendre).toHaveBeenCalledTimes(1);
+    expect(m.etat.orbite.etat.theta).toBeGreaterThan(PHASES.jour.theta);
+    expect(m.etat.orbite.etat.theta).toBeLessThan(PHASES.jour.theta + 0.01);
+    m.demonter();
+  });
+  it('?monde=nuit : l’Europe la nuit', () => {
+    const fenetre = { location: { search: '?monde=nuit' }, matchMedia: () => ({ matches: false }) };
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5 });
+    m.monter(fauxCtx());
+    expect(m.etat.orbite.etat.rotation).toBeCloseTo(PHASES.nuit.rotation);
+    expect(m.etat.orbite.etat.visible).toBe(0);
     m.demonter();
   });
 });
