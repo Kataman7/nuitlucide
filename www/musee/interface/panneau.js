@@ -197,17 +197,18 @@ export function monterReglages({
   bouton.addEventListener('click', () => (ouvert() ? fermer() : ouvrir()));
 
   // Échap, souris déjà libre, quand rien d'autre ne le prend (s'asseoir, guide, panneau ouvert) : on ouvre au
-  // relâchement, pour que la fenêtre ne reçoive pas la touche qui l'ouvre
+  // relâchement, pour que la fenêtre ne reçoive pas la touche qui l'ouvre. Le moteur marque l'appui qui lui a servi
+  // (preventDefault : guide refusé, visiteur relevé) : on le relit au relâchement, après son tour.
   let echap = null;
   const bas = (e) => {
     if (e.key !== 'Escape') return;
-    echap = { libre: !doc.pointerLockElement && !ouvert() && !occupe() };
+    echap = { libre: !doc.pointerLockElement && !ouvert() && !occupe(), appui: e };
   };
   const haut = (e) => {
     if (e.key !== 'Escape') return;
     const avant = echap;
     echap = null;
-    if (avant?.libre && !doc.pointerLockElement && !ouvert()) ouvrir();
+    if (avant?.libre && !avant.appui.defaultPrevented && !doc.pointerLockElement && !ouvert()) ouvrir();
   };
   const fenetre = doc.defaultView ?? globalThis.window;
   fenetre?.addEventListener('keydown', bas, true);

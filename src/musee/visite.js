@@ -225,11 +225,14 @@ export function renderVisitesGuidees(visites, musee) {
   if (!visites?.length) return '';
   const parcours = visites.map((v) => {
     const etapes = v.etapes.map((e) => {
-      const o = musee.oeuvre(e.oeuvre);
-      return `<li data-etape="${esc(e.oeuvre)}"><p class="visite-transition">${typo(e.transition)}</p><a href="#oeuvre-${esc(e.oeuvre)}">${typo(o?.titre ?? e.oeuvre)}</a></li>`;
+      // Une étape mène à une œuvre, ou à une salle entière (la baie, la salle des 20 ans).
+      const salle = e.salle ? musee.salle(e.salle) : null;
+      const ancre = e.salle ? `salle-${e.salle}` : `oeuvre-${e.oeuvre}`;
+      const nom = e.salle ? (salle?.nom ?? e.salle) : (musee.oeuvre(e.oeuvre)?.titre ?? e.oeuvre);
+      return `<li data-etape="${esc(ancre)}"><p class="visite-transition">${typo(e.transition)}</p><a href="#${esc(ancre)}">${typo(nom)}</a></li>`;
     }).join('');
     return `<li><details class="visite-guidee" data-visite="${esc(v.id)}">
-<summary><span class="visite-guidee-titre">${typo(v.titre)}</span> · ${v.etapes.length} œuvres</summary>
+<summary><span class="visite-guidee-titre">${typo(v.titre)}</span> · ${v.etapes.length} étapes</summary>
 <p>${typo(v.chapeau)}</p>
 <button type="button" class="bouton" data-suivre="${esc(v.id)}" data-i18n="suivreVisite" hidden>Suivre cette visite</button>
 <ol class="visite-etapes">${etapes}</ol>

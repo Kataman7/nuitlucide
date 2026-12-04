@@ -128,6 +128,27 @@ describe('le module interface', () => {
     i.demonter();
   });
 
+  it('P passe en mode photo, Échap en sort, M attend la fin de la photo', () => {
+    const position = { x: 8, z: -27 };
+    const plan = { places: [{ id: 'savoir', nom: 'Savoir', x0: 3, x1: 17, z0: -33, z1: -22 }] };
+    const ctx = { ui: document.querySelector('.calque-modules'), joueur: { position, cap: 0 }, planActuel: () => plan, renderer: null };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    i.monter(ctx);
+    i.surImage(1, ctx);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+    expect(i.photo.actif).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }));
+    expect(i.carte.ouvert).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(i.photo.actif).toBe(false);
+    // la salle du cartouche : son nom dans le plan
+    ctx.renderer = { domElement: null };
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+    expect(i.photo.actif).toBe(false);
+    i.demonter();
+  });
+
   it('sans magasin du moteur, garde le sien dans le stockage du navigateur', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter();

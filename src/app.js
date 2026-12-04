@@ -16,6 +16,7 @@ import { renderPage } from './render/terminal.js';
 import { pageAccueil } from './render/accueil.js';
 import { securite } from './securite.js';
 import { chargerMusee, lireEditions, lireSite } from './data/musee.js';
+import { lireVisites } from './data/visites.js';
 import { renderVisite } from './musee/visite.js';
 import { renderCredits } from './musee/credits.js';
 import { render404 } from './musee/erreur.js';
@@ -144,7 +145,9 @@ export function createApp({ logger = createLogger(), audience = createAudience()
   const page404 = render404();
   app.get('/credits', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageCredits));
   // Les éditions servent aux 20 cartes de la salle des 20 ans, en 3D comme sans 3D.
-  app.get('/api/musee', (_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres, editions }));
+  // Les visites guidées voyagent avec les collections : la 3D les suit par ?parcours=<id>.
+  const visites = lireVisites();
+  app.get('/api/musee', (_req, res) => res.set('Cache-Control', 'no-cache').json({ salles: musee.salles, oeuvres: musee.oeuvres, editions, visites }));
   // Voix, nappes et bruitages du musée (src/data/voix.json) : le moteur ne joue rien avant le choix du son.
   app.get('/api/voix', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json(voix));
 
