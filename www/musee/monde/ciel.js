@@ -205,7 +205,7 @@ function creerTerre() {
     uCicatricesTexture: { value: 0 },
     uNuagesTexture: { value: 0 },
     uAlphaEau: { value: 0 },
-    uSeuilLumieres: { value: new THREE.Vector2(0.3, 0.85) },
+    uSeuilLumieres: { value: new THREE.Vector2(0.48, 0.92) },
     uAurore: { value: 0 },
     uSoleil: { value: new THREE.Vector3(0, 0, -1) },
     uGuerison: { value: 0.3 },
@@ -241,8 +241,9 @@ function creerTerre() {
           // A = terre ferme (pas l'eau : un alpha prémultiplié par le navigateur effacerait les villes)
           // R = lumières de nuit, seuillées : on ne garde que les villes, pas le voile des continents
           // au-delà du cercle polaire, la carte DMSP montre la glace, pas des villes
-          lumieres = smoothstep(uSeuilLumieres.x, uSeuilLumieres.y, mq.r) * (1.0 - smoothstep(0.9, 0.94, abs(p.y)));
           terre = mix(mq.a, 1.0 - mq.a, uAlphaEau); cicatrice = mq.b * uCicatricesTexture;
+          // sur la terre ferme seulement : sous un alpha nul, l'encodeur WebP sans perte peut laisser n'importe quoi
+          lumieres = smoothstep(uSeuilLumieres.x, uSeuilLumieres.y, mq.r) * terre * (1.0 - smoothstep(0.84, 0.88, abs(p.y)));
           // sans carte des nuages : des bandes étirées d'est en ouest, comme les vrais systèmes nuageux
           nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.6, 0.86, fbm(p * vec3(6.0, 15.0, 6.0) + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.7;
         }
@@ -512,7 +513,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       return groupe;
     },
     // les textures de l'atelier (KTX2) : la Terre de 2046, ses masques, le panorama du ciel
-    textures({ jour = null, masques = null, ciel = null, retourne = false, cicatrices = false, nuages = false, alphaEau = false, seuilLumieres = [0.3, 0.85] } = {}) {
+    textures({ jour = null, masques = null, ciel = null, retourne = false, cicatrices = false, nuages = false, alphaEau = false, seuilLumieres = [0.48, 0.92] } = {}) {
       if (jour && masques) {
         ut.uJour.value = jour;
         ut.uMasques.value = masques;
