@@ -829,3 +829,19 @@ describe('lancerJeu : regard imposé, souris verrouillée', () => {
     expect(jeu.etat.pitch).toBeCloseTo(-0.3, 6);
   });
 });
+
+describe('lancerJeu : l’ancre d’une salle', () => {
+  it('/musee/#salle-<id> pose le visiteur à l’entrée de la salle, regard vers l’intérieur', async () => {
+    const fenetre = fausseFenetre();
+    fenetre.location.hash = '#salle-espace';
+    const { jeu, images } = lancer({ fenetre });
+    await jeu.fiches;
+    images(1);
+    const espace = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    const { x, z } = jeu.moteur.camera.position;
+    expect(x).toBeGreaterThanOrEqual(espace.x0);
+    expect(x).toBeLessThanOrEqual(espace.x1);
+    expect(Math.hypot(x - espace.porte.x, z - espace.porte.z)).toBeCloseTo(1.5, 6);
+    expect(jeu.allerA('#salle-inconnue')).toBe(false);
+  });
+});

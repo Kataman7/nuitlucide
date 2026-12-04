@@ -145,6 +145,16 @@ export function lancerJeu({
   // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre (hall, ou place prévue par le plan)
   const exposees = monde.oeuvres.map((o) => o.oeuvre);
   const allerA = (ancre) => {
+    // /musee/#salle-<id> : à l'entrée de la salle, tourné vers son centre
+    const salle = /^#salle-([a-z0-9-]{1,40})$/.exec(String(ancre ?? ''));
+    if (salle) {
+      const e = entreeDeSalle(salles?.plan.places.find((s) => s.id === salle[1]));
+      if (!e) return false;
+      Object.assign(pos, { x: e.x, z: e.z });
+      Object.assign(etat, { yaw: e.yaw, pitch: -0.1, vx: 0, vz: 0 });
+      imposerRegard();
+      return true;
+    }
     const places = salles ? salles.plan.exposition.flatMap((e) => e.oeuvres) : [];
     const o = oeuvreDeAncre(ancre, [...exposees, ...places]);
     if (!o) return false;
