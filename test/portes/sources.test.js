@@ -1,0 +1,60 @@
+// Le labo relit les sources des racines : jugement d'une page, relevé daté et confrontation aux
+// cartels du jour.
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import { bilanSources, juger, lirePage, relever, texteDePage, titreDePage } from '../../src/labo/sources.js';
+
+const PAGE = '<html><head><title>Communiqu&eacute; &#8211; 2020</title><style>.x{}</style></head><body><script>var Doudna = 1;</script><p>Emmanuelle&nbsp;Charpentier a reçu le prix en 2020 pour les &#x0063;iseaux.</p></body></html>';
+const reponse = (status, html) => async () => ({ status, text: async () => html });
+const oeuvre = (id, source) => ({ id, titre: `Œuvre ${id}`, racine: { titre: `Racine ${id}`, annee: 2020, source, sourceNom: 'Comité' } });
+
+describe('lire une page', () => {
+  it('garde le texte et le titre, sans le code ni les balises', () => {
+    expect(texteDePage(PAGE)).toContain('Emmanuelle Charpentier a reçu le prix en 2020 pour les ciseaux.');
+    expect(texteDePage(PAGE)).not.toContain('var Doudna');
+    expect(titreDePage(PAGE)).toBe('Communiqué – 2020');
+    expect(texteDePage('&inconnue; &#99999999;')).toBe('&inconnue; &#99999999;');
+    expect(titreDePage(undefined)).toBe('');
+  });
+
+  it('confirme quand chaque preuve est un mot de la page, sans casse ni accents', () => {
+    expect(juger({ statut: 200, html: PAGE, preuves: ['CHARPENTIER', 'recu', '2020'] }).verdict).toBe('confirmee');
+    expect(juger({ statut: 200, html: PAGE, preuves: ['Charpentier', 'Doudna'] })).toMatchObject({ verdict: 'partielle', preuves: [{ trouvee: true }, { texte: 'Doudna', trouvee: false }] });
+    expect(juger({ statut: 200, html: PAGE, preuves: ['202', 'iseaux'] }).verdict).toBe('a-revoir');
+    expect(juger({ statut: 200, html: PAGE }).verdict).toBe('a-revoir');
+  });
+
+  it('dit quand la page n’a pas été lue : erreur, vide ou mur contre les robots', () => {
+    for (const page of [{ statut: 403, html: PAGE }, { statut: 200, html: '' }, { statut: 200, html: '<p>Request unsuccessful. Incapsula incident ID: 1</p>' }, { html: PAGE }]) {
+      expect(juger({ ...page, preuves: ['Charpentier'] })).toMatchObject({ verdict: 'non-lue', titrePage: '', preuves: [{ trouvee: false }] });
+    }
+    expect(juger({ statut: 200, html: `<p>Access denied ${'mot '.repeat(600)}Charpentier</p>`, preuves: ['Charpentier'] }).verdict).toBe('confirmee');
+  });
+
+  it('demande la page avec un nom neutre, et survit à une panne', async () => {
+    const chercher = vi.fn(reponse(200, PAGE));
+    expect(await lirePage('https://exemple.test/a', chercher)).toEqual({ statut: 200, html: PAGE });
+    expect(chercher.mock.calls[0][1].headers['User-Agent']).toBe('verificateur-de-sources/1.0');
+    expect(await lirePage('https://exemple.test/a', async () => Promise.reject(new Error('réseau')))).toEqual({ statut: 0, html: '' });
+  });
+});
+
+describe('le relevé des racines', () => {
+  const oeuvres = [oeuvre('a', 'https://s.test/a'), { id: 'sans', titre: 'Sans racine' }, oeuvre('b', 'https://s.test/b')];
+
+  it('lit chaque source citée et date la lecture', async () => {
+    const r = await relever({ oeuvres, chercher: reponse(200, PAGE), maintenant: () => Date.UTC(2026, 11, 3, 23), preuves: { 'https://s.test/a': ['Charpentier'] } });
+    expect(r.releveLe).toBe('2026-12-03T23:00:00.000Z');
+    expect(r.resultats.map((x) => [x.id, x.verdict])).toEqual([['a', 'confirmee'], ['b', 'a-revoir']]);
+  });
+
+  it('confronte le relevé aux cartels du jour : une source changée est à relire', async () => {
+    const releve = await relever({ oeuvres, chercher: reponse(200, PAGE), preuves: { 'https://s.test/a': ['Charpentier'], 'https://s.test/b': ['Charpentier'] } });
+    const b = bilanSources([oeuvres[0], oeuvre('b', 'https://s.test/nouvelle')], releve);
+    expect(b).toMatchObject({ total: 2, confirmees: 1, aRevoir: 1, phrase: '1 racines sur 2 confirmées par la page citée.' });
+    expect(b.racines[1]).toMatchObject({ verdict: 'a-revoir', preuves: [], racine: 'Racine b', source: 'https://s.test/nouvelle' });
+    expect(bilanSources(oeuvres, null)).toMatchObject({ releveLe: null, confirmees: 0, aRevoir: 2 });
+  });
+
+
+});
