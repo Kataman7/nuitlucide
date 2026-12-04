@@ -57,6 +57,37 @@
 .nl-manette-place .entree-manette:not([data-telephones]) .manette-etat { display: none; }
 .nl-manette-place .manette-ouvrir { min-height: var(--cible); }
 
+/* ---- le bouton des réglages : une plaque secondaire, plus petite que celle du son */
+.nl-reglages-bouton {
+  min-height: var(--cible); padding: var(--e-2) var(--e-4);
+  font-size: var(--t-mention); font-weight: var(--graisse-forte); color: var(--lune); background: var(--nuit-voile);
+}
+
+/* ---- le panneau Réglages : une plaque modale, trois groupes séparés par un filet */
+.nl-dialogue {
+  width: min(44rem, calc(100vw - 2 * var(--e-3))); max-height: calc(100dvh - 2 * var(--e-4)); padding: var(--e-5);
+  color: var(--lune); background: var(--nuit-700); border: 0; border-radius: var(--rayon); overflow: auto;
+}
+.nl-dialogue::backdrop { background: var(--nuit-voile); }
+.nl-dialogue .nl-titre { margin-bottom: var(--e-4); font-size: var(--t-titre-3); }
+.nl-groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--e-4) var(--e-6); }
+.nl-groupe { min-width: 0; margin: 0; padding: var(--e-3) 0 0; border: 0; border-top: var(--filet); }
+.nl-groupe > legend {
+  padding: 0 var(--e-2) 0 0; font-family: var(--police-titre); font-size: var(--t-texte);
+  font-weight: var(--graisse-reveillee); font-variation-settings: 'FLAR' var(--flair-reveille);
+}
+.nl-controle { margin: 0 0 var(--e-2); }
+.nl-curseur { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--e-3); }
+.nl-curseur label { color: var(--lune); }
+.nl-curseur output { grid-row: 1; grid-column: 2; font: inherit; color: var(--brume); font-variant-numeric: tabular-nums; }
+.nl-curseur input { grid-column: 1 / -1; width: 100%; min-height: var(--cible); margin: 0; padding: 0; border: 0; accent-color: var(--lampe); }
+.nl-case, .nl-options span { display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); }
+.nl-case input, .nl-options input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--lampe); }
+.nl-options { margin: 0; padding: 0; border: 0; }
+.nl-options legend { padding: 0; margin-bottom: var(--e-1); color: var(--lune); }
+.nl-options span { display: inline-flex; margin-right: var(--e-4); }
+.nl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); margin: var(--e-5) 0 0; }
+
 /* ---- la lecture, réglée par le visiteur : le texte grandit avec la racine (tout est en rem) */
 html[data-texte='grand'] { font-size: 112.5%; }
 html[data-texte='tres-grand'] { font-size: 125%; }
