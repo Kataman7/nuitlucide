@@ -13,7 +13,8 @@
 .casino-tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); }
 .casino-titre { margin: 0; font-family: var(--police-titre); font-size: var(--t-chapeau); color: var(--lampe); }
 .casino-jetons { margin: 0 0 0 auto; color: var(--lampe-coeur); font-weight: var(--graisse-forte); }
-.casino-lever { min-height: 2.75rem; }
+.casino-lever { min-height: 2.75rem; white-space: nowrap; }
+.casino-titre { flex: 1 1 auto; min-width: 0; }
 .casino-message { margin: 0; color: var(--lampe); }
 .casino-message:empty { display: none; }
 .casino-menu { display: flex; flex-wrap: wrap; gap: var(--e-2); }
@@ -38,4 +39,22 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .casino-panneau { transition: opacity var(--duree-effacement, 0.3s) ease; }
+}
+
+/* Téléphone en portrait : le panneau monte en haut, compact, pour laisser voir les rouleaux et les cartes ;
+   les sous-titres descendent en bas. Sur un écran sans survol, l'aide clavier n'a pas lieu d'être. */
+@media (max-width: 40rem) {
+  .casino-panneau {
+    top: var(--e-2); bottom: auto; left: var(--e-2); right: var(--e-2); width: auto;
+    max-height: 42vh; gap: var(--e-1); padding: var(--e-2) var(--e-3); font-size: var(--t-mention);
+  }
+  .casino-titre { font-size: var(--t-texte); }
+  .casino-oeuvre { font-size: var(--t-texte); }
+  /* les boutons d'abord, sous l'en-tête : le résultat et le commentaire défilent en dessous */
+  .casino-tete { order: -2; }
+  .casino-menu { order: -1; }
+  .casino-sous-titres { top: auto; bottom: var(--e-4); font-size: var(--t-texte); }
+}
+@media (hover: none) {
+  .casino-aide { display: none; }
 }
