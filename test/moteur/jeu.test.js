@@ -745,6 +745,25 @@ describe('lancerJeu : le carnet de visite', () => {
   });
 });
 
+describe('lancerJeu : les visites thématiques', () => {
+  it('/musee/?parcours=<id> mène d’œuvre en salle, avec la phrase du gardien', async () => {
+    const fenetre = fausseFenetre({ search: '?parcours=jury' });
+    const visites = [{ id: 'jury', titre: 'La visite du jury', etapes: [{ oeuvre: 'tuile-mer-2034', transition: 'La mer.' }, { salle: 'espace', transition: 'L’espace.' }] }];
+    fenetre.fetch = vi.fn(async (url) => ({ ok: true, json: async () => (String(url) === '/api/musee' ? { salles: [], oeuvres: [], editions: [], visites } : { total: 1 }) }));
+    const { jeu, fenetre: f, images } = lancer({ fenetre });
+    await jeu.fiches;
+    images(2);
+    expect(jeu.guidage.proposition).toMatchObject({ id: 'tuile-mer-2034', transition: 'La mer.' });
+    clavier(f, 'keydown', 'Enter');
+    expect(jeu.guidage.proposition).toMatchObject({ salle: 'espace' });
+    clavier(f, 'keydown', 'Enter');
+    images(1);
+    const finale = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    expect(jeu.moteur.camera.position.z).toBeLessThan(finale.z1);
+    expect(jeu.moteur.camera.position.z).toBeGreaterThan(finale.z0);
+  });
+});
+
 describe('la manette contextuelle', () => {
   it('propose ce qu’il faut selon la situation', () => {
     expect(contexteManette({ guidage: { ouverte: true } })).toMatchObject({ mode: 'question', actions: [{ id: 'a' }, { id: 'menu' }] });
@@ -753,6 +772,7 @@ describe('la manette contextuelle', () => {
     expect(contexteManette({ borne: { titre: 'Parler au guide' } })).toMatchObject({ mode: 'marche', titre: 'Parler au guide', actions: [{ libelle: 'Ouvrir' }] });
     expect(contexteManette({ invite: { libelle: 's’asseoir' } })).toMatchObject({ titre: 's’asseoir', actions: [{ libelle: 'Y aller' }] });
     expect(contexteManette({})).toEqual({ mode: 'marche', titre: '', actions: [] });
+    expect(contexteManette({ assis: true, actionsAssis: [{ id: 'miser', libelle: 'Miser' }] }).actions.map((x) => x.id)).toEqual(['miser', 'menu']);
   });
 
   it('le jeu l’annonce à chaque changement, pas à chaque image', () => {
@@ -764,5 +784,27 @@ describe('la manette contextuelle', () => {
     jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
     images(5);
     expect(recus).toEqual(['marche', 'assis']);
+  });
+});
+
+describe('lancerJeu : assis, la manette parle au module', () => {
+  it('A et les boutons du module vont au module assis ; menu relève toujours', () => {
+    const { jeu, fenetre, images } = lancer();
+    images(4);
+    const recus = [];
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 }, actions: [{ id: 'miser', libelle: 'Miser' }], surAction: (id) => recus.push(id) > 0 });
+    manette(fenetre, { type: 'bouton', id: 'a', appui: true });
+    manette(fenetre, { type: 'bouton', id: 'miser', appui: true });
+    manette(fenetre, { type: 'bouton', id: 'miser', appui: false });
+    expect(recus).toEqual(['a', 'miser']);
+    const allumee = jeu.torche.allumee;
+    manette(fenetre, { type: 'bouton', id: 'lampe', appui: true });
+    expect(recus).toEqual(['a', 'miser', 'lampe']);
+    expect(jeu.torche.allumee).toBe(allumee);
+    manette(fenetre, { type: 'bouton', id: 'menu', appui: true });
+    expect(jeu.modules.assise.assis).toBe(false);
+    // debout, un id inconnu ne fait rien
+    manette(fenetre, { type: 'bouton', id: 'miser', appui: true });
+    expect(recus).toHaveLength(3);
   });
 });

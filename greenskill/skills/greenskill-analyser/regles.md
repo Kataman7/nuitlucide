@@ -207,6 +207,14 @@ Une boucle de rendu tourne 60 à 120 fois par seconde. Tout ce qui y est fait se
 - Correctif : `import debounce from 'lodash-es/debounce';` ou l'API native (`structuredClone`, `Intl.DateTimeFormat`, `Array.prototype.flat`).
 - Mesure : poids du paquet (Ko compressés) avant/après.
 
+### `revalidation-sans-empreinte` : page en `no-cache` sans ETag
+- Ressource : réseau. Gravité moyenne. Contexte : serveur ou Worker. Langage : JS.
+- Fautif : `res.set('Cache-Control', 'no-cache')` avec `app.set('etag', false)`, ou `new Response(html, { headers: { 'Cache-Control': 'no-cache' } })` sans `ETag`.
+- Pourquoi : `no-cache` veut dire « redemande-moi avant d'utiliser ta copie ». Sans empreinte (ETag) ni date (`Last-Modified`), le serveur ne peut pas répondre 304 « rien n'a changé » : la page entière repart à chaque visite.
+- Correctif : garder l'ETag de l'origine quand on réécrit la réponse (proxy, Worker, réécriture HTML d'un CDN), ou en calculer un ; ne pas désactiver celui d'Express.
+- Cas mesuré (Nuit Lucide, 3 décembre) : des réglages du CDN qui réécrivaient le HTML retiraient l'ETag ; une revisite de la visite sans 3D transférait 41 Ko, dont 35 Ko pour la page. ETag rétabli : 304 sans corps, revisite à 6 Ko.
+- Mesure : `curl -sI -H "Accept: text/html" <url>` doit montrer un `ETag` ; revisite avec `If-None-Match` : 304 et 0 octet.
+
 ## 4. Calcul et mémoire
 
 ### `concat-boucle` : concaténation de chaînes dans une boucle
