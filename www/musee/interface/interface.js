@@ -168,10 +168,15 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       const p = ctx.joueur.position;
       suivi.maj(dt, p.x, p.z, planConnu?.places ?? VIDE);
       progression?.maj(dt, p.x, p.z, ctx.joueur.cap, Boolean(ctx.assise?.assis));
-      const leve = !voile || voile.classList.contains('leve');
-      if (visiteGardee && leve && !reprise) reprise = this.proposerReprise(ctx);
-      if (didacticiel?.actif) didacticiel.maj(dt, p.x, p.z, ctx.joueur.cap);
-      else if (didacticiel && !didacticiel.fini && leve) {
+      if (didacticiel?.actif) {
+        didacticiel.maj(dt, p.x, p.z, ctx.joueur.cap);
+        return false;
+      }
+      // le rideau n'est relu que tant qu'une question ou le didacticiel attendent
+      const attendu = visiteGardee || (didacticiel && !didacticiel.fini);
+      if (!attendu || (voile && !voile.classList.contains('leve'))) return false;
+      if (visiteGardee && !reprise) reprise = this.proposerReprise(ctx);
+      else if (didacticiel && !didacticiel.fini) {
         attente += dt;
         if (attente >= ATTENTE_DIDACTICIEL) didacticiel.demarrer();
       }
