@@ -324,6 +324,22 @@ export const REGLES_FICHIER = [
     },
   },
   {
+    id: 'revalidation-sans-empreinte',
+    titre: 'Page en no-cache sans empreinte de version (ETag)',
+    ressource: 'réseau',
+    gravite: 'moyenne',
+    langages: JS,
+    correctif: 'Garder ou calculer un ETag pour toute réponse en no-cache : sans lui, pas de 304, et la page entière repart à chaque visite.',
+    verifier(analyse) {
+      const t = analyse.texte;
+      if (!/no-cache/i.test(t)) return [];
+      const etagCoupe = /['"]etag['"]\s*,\s*false|\betag\s*:\s*false/i.test(t);
+      const reponseFaite = /\bnew\s+Response\s*\(/.test(t) && !/etag|last-modified/i.test(t);
+      if (!etagCoupe && !reponseFaite) return [];
+      return [analyse.lignes.findIndex((l) => /no-cache/i.test(l)) + 1];
+    },
+  },
+  {
     id: 'minuterie-sans-arret',
     titre: 'Minuterie jamais arrêtée',
     ressource: 'CPU',

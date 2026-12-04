@@ -207,6 +207,15 @@ describe('règles JavaScript et 3D', () => {
     ]);
   });
 
+  it('repère une page en no-cache qui ne peut pas répondre 304', () => {
+    const worker = "return new Response(html, { headers: { 'Cache-Control': 'no-cache' } });";
+    expect(regles(worker)).toEqual(['revalidation-sans-empreinte']);
+    expect(regles("app.set('etag', false);\nres.set('Cache-Control', 'no-cache').send(page);")).toEqual(['revalidation-sans-empreinte']);
+    // l'ETag est gardé, ou Express garde le sien : rien à signaler
+    expect(regles("return new Response(html, { headers: { 'Cache-Control': 'no-cache', ETag: e } });")).toEqual([]);
+    expect(regles("res.set('Cache-Control', 'no-cache').send(page);")).toEqual([]);
+  });
+
   it('repère copie JSON, interrogation périodique et minuterie sans arrêt', () => {
     expect(regles('const b = JSON.parse(JSON.stringify(a));')).toContain('json-clone');
     const polling = "setInterval(() => {\n  fetch('/etat');\n}, 1000);";
