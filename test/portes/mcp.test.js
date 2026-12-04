@@ -33,7 +33,7 @@ describe('protocole', () => {
 
   it('propose des invites et des ressources', async () => {
     const { app } = appMcp();
-    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'reussite_reelle', 'trois_heures_du_matin']);
+    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'reussite_reelle', 'souvenir_du_futur', 'trois_heures_du_matin']);
     const visite = await rpc(app, 'prompts/get', { name: 'visite_guidee', arguments: { theme: 'Espace' } });
     expect(visite.body.result.messages[0].content.text).toContain('Espace');
     const nuit = await rpc(app, 'prompts/get', { name: 'trois_heures_du_matin' });
@@ -60,7 +60,7 @@ describe('protocole', () => {
     const modeles = (await rpc(app, 'resources/templates/list')).body.result.resourceTemplates;
     expect(modeles.map((m) => m.uriTemplate)).toEqual(['musee://oeuvre/{id}']);
     const liste = (await rpc(app, 'resources/list')).body.result.resources.map((r) => r.uri);
-    expect(liste).toHaveLength(2 + 7);
+    expect(liste).toHaveLength(3 + 7);
     expect(liste).toContain('musee://oeuvre/jardin-orbital');
     const completion = await rpc(app, 'completion/complete', { ref: { type: 'ref/resource', uri: 'musee://oeuvre/{id}' }, argument: { name: 'id', value: 'Jar' } });
     expect(completion.body.result.completion.values).toEqual(['jardin-orbital']);

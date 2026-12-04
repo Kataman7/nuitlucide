@@ -10,6 +10,8 @@ import {
   monterCarte,
   pointEntree,
   RECUL,
+  rectEcran,
+  angleEcran,
   versEcran,
   versMonde,
   zonesDuPlan,
@@ -80,6 +82,27 @@ describe('le plan du musée : géométrie', () => {
     const [x, z] = versMonde(c, ...versEcran(c, -8, -15));
     expect(x).toBeCloseTo(-8);
     expect(z).toBeCloseTo(-15);
+  });
+
+  it('sur une toile haute, garde le nord en haut', () => {
+    const b = bornes(zonesDuPlan(plan));
+    const c = cadrer(b, 340, 700, 10);
+    expect(c.couche).toBe(false);
+    const [, vSud] = versEcran(c, 0, 9);
+    const [, vNord] = versEcran(c, 0, -73);
+    expect(vNord).toBeLessThan(vSud);
+    const [x, z] = versMonde(c, ...versEcran(c, -8, -15));
+    expect(x).toBeCloseTo(-8);
+    expect(z).toBeCloseTo(-15);
+    const [rx, ry, rl, rh] = rectEcran(c, ouest);
+    expect(rl / rh).toBeCloseTo(14 / 11);
+    expect([rx, ry]).toEqual(versEcran(c, -17, -21));
+    // regard vers le nord : vers le haut de la toile ; couchée, vers la droite
+    expect(angleEcran(c, 0)).toBeCloseTo(-Math.PI / 2);
+    expect(angleEcran(cadrer(b, 820, 340), 0)).toBeCloseTo(0);
+    const [cx, cy, cl] = rectEcran(cadrer(b, 820, 340), ouest);
+    expect(cl).toBeGreaterThan(0);
+    expect(Number.isFinite(cx + cy)).toBe(true);
   });
 
   it('lit les lucioles retrouvées et les jetons de couleur', () => {
