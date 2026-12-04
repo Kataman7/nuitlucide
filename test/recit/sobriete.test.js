@@ -41,7 +41,7 @@ describe('page « Sobriété »', () => {
     expect(doc.getElementById('reste')).not.toBeNull();
     const commande = [...doc.querySelectorAll('#methode ~ p code')].map((c) => c.textContent).find((c) => c.includes('mesurer.mjs'));
     const options = lireArguments(commande.match(/"[^"]*"|\S+/g).slice(2).map((a) => a.replaceAll('"', '')));
-    expect(options).toMatchObject({ url: 'https://nuitlucide.fr/musee/', cliquer: '#entrer', attenteMs: 15000 });
+    expect(options).toMatchObject({ url: 'https://nuitlucide.fr/musee/', cliquer: '#entrer-sans-son', attenteMs: 15000 });
   });
 
   it('ne pointe que vers des pages et des sections du README qui existent', () => {
