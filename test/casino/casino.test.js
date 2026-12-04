@@ -58,7 +58,7 @@ describe('les machines à sous', () => {
     expect(ctx.assises[0].position.y).toBeGreaterThan(1);
     expect(c.assis).toEqual({ type: 'machine', i: 0 });
     expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(AIDE.machine);
-    expect(boutons(ctx)).toEqual(['tirer']);
+    expect(boutons(ctx)).toEqual(['moins', 'tirer', 'plus']);
     // un second geste pendant qu'on est assis ne rassoit pas
     c.asseoirTable(0);
     expect(c.assis.type).toBe('machine');
@@ -103,7 +103,7 @@ describe('les machines à sous', () => {
   it('sans jeton, la machine dit comment en gagner', async () => {
     const { ctx, c } = await monter({ caisse: caisseMemoire(0) });
     c.asseoirMachine(1);
-    expect(ctx.ui.querySelector('.casino-action').disabled).toBe(true);
+    expect(ctx.ui.querySelector('.casino-action[data-action="tirer"]').disabled).toBe(true);
     expect(c.machines.lancer()).toBe(false);
     expect(ctx.ui.querySelector('.casino-message').textContent).toMatch(/Réveille un souvenir/);
   });
@@ -150,7 +150,8 @@ describe('la table de blackjack', () => {
     expect(c.table.vue.manche).toBe(2);
     c.lever();
     expect(c.table.place).toBe(-1);
-    expect(ctx.ui.querySelector('.casino-sous-titres').textContent).toMatch(/Au revoir/);
+    // le croupier parle moins : « Au revoir » se tait, le panneau se ferme
+    expect(ctx.ui.querySelector('.casino-panneau').hidden).toBe(true);
   });
   it('sans assez de jetons, le croupier le dit et rien n’est misé', async () => {
     const { ctx, c, caisse } = await monter({ caisse: caisseMemoire(1) });

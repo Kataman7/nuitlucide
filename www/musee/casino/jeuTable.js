@@ -47,6 +47,8 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
   let vue = null;
   let piles = [];
   let t = 0;
+  // la mise que le téléphone règle (Miser −, Miser +) avant de jouer
+  let miseChoisie = MISES[0];
   let enMouvement = false;
   let numero = 0;
   // les cartes partent du sabot ; à chacune, le croupier tend le bras
@@ -109,6 +111,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     if (!source || !vue) return;
     if (id.startsWith('miser-')) {
       const n = Number(id.slice(6));
+      miseChoisie = n;
       if (caisse.jetons < n) {
         voix.dire('sans-jetons', t);
         return;
@@ -179,6 +182,19 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     },
     get source() {
       return source;
+    },
+    get miseChoisie() {
+      return miseChoisie;
+    },
+    // Change la mise choisie d'un cran, de 1 à 10 jetons ; rend la nouvelle mise.
+    miser(sens) {
+      miseChoisie = Math.min(10, Math.max(1, miseChoisie + sens));
+      menu();
+      return miseChoisie;
+    },
+    // Joue la mise choisie (mise de la manche, ou « Rejouer »).
+    jouer() {
+      choisir(`miser-${miseChoisie}`);
     },
     asseoir(i) {
       place = i;

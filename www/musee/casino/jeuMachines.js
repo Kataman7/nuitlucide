@@ -2,7 +2,7 @@
 // rouleaux tournent sur la machine 3D et s'arrêtent sur une vraie œuvre du musée. Le tirage, les
 // raretés, la garantie et l'album sont ceux de la machine à souvenirs (www/machine.js) : même
 // caisse, même album. Le guide (une IA qui consulte le musée) commente l'œuvre tirée.
-import { GAINS, GARANTIE, NOMS_RARETE, reglerTirage, tirer } from '../../machine.js';
+import { DOUBLON, GAINS, GARANTIE, NOMS_RARETE, reglerTirage, tirer } from '../../machine.js';
 import { angleA, angleCible, dureeRouleau, faceDe, valeursPour } from './rouleaux.js';
 import { pluriel } from './interface.js';
 import { commentaireGuide } from './souvenir.js';
@@ -11,6 +11,8 @@ export const DUREE_LEVIER = 0.5;
 export const DUREE_JACKPOT = 4;
 // Éclat des bandeaux : au repos, machine occupée, jackpot.
 export const ECLAT = { repos: 0.35, assis: 0.7, jackpot: 1 };
+// La mise d'un tirage : de 1 à 5 jetons ; les gains (rareté, doublon) sont multipliés d'autant.
+export const MISE_MACHINE = { min: 1, max: 5 };
 
 // Courbe du levier : il descend vite puis remonte (0 → 1 → 0 sur DUREE_LEVIER).
 export function courseLevier(t) {
@@ -30,15 +32,32 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
   const etats = Array.from({ length: nombre }, () => ({ phase: 'repos', t: 0, depart: [0, 0, 0], cible: [0, 0, 0], arretes: 0, oeuvre: null, regle: null, jackpot: -1 }));
   let assise = -1;
   let numero = 0;
+  let mise = MISE_MACHINE.min;
+  const payer = (n) => (typeof caisse.miser === 'function' ? caisse.miser(n, 'tirage') : n === 1 && caisse.depenser());
 
   const menu = () => {
     const e = etats[assise];
     const occupe = e && e.phase !== 'repos';
-    ui.menu([{ id: 'tirer', libelle: caisse.jetons > 0 ? 'Tirer le levier, 1 jeton' : 'Il te manque un jeton', actif: !occupe && caisse.jetons > 0 }], (id) => {
-      if (id === 'tirer') lancer();
-    });
+    ui.menu(
+      [
+        { id: 'moins', libelle: 'Miser −', actif: !occupe && mise > MISE_MACHINE.min },
+        { id: 'tirer', libelle: caisse.jetons >= mise ? `Tirer le levier, ${pluriel(mise, 'jeton')}` : `Il te manque ${pluriel(mise - caisse.jetons, 'jeton')}`, actif: !occupe && caisse.jetons >= mise },
+        { id: 'plus', libelle: 'Miser +', actif: !occupe && mise < MISE_MACHINE.max },
+      ],
+      (id) => {
+        if (id === 'tirer') lancer();
+        else miser(id === 'plus' ? 1 : -1);
+      },
+    );
     ui.jetons(caisse.jetons);
   };
+
+  // Change la mise d'un cran (sens +1 ou −1), entre 1 et 5 jetons.
+  function miser(sens) {
+    mise = Math.min(MISE_MACHINE.max, Math.max(MISE_MACHINE.min, mise + sens));
+    if (assise >= 0) menu();
+    return mise;
+  }
 
   async function commenter(oeuvre, n) {
     const { texte, source } = await commentaireGuide({ oeuvre, musee, caisse, demanderGuide });
@@ -49,7 +68,7 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
   function lancer() {
     const e = etats[assise];
     if (!e || e.phase !== 'repos' || !musee.oeuvres.length) return false;
-    if (!caisse.depenser()) {
+    if (!payer(mise)) {
       ui.message('Il te manque un jeton. Réveille un souvenir avec ta lampe : un jeton par souvenir.');
       voix?.dire('sans-jetons', e.t);
       menu();
@@ -61,6 +80,7 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
     Object.assign(e, {
       phase: 'levier',
       t: 0,
+      mise,
       oeuvre,
       regle: reglerTirage(oeuvre, caisse.album),
       depart: [...angles[assise]],
@@ -78,7 +98,8 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
     const e = etats[i];
     const { oeuvre, regle } = e;
     caisse.collecter(oeuvre.id, regle.legendaire);
-    if (regle.gagne) caisse.ajouter(regle.gagne);
+    const m = e.mise ?? 1;
+    if (regle.gagne) caisse.ajouter(regle.gagne * m);
     e.phase = 'repos';
     if (regle.legendaire) {
       e.jackpot = 0;
@@ -86,8 +107,8 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
       voix?.dire('jackpot', 0);
       void debloquer('jackpot');
     }
-    const gains = [regle.nouveau ? 'Nouveau dans ton album.' : 'Déjà dans ton album : la machine te rend un jeton.'];
-    if (GAINS[oeuvre.rarete]) gains.push(`+${pluriel(GAINS[oeuvre.rarete], 'jeton')} pour la rareté.`);
+    const gains = [regle.nouveau ? 'Nouveau dans ton album.' : `Déjà dans ton album : la machine te rend ${pluriel(DOUBLON * m, 'jeton')}.`];
+    if (GAINS[oeuvre.rarete]) gains.push(`+${pluriel(GAINS[oeuvre.rarete] * m, 'jeton')} pour la rareté${m > 1 ? ` (mise × ${m})` : ''}.`);
     ui.message(`${regle.legendaire ? 'Jackpot ! ' : ''}${NOMS_RARETE[oeuvre.rarete]} : ${oeuvre.titre}.`);
     ui.resultat({
       rarete: regle.legendaire ? 'Jackpot, légendaire' : NOMS_RARETE[oeuvre.rarete],
@@ -114,6 +135,10 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
     },
     lancer,
     menu,
+    miser,
+    get mise() {
+      return mise;
+    },
     etat: (i) => etats[i],
     angles: (i) => angles[i],
     // À chaque image ; rend vrai si quelque chose bouge (le moteur dessine alors à pleine cadence).
