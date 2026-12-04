@@ -85,7 +85,7 @@ describe('le succès annoncé au panneau', () => {
     const c = await module.monter(ctx);
     c.asseoirMachine(0);
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { id: 'curiosite', titre: 'Curieux' } }));
-    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès « Curieux » : +0 jeton.');
+    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès «\u00a0Curieux\u00a0»\u00a0: +0 jeton.');
     module.demonter();
   });
 });

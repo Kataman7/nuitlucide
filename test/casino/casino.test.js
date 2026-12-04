@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
-import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
+import { chargerStyle, creerInterface, pluriel, typo, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
 import { caisseMemoire, fauxCtx, fauxWS, MUSEE } from './aides.js';
@@ -57,7 +57,9 @@ describe('les machines à sous', () => {
     ctx.interactionsFaites[0].action();
     expect(ctx.assises[0].position.y).toBeGreaterThan(1);
     expect(c.assis).toEqual({ type: 'machine', i: 0 });
-    expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(AIDE.machine);
+    // l'aide affichée suit la typographie française (insécable avant les deux-points)
+    expect(ctx.ui.querySelector('.casino-aide').textContent).toBe(typo(AIDE.machine));
+    expect(ctx.ui.querySelector('.casino-aide').textContent).toContain('Entrée\u00a0:');
     expect(boutons(ctx)).toEqual(['moins', 'tirer', 'plus']);
     // un second geste pendant qu'on est assis ne rassoit pas
     c.asseoirTable(0);
@@ -89,7 +91,7 @@ describe('les machines à sous', () => {
     expect(debloques).toEqual(['jackpot']);
     // le succès débloqué s'annonce au panneau
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { id: 'jackpot', titre: 'Jackpot', jetons: 2 } }));
-    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès « Jackpot » : +2 jetons.');
+    expect(ctx.ui.querySelector('.casino-message').textContent).toBe('Succès «\u00a0Jackpot\u00a0»\u00a0: +2 jetons.');
     expect(ctx.ui.querySelector('.casino-resultat').dataset.rarete).toBe('Jackpot, légendaire');
     await vi.waitFor(() => expect(ctx.ui.querySelector('.casino-source').textContent).toMatch(/écrit à l’avance/));
     tourner(c, DUREE_JACKPOT + 0.5);
@@ -221,6 +223,35 @@ describe('le carnet de succès', () => {
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: { titre: 'X', jetons: 1 } }));
     expect(ctx.ui.querySelector('.casino-message').textContent).toBe('');
     document.dispatchEvent(new CustomEvent('succes-debloque', { detail: null }));
+  });
+});
+
+describe('la typographie française des textes affichés', () => {
+  it('insécable avant « : ; ! ? », à l’intérieur des guillemets, sans toucher aux adresses ni aux heures', () => {
+    const n = '\u00a0';
+    expect(typo('Commune : Le pavé')).toBe(`Commune${n}: Le pavé`);
+    expect(typo('Carte ?')).toBe(`Carte${n}?`);
+    expect(typo('Vingt et un !')).toBe(`Vingt et un${n}!`);
+    expect(typo('Rien ; fin')).toBe(`Rien${n}; fin`);
+    expect(typo('Succès « Jackpot » : +2')).toBe(`Succès «${n}Jackpot${n}»${n}: +2`);
+    expect(typo('Pot: 3')).toBe(`Pot${n}: 3`);
+    expect(typo('https://nuitlucide.fr/musee/')).toBe('https://nuitlucide.fr/musee/');
+    expect(typo('ouvert de 16:39 à 8:01')).toBe('ouvert de 16:39 à 8:01');
+    expect(typo('?début')).toBe('?début');
+    expect(typo(`déjà${n}: bon`)).toBe(`déjà${n}: bon`);
+    expect(typo(null)).toBeNull();
+  });
+  it('le panneau l’applique à ses messages, résultats, commentaires et sous-titres', () => {
+    const calque = document.createElement('div');
+    const ui = creerInterface(calque);
+    ui.message('Pot : 3');
+    ui.resultat({ rarete: 'Commune', titre: 'Le pavé : un toit', gain: 'Nouveau !' });
+    ui.commentaire('Pourquoi ? Parce que.', 'Source : le guide');
+    ui.sousTitre('Carte ?');
+    const textes = [...calque.querySelectorAll('p, h3')].map((e) => e.textContent).join(' | ');
+    expect(textes).not.toMatch(/ [:;!?]/);
+    expect(textes).toContain('Pot\u00a0: 3');
+    expect(calque.querySelector('.casino-sous-titres').textContent).toBe('Carte\u00a0?');
   });
 });
 

@@ -5,10 +5,22 @@
 
 export const URL_STYLE = '/musee/casino/casino.css';
 
+// Typographie française : espace insécable avant « : ; ! ? » et à l'intérieur des guillemets « ».
+// Tout texte affiché par le casino passe par ici, y compris ceux qui viennent des données ou du guide.
+export const INSECABLE = '\u00a0';
+export function typo(texte) {
+  if (typeof texte !== 'string') return texte;
+  return texte
+    .replace(/[ \u00a0\u202f]*([:;!?»])/g, (m, signe, i) => (i === 0 ? signe : `${INSECABLE}${signe}`))
+    .replace(/«[ \u00a0\u202f]*/g, `«${INSECABLE}`)
+    // pas d'espace devant les deux-points d'une adresse ou d'une heure (https://, 16:39)
+    .replace(new RegExp(`(\\w)${INSECABLE}:(?=//|\\d)`, 'g'), '$1:');
+}
+
 function el(doc, balise, classe, texte) {
   const e = doc.createElement(balise);
   if (classe) e.className = classe;
-  if (texte !== undefined) e.textContent = texte;
+  if (texte !== undefined) e.textContent = typo(texte);
   return e;
 }
 
@@ -65,8 +77,8 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     racine,
     ouvrir(nom, ligneAide, quandLever = () => {}) {
       surLever = quandLever;
-      titre.textContent = nom;
-      aide.textContent = ligneAide;
+      titre.textContent = typo(nom);
+      aide.textContent = typo(ligneAide);
       racine.hidden = false;
     },
     fermer() {
@@ -79,7 +91,7 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
       jetons.textContent = pluriel(n, 'jeton');
     },
     message(texte) {
-      message.textContent = texte ?? '';
+      message.textContent = typo(texte ?? '');
     },
     // actions : [{ id, libelle, actif = true }] ; le premier actif est choisi.
     menu(actions, quand) {
@@ -135,15 +147,15 @@ export function creerInterface(calque, doc = calque.ownerDocument) {
     commentaire(texte, source) {
       const c = resultat.querySelector('.casino-commentaire');
       const s = resultat.querySelector('.casino-source');
-      if (c) c.textContent = texte;
-      if (s) s.textContent = source;
+      if (c) c.textContent = typo(texte);
+      if (s) s.textContent = typo(source);
     },
     cacherResultat() {
       resultat.hidden = true;
     },
     sousTitre(texte) {
       sousTitres.hidden = !texte;
-      sousTitres.textContent = texte ?? '';
+      sousTitres.textContent = typo(texte ?? '');
     },
     jeter() {
       racine.remove();
