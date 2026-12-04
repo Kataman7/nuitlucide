@@ -82,11 +82,21 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
   const tampons = new Map();
 
   let audio = null;
+  // la file du musée peut faire attendre la réplique : la mâchoire part quand la lecture commence
+  let enFile = false;
+  let recaler = false;
   async function jouerSon(entree, n) {
     if (!actif || !entree?.url) return;
     // la file de voix du musée : une seule voix à la fois, le croupier passe après le réveil d'une œuvre
     if (lecteur?.dire) {
-      if (lecteur.actif !== false) lecteur.dire(entree.url, { priorite: 'croupier', texte: entree.texte });
+      if (lecteur.actif === false) return;
+      enFile = true;
+      try {
+        await lecteur.dire({ url: entree.url, texte: entree.texte, duree: entree.duree, priorite: 'croupier' });
+      } catch {
+        // la file a refusé ou abandonné la réplique : la mâchoire part tout de suite
+      }
+      if (n === numero) recaler = true;
       return;
     }
     if (lecteur?.jouer) {
@@ -141,6 +151,13 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
     // À chaque image : l'ouverture de la bouche ; la réplique finie, le sous-titre reste 2 s puis s'efface.
     amplitude(t) {
       if (!actuelle) return 0;
+      if (recaler) {
+        debut = t;
+        recaler = false;
+        enFile = false;
+      }
+      // en attente dans la file : bouche fermée, le sous-titre est déjà là
+      if (enFile) return 0;
       const ecoule = t - debut;
       if (ecoule > actuelle.duree + 2) {
         actuelle = null;

@@ -260,9 +260,31 @@ describe('la manette contextuelle du téléphone', () => {
 });
 
 describe('les voix par le lecteur', () => {
-  it('la file de voix du musée : le croupier passe par dire(), seulement pour les répliques utiles', () => {
+  it('la file de voix du musée : la mâchoire attend le début de la lecture', async () => {
+    let commencer;
+    const lecteur = { actif: true, dire: () => new Promise((ok) => { commencer = ok; }) };
+    const v = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Vous gagnez.', duree: 1, enveloppe: [1, 1, 1, 1] } }, lecteur, essentielles: new Set(['gagne']) });
+    v.dire('gagne', 0);
+    // la réplique attend dans la file : bouche fermée
+    expect(v.amplitude(0.05)).toBe(0);
+    expect(v.amplitude(3)).toBe(0);
+    commencer();
+    await Promise.resolve();
+    await Promise.resolve();
+    // la lecture commence à t = 5 : l'enveloppe part de là
+    expect(v.amplitude(5)).toBe(1);
+    expect(v.amplitude(5.05)).toBe(1);
+    // une file qui refuse : la mâchoire part quand même
+    const refus = creerVoix({ manifeste: { gagne: { url: '/g.mp3', enveloppe: [1, 1] } }, lecteur: { dire: () => Promise.reject(new Error('pleine')) } });
+    refus.dire('gagne', 0);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(refus.amplitude(1)).toBe(1);
+  });
+  it('la file de voix du musée : le croupier passe par dire(), seulement pour les répliques utiles', async () => {
     const dits = [];
-    const lecteur = { actif: true, dire: (url, o) => dits.push([url, o.priorite]), jouer: () => { throw new Error('jamais'); } };
+    const lecteur = { actif: true, dire: (o) => dits.push([o.url, o.priorite]), jouer: () => { throw new Error('jamais'); } };
     const titres = [];
     const v = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Vous gagnez.' }, carte: { url: '/c.mp3' } }, lecteur, essentielles: new Set(['gagne']), sousTitre: (t) => titres.push(t) });
     expect(v.dire('carte', 0)).toBeNull();
