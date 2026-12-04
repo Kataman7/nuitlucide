@@ -71,6 +71,7 @@ export function pageAccueil(musee, { site }) {
       { label: 'Le musée en 3D', url: `${adresse}/musee/` },
       { label: 'La visite sans 3D', url: `${adresse}/visite` },
       { label: 'Le labo de vérification', url: `${adresse}/labo` },
+      { label: 'Les souvenirs du futur des visiteurs', url: `${adresse}/exposition` },
       { label: 'Le serveur MCP', url: `${adresse}/mcp` },
       { label: 'Les souvenirs réveillés', url: `${adresse}/api/souvenirs` },
       { label: 'Les collections en JSON', url: `${adresse}/api/musee` },
