@@ -105,12 +105,20 @@ export function chargerMusee({ oeuvres = lire('oeuvres.json'), salles = lire('sa
   const parId = new Map(oeuvres.map((o) => [o.id, o]));
   const salleDe = new Map(salles.map((s) => [s.id, s]));
   const triees = [...salles].sort((a, b) => a.ordre - b.ordre);
+  // Les œuvres d'une salle ne changent pas : on les indexe une fois, plutôt que
+  // de refiltrer toute la collection à chaque page de visite.
+  const parSalle = new Map();
+  for (const o of oeuvres) {
+    const liste = parSalle.get(o.salle);
+    if (liste) liste.push(o);
+    else parSalle.set(o.salle, [o]);
+  }
   return {
     oeuvres,
     salles: triees,
     oeuvre: (id) => parId.get(String(id)) ?? null,
     salle: (id) => salleDe.get(String(id)) ?? null,
-    oeuvresDe: (idSalle) => oeuvres.filter((o) => o.salle === idSalle),
+    oeuvresDe: (idSalle) => parSalle.get(String(idSalle)) ?? [],
     sallesThematiques: () => triees.filter((s) => s.type === 'theme'),
   };
 }

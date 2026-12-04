@@ -86,6 +86,10 @@ describe('le chargeur', () => {
     expect(musee.salle('nulle-part')).toBeNull();
   });
 
+  it('garde les œuvres d’une salle non modifiables', () => {
+    expect(Object.isFrozen(musee.oeuvresDe('espace'))).toBe(true);
+  });
+
   it('refuse des données non conformes', () => {
     const casse = valide();
     delete casse.racine.source;
