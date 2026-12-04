@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
-import { lignePoker } from '../../www/musee/casino/jeuPoker.js';
+import { boutonDonneur, lignePoker } from '../../www/musee/casino/jeuPoker.js';
 import { creerPokerSolo, phraseGeste } from '../../www/musee/casino/pokerSolo.js';
 import { caisseMemoire, fauxCtx, MUSEE } from './aides.js';
 
@@ -58,6 +58,13 @@ describe('la partie contre les automates', () => {
       expect(p.evenements().at(-1).raison).toMatch(/plus de jetons/);
     }
     expect(p.recaver(0)).toBe(false);
+  });
+  it('le bouton du donneur se pose à côté des jetons de la place, vers le centre', () => {
+    const b = boutonDonneur({ jetons: { x: 0, z: 1 } }, { x: 0, z: 0 });
+    expect(b.z).toBeCloseTo(0.88);
+    expect(Math.abs(b.x)).toBeCloseTo(0.14);
+    // place au centre de la table (cas dégénéré) : le bouton reste sur les jetons
+    expect(boutonDonneur({ jetons: { x: 1, z: 1 } }, { x: 1, z: 1 })).toEqual({ x: 1, z: 1 });
   });
   it('phrases des gestes, ligne d’état', () => {
     expect(phraseGeste('Ada', 'relance', 8)).toBe('Ada relance à 8.');

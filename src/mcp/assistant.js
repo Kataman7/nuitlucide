@@ -86,6 +86,7 @@ export function outilsDuGuide({ reveil = false, visite = false } = {}) {
       ['composer_visite_guidee', visite],
       // Le visiteur du site est déjà devant son écran : guider à distance sert aux assistants venus d'ailleurs.
       ['guider_visite', false],
+      ['deposer_souvenir_futur', false], // sur le site, le souvenir se dépose à la borne de la baie
     ]
       .filter(([, ouvert]) => !ouvert)
       .map(([nom]) => [nom, { enabled: false }]),
