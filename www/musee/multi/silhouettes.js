@@ -98,6 +98,9 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
 
   return {
     groupe,
+    // le Veilleur repose la lampe et le faisceau au foyer de sa lanterne, après maj
+    lampes,
+    faisceaux,
     /** autres : [{ v: [x, y, z, lacet, tangage, lampe] }] déjà lissés. */
     maj(autres, compte = autres.length) {
       const n = Math.min(compte, max);

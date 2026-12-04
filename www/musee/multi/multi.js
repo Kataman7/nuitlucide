@@ -9,7 +9,7 @@ import { lirePosition } from './protocole.js';
 import { creerRepere, pointVise } from './repere.js';
 import { ouvrirReseau } from './reseau.js';
 import { MAX_AUTRES, creerSilhouettes } from './silhouettes.js';
-import { creerVeilleurs, piecesDuVeilleur } from './veilleur.js';
+import { creerVeilleurs, foyerDuVeilleur, piecesDuVeilleur } from './veilleur.js';
 
 const VISEE_MS = 200;
 const DUREE_SIGNE = 2500;
@@ -97,7 +97,7 @@ export function brancherMulti(
       .then((modele) => {
         const pieces = modele && !arrete ? piecesDuVeilleur(THREE, modele) : [];
         if (!pieces.length) return;
-        const veilleurs = creerVeilleurs(THREE, pieces, { ...teintes, eclairer });
+        const veilleurs = creerVeilleurs(THREE, pieces, { ...teintes, eclairer, foyer: foyerDuVeilleur(THREE, modele) });
         avatars.liberer();
         avatars = veilleurs;
         scene.add(avatars.groupe);

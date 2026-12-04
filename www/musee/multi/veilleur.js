@@ -12,6 +12,7 @@ export const BALANCEMENT = { 'bras-gauche': 1, 'bras-droit': -0.3, 'jambe-gauche
 export const PALETTE = [0xd3f06a, 0x7fd6ff, 0xffb36b, 0xe98bd8, 0x9df2c3, 0xf2e27f];
 export const couleurVisiteur = (i) => PALETTE[((Math.trunc(i) % PALETTE.length) + PALETTE.length) % PALETTE.length];
 export const TEINTE = 'teinte';
+export const FLAMME = 'flamme'; // verre émissif de la lanterne : il brille seul, et s'éteint avec la lampe
 const FOULEE = 1.4; // mètres pour un cycle complet de pas
 const ANGLE_MAX = 0.85; // radians, en course
 const MARCHE = 1.4; // m/s
@@ -21,6 +22,21 @@ export const urlVeilleur = (manifeste) => manifeste?.personnages?.veilleur?.glb 
 
 /** Ampleur du balancement (radians) pour une vitesse (m/s) : nulle à l'arrêt, plus grande en courant. */
 export const ampleur = (vitesse) => (vitesse < 0.15 ? 0 : Math.min(ANGLE_MAX, (0.45 * vitesse) / MARCHE));
+
+/** Le foyer de la lanterne (nœud « foyer ») : son membre, et sa position dans le repère de ce membre. */
+export function foyerDuVeilleur(THREE, racine) {
+  const foyer = racine.getObjectByName('foyer');
+  if (!foyer) return null;
+  racine.updateMatrixWorld(true);
+  let noeud = foyer.parent;
+  while (noeud && noeud !== racine && !MEMBRES.includes(noeud.name)) noeud = noeud.parent;
+  const articulation = noeud && noeud !== racine ? noeud : racine;
+  return {
+    membre: articulation === racine ? 'corps' : articulation.name,
+    position: new THREE.Vector3().setFromMatrixPosition(articulation.matrixWorld.clone().invert().multiply(foyer.matrixWorld)),
+    pivot: racine.matrixWorld.clone().invert().multiply(articulation.matrixWorld),
+  };
+}
 
 /**
  * Découpe la scène du GLB en pièces : { membre, geometrie (dans le repère de son articulation), materiau, pivot
@@ -46,7 +62,7 @@ export function piecesDuVeilleur(THREE, racine) {
   return pieces;
 }
 
-export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () => {}, lampe = 0xffd49a, luciole = 0xd3f06a } = {}) {
+export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () => {}, lampe = 0xffd49a, luciole = 0xd3f06a, foyer = null } = {}) {
   const groupe = new THREE.Group();
   groupe.name = 'visiteurs';
   // la lampe tenue et son faisceau restent ceux des silhouettes, sans leur corps
@@ -55,7 +71,10 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
   const blanc = new THREE.Color(1, 1, 1);
   const parts = pieces.map((p) => {
     const materiau = p.materiau.clone();
-    eclairer(materiau);
+    const flamme = p.materiau.name === FLAMME;
+    if (!flamme) eclairer(materiau);
+    // l'atlas en pixel art reste net de près
+    for (const carte of [materiau.map, materiau.emissiveMap]) if (carte) carte.magFilter = THREE.NearestFilter;
     const mesh = new THREE.InstancedMesh(p.geometrie, materiau, max);
     const teinte = p.materiau.name === TEINTE;
     if (teinte) for (let k = 0; k < max; k++) mesh.setColorAt(k, blanc);
@@ -63,7 +82,7 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
     mesh.frustumCulled = false; // les instances sont dispersées dans tout le musée
     mesh.name = `veilleur-${p.membre}`;
     groupe.add(mesh);
-    return { mesh, teinte, pivot: p.pivot, sens: BALANCEMENT[p.membre] ?? 0, tete: p.membre === 'tete' };
+    return { mesh, teinte, flamme, pivot: p.pivot, sens: BALANCEMENT[p.membre] ?? 0, tete: p.membre === 'tete' };
   });
   const teintes = parts.some((q) => q.teinte);
 
@@ -82,6 +101,11 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
   const p = new THREE.Vector3();
   const un = new THREE.Vector3(1, 1, 1);
   const couleur = new THREE.Color();
+  const nulle = new THREE.Matrix4().makeScale(0, 0, 0);
+  const sensFoyer = foyer ? (BALANCEMENT[foyer.membre] ?? 0) : 0;
+  const regard = new THREE.Quaternion();
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const zero = new THREE.Vector3(0, 0, 0);
 
   function allure(i, x, z, dt) {
     let a = allures.get(i);
@@ -122,8 +146,19 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
           // la tête suit le regard, les membres balancent autour de leur articulation
           rotation.makeRotationX(q.tete ? v[4] * 0.6 : q.sens * angle * s);
           membre.multiplyMatrices(base, q.pivot).multiply(rotation);
-          q.mesh.setMatrixAt(k, membre);
+          q.mesh.setMatrixAt(k, q.flamme && !v[5] ? nulle : membre);
           if (q.teinte) q.mesh.setColorAt(k, couleur);
+        }
+        // la lampe et son faisceau partent du foyer de la lanterne, qui balance avec le bras
+        if (foyer) {
+          rotation.makeRotationX(sensFoyer * angle * s);
+          membre.multiplyMatrices(base, foyer.pivot).multiply(rotation);
+          p.copy(foyer.position).applyMatrix4(membre);
+          regard.setFromEuler(euler.set(v[4], v[3], 0));
+          membre.compose(p, regard, un);
+          lampes.lampes.setMatrixAt(k, membre);
+          membre.compose(p, regard, v[5] ? un : zero);
+          lampes.faisceaux.setMatrixAt(k, membre);
         }
       }
       for (let j = 0; j < parts.length; j++) {

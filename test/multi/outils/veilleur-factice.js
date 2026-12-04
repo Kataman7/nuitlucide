@@ -4,6 +4,7 @@ import * as THREE from 'three';
 export function veilleurFactice() {
   const teinte = new THREE.MeshStandardMaterial({ name: 'teinte' });
   const fixe = new THREE.MeshStandardMaterial({ name: 'fixe' });
+  const flamme = new THREE.MeshStandardMaterial({ name: 'flamme', emissive: 0xffffff });
   const boite = () => new THREE.BoxGeometry(0.2, 0.6, 0.2).translate(0, -0.3, 0);
   const racine = new THREE.Group();
   const corps = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.7, 0.25), teinte);
@@ -26,6 +27,13 @@ export function veilleurFactice() {
   lanterne.name = 'lanterne';
   lanterne.position.set(0, -0.6, -0.05);
   racine.getObjectByName('bras-droit').add(lanterne);
+  // le verre émissif, et le foyer (nœud vide) au centre de la flamme
+  const verre = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.06), flamme);
+  verre.position.set(0, -0.05, 0);
+  const foyer = new THREE.Object3D();
+  foyer.name = 'foyer';
+  foyer.position.set(0, -0.05, 0);
+  lanterne.add(verre, foyer);
   return racine;
 }
 

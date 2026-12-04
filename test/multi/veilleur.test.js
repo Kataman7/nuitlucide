@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { HAUTEUR_YEUX } from '../../www/musee/multi/silhouettes.js';
 import { veilleurFactice } from './outils/veilleur-factice.js';
-import { BALANCEMENT, PALETTE, ampleur, couleurVisiteur, creerVeilleurs, piecesDuVeilleur, urlVeilleur } from '../../www/musee/multi/veilleur.js';
+import { BALANCEMENT, PALETTE, ampleur, couleurVisiteur, creerVeilleurs, foyerDuVeilleur, piecesDuVeilleur, urlVeilleur } from '../../www/musee/multi/veilleur.js';
 
 const vue = (i, x, z, lacet = 0, tangage = 0) => ({ i, v: [x, HAUTEUR_YEUX, z, lacet, tangage, 1], eclat: 1 });
 const matrice = (mesh, k) => {
@@ -21,7 +21,7 @@ describe('le Veilleur de l’atelier pour les autres visiteurs', () => {
 
   it('découpe le modèle en pièces, chacune dans le repère de son articulation', () => {
     const pieces = piecesDuVeilleur(THREE, veilleurFactice());
-    expect(pieces.map((p) => p.membre)).toEqual(['corps', 'tete', 'bras-gauche', 'bras-droit', 'bras-droit', 'jambe-gauche', 'jambe-droite']);
+    expect(pieces.map((p) => p.membre)).toEqual(['corps', 'tete', 'bras-gauche', 'bras-droit', 'bras-droit', 'bras-droit', 'jambe-gauche', 'jambe-droite']);
     const brasDroit = pieces.find((p) => p.membre === 'bras-droit');
     expect(new THREE.Vector3().setFromMatrixPosition(brasDroit.pivot).toArray()).toEqual([0.25, 1.45, 0]);
     // la lanterne garde sa place sous la main, dans le repère de l'épaule
@@ -35,7 +35,8 @@ describe('le Veilleur de l’atelier pour les autres visiteurs', () => {
     const eclaires = [];
     const v = creerVeilleurs(THREE, piecesDuVeilleur(THREE, veilleurFactice()), { eclairer: (m) => eclaires.push(m.name) });
     const maillages = v.groupe.children.filter((o) => o.isInstancedMesh && o.name.startsWith('veilleur-'));
-    expect(maillages).toHaveLength(7);
+    expect(maillages).toHaveLength(8);
+    // le verre de la flamme brille seul : il n'est pas éclairé par la lampe du moteur
     expect(eclaires).toEqual(['teinte', 'fixe', 'teinte', 'teinte', 'fixe', 'fixe', 'fixe']);
     expect(v.maj([vue(2, 0, 0), vue(3, 4, 0)], 2, 0)).toBe(2);
     expect(maillages.every((m) => m.count === 2)).toBe(true);
@@ -77,6 +78,33 @@ describe('le Veilleur de l’atelier pour les autres visiteurs', () => {
     // à l'arrêt, les jambes reviennent à la verticale
     for (let k = 0; k < 40; k++) v.maj([vue(5, 0, z)], 1, (t += 50));
     expect(Math.abs(pied('jambe-gauche').z - pied('jambe-droite').z)).toBeLessThan(0.01);
+    v.liberer();
+  });
+
+  it('la lampe et son faisceau partent du foyer de la lanterne ; le verre s’éteint avec la lampe', () => {
+    const modele = veilleurFactice();
+    const foyer = foyerDuVeilleur(THREE, modele);
+    expect(foyer.membre).toBe('bras-droit');
+    expect(foyer.position.toArray().map((n) => Number(n.toFixed(3)))).toEqual([0, -0.65, -0.05]);
+    expect(foyerDuVeilleur(THREE, new THREE.Group())).toBeNull();
+    const v = creerVeilleurs(THREE, piecesDuVeilleur(THREE, modele), { foyer });
+    const instances = [];
+    v.groupe.traverse((o) => o.isInstancedMesh && instances.push(o));
+    const halo = instances.find((o) => o.geometry.type === 'SphereGeometry');
+    const faisceau = instances.find((o) => o.geometry.type === 'ConeGeometry');
+    const verre = instances.find((o) => o.material.name === 'flamme');
+    v.maj([vue(2, 0, 0)], 1, 0);
+    const ici = position(halo, 0);
+    expect([ici.x, ici.z].map((n) => Number(n.toFixed(2)))).toEqual([0.25, -0.05]);
+    expect(ici.y).toBeCloseTo(0.8, 1); // 1,45 m d'épaule, 0,65 m de bras et de lanterne
+    expect(new THREE.Vector3().setFromMatrixScale(matrice(faisceau, 0)).x).toBe(1);
+    expect(new THREE.Vector3().setFromMatrixScale(matrice(verre, 0)).x).toBeCloseTo(1);
+    // lampe éteinte : plus de faisceau, plus de verre allumé
+    const eteinte = vue(2, 0, 0);
+    eteinte.v[5] = 0;
+    v.maj([eteinte], 1, 50);
+    expect(new THREE.Vector3().setFromMatrixScale(matrice(faisceau, 0)).x).toBe(0);
+    expect(new THREE.Vector3().setFromMatrixScale(matrice(verre, 0)).x).toBe(0);
     v.liberer();
   });
 
