@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GROUPES, monterReglages } from '../../www/musee/interface/panneau.js';
+import { annonceDe, GROUPES, monterReglages } from '../../www/musee/interface/panneau.js';
 import { creerReglages } from '../../www/musee/interface/reglages.js';
 
 const memoire = () => {
@@ -136,6 +136,30 @@ describe('le panneau Réglages', () => {
     p.dialogue.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }));
     expect(jeu).not.toHaveBeenCalled();
     window.removeEventListener('keydown', jeu);
+  });
+
+  it('annonce ce qui vient d’être enregistré, et donne la valeur des curseurs en pourcentage', () => {
+    const p = monterReglages({ doc: document, conteneur: coin, reglages });
+    p.ouvrir();
+    const annonce = p.dialogue.querySelector('.nl-annonce');
+    expect(annonce.getAttribute('role')).toBe('status');
+    expect(p.dialogue.getAttribute('aria-modal')).toBe('true');
+    reglages.definir('contraste', true);
+    expect(annonce.textContent).toBe('Enregistré : Contraste élevé, activé.');
+    reglages.definir('voix', 'essentielles');
+    expect(annonce.textContent).toBe('Enregistré : Voix, Essentielles.');
+    reglages.definir('regard.souris', 1.5);
+    expect(annonce.textContent).toBe('Enregistré : Voix, Essentielles.');
+    expect(p.dialogue.querySelector('input[data-cle="regard.souris"]').getAttribute('aria-valuetext')).toBe('150 %');
+    reglages.retablir();
+    expect(annonce.textContent).toBe('Réglages rétablis.');
+    expect(annonceDe('inconnu', 1)).toBeNull();
+    expect(annonceDe('contraste', false)).toBe('Enregistré : Contraste élevé, désactivé.');
+    expect(annonceDe('voix', 'fort')).toBe('Enregistré : Voix, fort.');
+    p.fermer();
+    reglages.definir('contraste', true);
+    p.ouvrir();
+    expect(annonce.textContent).toBe('');
   });
 
   it('se replie sans <dialog> natif', () => {

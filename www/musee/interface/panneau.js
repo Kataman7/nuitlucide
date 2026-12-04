@@ -67,6 +67,19 @@ export const GROUPES = [
 
 const idDe = (cle, suffixe = '') => `nl-r-${cle.replace(/\W/g, '-')}${suffixe}`;
 
+// chaque contrôle par sa clé, pour dire ce qui vient d'être enregistré
+const CONTROLES = new Map(GROUPES.flatMap((g) => g.controles.map((c) => [c.cle, c])));
+
+// la phrase lue après un changement : « Enregistré : Contraste élevé, activé. » ; rien pour un curseur, que le
+// lecteur d'écran annonce déjà par sa valeur
+export function annonceDe(cle, v) {
+  if (cle === null) return 'Réglages rétablis.';
+  const c = CONTROLES.get(cle);
+  if (!c || c.type === 'curseur') return null;
+  const valeur = c.type === 'case' ? (v ? 'activé' : 'désactivé') : (c.options.find(([o]) => o === v)?.[1] ?? String(v));
+  return `Enregistré : ${c.libelle}, ${valeur}.`;
+}
+
 function poserControle(doc, c) {
   const bloc = doc.createElement('div');
   bloc.className = `nl-controle nl-${c.type}`;
@@ -120,9 +133,11 @@ export function monterReglages({
   const dialogue = doc.createElement('dialog');
   dialogue.className = 'nl-dialogue nl-reglages';
   dialogue.setAttribute('aria-labelledby', 'nl-reglages-titre');
+  dialogue.setAttribute('aria-modal', 'true');
   dialogue.innerHTML = `<form method="dialog" class="nl-reglages-form">
       <h2 id="nl-reglages-titre" class="nl-titre">Réglages</h2>
       <div class="nl-groupes"></div>
+      <p class="nl-annonce" role="status" aria-live="polite"></p>
       <p class="nl-actions">
         <button type="button" class="bouton-second" data-retablir>Rétablir</button>
         <button type="submit" class="bouton" value="reprendre">Reprendre la visite</button>
@@ -142,6 +157,7 @@ export function monterReglages({
   }
   doc.body.append(dialogue);
   const champs = [...dialogue.querySelectorAll('input[data-cle]')];
+  const annonce = dialogue.querySelector('.nl-annonce');
 
   // les contrôles suivent le magasin (le curseur du téléphone peut changer la sensibilité pendant que c'est ouvert)
   const afficher = (v = reglages.valeurs) => {
@@ -149,6 +165,7 @@ export function monterReglages({
       const val = v[i.dataset.cle];
       if (i.type === 'range') {
         i.value = String(val);
+        i.setAttribute('aria-valuetext', pourcent(val));
         const sortie = i.parentElement.querySelector('output');
         if (sortie) sortie.textContent = pourcent(val);
       } else if (i.type === 'checkbox') i.checked = Boolean(val);
@@ -166,7 +183,11 @@ export function monterReglages({
     const i = e.target;
     if (i?.dataset?.cle && i.type !== 'range' && (i.type !== 'radio' || i.checked)) reglages.definir(i.dataset.cle, lireChamp(i));
   });
-  const desabonner = reglages.surChangement((v) => afficher(v));
+  const desabonner = reglages.surChangement((v, cle) => {
+    afficher(v);
+    const phrase = annonceDe(cle, v[cle]);
+    if (phrase && dialogue.open) annonce.textContent = phrase;
+  });
   dialogue.querySelector('[data-retablir]').addEventListener('click', () => reglages.retablir());
   dialogue.addEventListener('keydown', (e) => e.stopPropagation());
 
@@ -175,6 +196,7 @@ export function monterReglages({
     if (ouvert()) return false;
     if (doc.pointerLockElement) doc.exitPointerLock?.();
     afficher();
+    annonce.textContent = '';
     if (typeof dialogue.showModal === 'function') dialogue.showModal();
     else dialogue.setAttribute('open', '');
     return true;
