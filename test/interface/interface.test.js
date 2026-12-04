@@ -104,6 +104,30 @@ describe('le module interface', () => {
     });
   });
 
+  it('lance le didacticiel une fois le rideau levé, suit la manette et sa sensibilité, H le passe', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="voile" class="voile"></div>');
+    const ui = document.querySelector('.calque-modules');
+    const ctx = { ui, joueur: { position: { x: 0, z: 5 }, cap: 0 }, torche: { allumee: true } };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    i.monter(ctx);
+    i.surImage(5, ctx);
+    expect(i.didacticiel.actif).toBe(false);
+    document.querySelector('#voile').classList.add('leve');
+    i.surImage(0.5, ctx);
+    i.surImage(1, ctx);
+    expect(i.didacticiel.actif).toBe(true);
+    i.surImage(0.1, ctx);
+    window.dispatchEvent(new CustomEvent('manette', { detail: { type: 'joystick', x: 0, y: 0 } }));
+    expect(i.didacticiel.mode).toBe('manette');
+    window.dispatchEvent(new CustomEvent('manette', { detail: { type: 'sensibilite', sens: 2 } }));
+    expect(i.reglages.valeurs['regard.manette']).toBe(2);
+    window.dispatchEvent(new CustomEvent('manette', { detail: null }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
+    expect(i.didacticiel.mode).toBe('clavier');
+    expect(i.didacticiel.fini).toBe(true);
+    i.demonter();
+  });
+
   it('sans magasin du moteur, garde le sien dans le stockage du navigateur', () => {
     const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
     i.monter();

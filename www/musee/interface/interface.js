@@ -1,8 +1,9 @@
 // L'interface du jeu : ce qui rend la visite agréable à prendre en main, en un module branché par l'API des modules
 // du moteur (jeu.brancher). Le coin en haut à droite (téléphone-manette, plan, réglages), le plan (M), le panneau
-// Réglages (Échap), et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
+// Réglages (Échap), le didacticiel de la première visite, et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
 // tant que rien n'est ouvert.
 import { monterCarte } from './carte.js';
+import { creerDidacticiel } from './didacticiel.js';
 import { monterBoutonManette } from './manette.js';
 import { monterReglages } from './panneau.js';
 import { creerReglages } from './reglages.js';
@@ -44,6 +45,8 @@ export function toucheJeu(e) {
 }
 
 const VIDE = Object.freeze([]);
+// le didacticiel attend que le rideau du chargement soit levé, puis encore un instant
+export const ATTENTE_DIDACTICIEL = 1.2;
 
 export function creerInterface({ doc = globalThis.document, fenetre = globalThis.window, stockage = undefined } = {}) {
   let coin = null;
@@ -55,13 +58,23 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
   let planConnu = null;
   let planDe = () => null;
   let desabonner = () => {};
+  let didacticiel = null;
+  let voile = null;
+  let attente = 0;
   const surTouche = (e) => {
+    if (!doc.body?.classList?.contains('tactile')) didacticiel?.changerMode('clavier');
     const k = toucheJeu(e);
     // une autre fenêtre ouverte (le guide-conservateur) garde la main
     if (k === 'm' && carte && !doc.querySelector('dialog[open]')) {
       e.preventDefault?.();
       carte.ouvrir();
-    }
+    } else if (k === 'h' && didacticiel?.actif) didacticiel.passer();
+  };
+  // le téléphone-manette : les consignes passent à ses boutons ; son curseur de sensibilité va aux réglages
+  const surManette = (e) => {
+    const d = e?.detail;
+    if (d?.type === 'sensibilite') reglages?.definir('regard.manette', d.sens);
+    else if (d?.type) didacticiel?.changerMode('manette');
   };
   return {
     nom: NOM,
@@ -98,7 +111,19 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis) || Boolean(manette?.ouvert) || Boolean(doc.querySelector(OCCUPE));
       panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe });
+      const mode = doc.body?.classList?.contains('tactile') ? 'tactile' : manette?.connecte ? 'manette' : 'clavier';
+      didacticiel = creerDidacticiel({
+        doc,
+        conteneur: ctx.ui ?? doc.body,
+        stockage: local,
+        mode,
+        lampe: () => ctx.torche?.allumee ?? null,
+        carteOuverte: () => Boolean(carte?.ouvert),
+        enPause: () => Boolean(panneau?.ouvert || manette?.ouvert),
+      });
+      voile = doc.querySelector('#voile');
       fenetre?.addEventListener?.('keydown', surTouche);
+      fenetre?.addEventListener?.('manette', surManette);
     },
     // à chaque image : la salle où l'on est (relue quatre fois par seconde, rien d'alloué)
     surImage(dt, ctx = {}) {
@@ -106,6 +131,11 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       planConnu ??= planDe();
       const p = ctx.joueur.position;
       suivi.maj(dt, p.x, p.z, planConnu?.places ?? VIDE);
+      if (didacticiel?.actif) didacticiel.maj(dt, p.x, p.z, ctx.joueur.cap);
+      else if (didacticiel && !didacticiel.fini && (!voile || voile.classList.contains('leve'))) {
+        attente += dt;
+        if (attente >= ATTENTE_DIDACTICIEL) didacticiel.demarrer();
+      }
       return false;
     },
     get reglages() {
@@ -123,9 +153,14 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     get carte() {
       return carte;
     },
+    get didacticiel() {
+      return didacticiel;
+    },
     demonter() {
       desabonner();
       fenetre?.removeEventListener?.('keydown', surTouche);
+      fenetre?.removeEventListener?.('manette', surManette);
+      didacticiel?.demonter();
       panneau?.demonter();
       carte?.demonter();
       suivi?.demonter();
