@@ -17,6 +17,17 @@ const FOULEE = 1.4; // mètres pour un cycle complet de pas
 const ANGLE_MAX = 0.85; // radians, en course
 const MARCHE = 1.4; // m/s
 
+// Les signes des visiteurs, mimés par le bras gauche (le droit tient la lanterne). Rotation X positive : le bras,
+// qui pend vers le bas, monte vers l'avant. t en secondes.
+const AGITE = 9; // rad/s
+export function poseGeste(sortie, geste, t, tampon) {
+  if (geste === 'salut') return sortie.makeRotationZ(-0.35 * Math.sin(t * AGITE)).multiply(tampon.makeRotationX(2.75)); // la main qui dit bonjour
+  if (geste === 'regarde') return sortie.makeRotationX(1.5); // le bras tendu vers ce qu'il faut voir
+  if (geste === 'bravo') return sortie.makeRotationX(2.95 + 0.15 * Math.sin(t * AGITE * 1.4)); // le poing levé
+  if (geste === 'suivre') return sortie.makeRotationX(1.25 + 0.45 * Math.max(0, Math.sin(t * AGITE * 0.7))); // viens par ici
+  return null;
+}
+
 /** L'adresse du GLB dans le manifeste de l'atelier, ou null tant qu'il n'y est pas. */
 export const urlVeilleur = (manifeste) => manifeste?.personnages?.veilleur?.glb ?? null;
 
@@ -99,7 +110,7 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
     mesh.frustumCulled = false; // les instances sont dispersées dans tout le musée
     mesh.name = `veilleur-${p.membre}`;
     groupe.add(mesh);
-    return { mesh, teinte, flamme, pivot: p.pivot, sens: BALANCEMENT[p.membre] ?? 0, tete: p.membre === 'tete' };
+    return { mesh, teinte, flamme, pivot: p.pivot, sens: BALANCEMENT[p.membre] ?? 0, tete: p.membre === 'tete', geste: p.membre === 'bras-gauche' };
   });
   const teintes = parts.some((q) => q.teinte);
 
@@ -119,6 +130,7 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
   const un = new THREE.Vector3(1, 1, 1);
   const couleur = new THREE.Color();
   const nulle = new THREE.Matrix4().makeScale(0, 0, 0);
+  const tampon = new THREE.Matrix4();
   const sensFoyer = foyer ? (BALANCEMENT[foyer.membre] ?? 0) : 0;
   const regard = new THREE.Quaternion();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -160,8 +172,9 @@ export function creerVeilleurs(THREE, pieces, { max = MAX_AUTRES, eclairer = () 
         if (teintes) couleur.setHex(couleurVisiteur(vue.i ?? k)).multiplyScalar(vue.eclat ?? 1);
         for (let j = 0; j < parts.length; j++) {
           const q = parts[j];
-          // la tête suit le regard, les membres balancent autour de leur articulation
-          rotation.makeRotationX(q.tete ? v[4] * 0.6 : q.sens * angle * s);
+          // un signe en cours prend le bras gauche ; sinon la marche (et la tête suit le regard)
+          const geste = q.geste ? poseGeste(rotation, vue.signe, maintenant / 1000, tampon) : null;
+          if (!geste) rotation.makeRotationX(q.tete ? v[4] * 0.6 : q.sens * angle * s);
           membre.multiplyMatrices(base, q.pivot).multiply(rotation);
           q.mesh.setMatrixAt(k, q.flamme && !v[5] ? nulle : membre);
           if (q.teinte) q.mesh.setColorAt(k, couleur);
