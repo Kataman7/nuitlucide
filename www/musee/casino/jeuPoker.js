@@ -12,6 +12,14 @@ import { TRANCHES } from './salle3d.js';
 const [C0, C1] = TRANCHES.poker.cartes;
 const [J0, J1] = TRANCHES.poker.jetons;
 
+// Le bouton du donneur, posé à côté des jetons de la place, un peu vers le centre de la table.
+export function boutonDonneur(place, table) {
+  const dx = table.x - place.jetons.x;
+  const dz = table.z - place.jetons.z;
+  const d = Math.hypot(dx, dz) || 1;
+  return { x: place.jetons.x + (dx / d) * 0.12 + (dz / d) * 0.14, z: place.jetons.z + (dz / d) * 0.12 - (dx / d) * 0.14 };
+}
+
 // La ligne d'état : le pot, les tapis, qui parle.
 export function lignePoker(vue) {
   const moi = vue.joueurs[0];
@@ -37,6 +45,8 @@ export function creerJeuPoker({ salle, table, places, croupier = null, caisse, v
     posesBoard(table, vue.board.length).forEach((p, k) => entrees.push({ cle: `b${vue.main}-${k}`, carte: vue.board[k], ...p }));
     donne.viser(entrees, t);
     const piles = vue.joueurs.flatMap((j, i) => (j?.mise > 0 ? [{ x: places[i].jetons.x, z: places[i].jetons.z, n: Math.min(j.mise, 10), valeur: valeurPile(j.mise) }] : []));
+    // le bouton du donneur : un grand jeton blanc devant la place qui donne cette main
+    if (places[vue.bouton]) piles.push({ ...boutonDonneur(places[vue.bouton], table), n: 1, valeur: 0, echelle: 1.7 });
     const enJeu = vue.pot - vue.joueurs.reduce((s, j) => s + (j?.mise ?? 0), 0);
     if (enJeu > 0) piles.push({ ...potPoker(table), n: Math.min(enJeu, 16), valeur: valeurPile(enJeu) });
     salle.poserJetons(piles, J0, J1);
