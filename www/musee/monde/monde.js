@@ -10,7 +10,7 @@ import { creerCiel } from './ciel.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
 import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
-import { chargerChoix, chargerSouvenirs, monterBorne } from './souvenir.js';
+import { chargerChoix, chargerExposition, monterBorne } from './souvenir.js';
 
 export const HAUTEUR_YEUX = 1.62;
 // la borne sur la manette du téléphone : quatre gros boutons (ids de 20 caractères au plus, libellés de 24)
@@ -201,7 +201,7 @@ export function creerModuleMonde({
     const r = fabriquer();
     const objet = r.isObject3D ? r : (r.objet ?? r.groupe);
     st[cle] = r;
-    if (cle === 'mur' && st.souvenirsMur) r.afficher(st.souvenirsMur);
+    if (cle === 'mur' && st.souvenirsMur) r.afficher(st.souvenirsMur, { depots: st.depotsMur ?? null });
     if (cle === 'cartelTerre') r.maj(st.trouvees);
     const parent = st.racine(zone);
     st.objets.push([parent, objet]);
@@ -286,13 +286,14 @@ export function creerModuleMonde({
 
   // le mur se redessine seulement si la liste a changé (la toile repart au GPU à chaque dessin)
   function rafraichirMur() {
-    return chargerSouvenirs(envoyer).then((liste) => {
+    return chargerExposition(envoyer).then(({ souvenirs: liste, depots }) => {
       if (!st || !liste.length) return liste;
-      const cle = liste.map((s) => s.id).join('|');
+      const cle = `${depots}:${liste.map((s) => s.id).join('|')}`;
       if (cle === st.cleMur && st.mur) return liste;
       st.cleMur = cle;
       st.souvenirsMur = liste;
-      st.mur?.afficher(liste);
+      st.depotsMur = depots;
+      st.mur?.afficher(liste, { depots });
       return liste;
     });
   }

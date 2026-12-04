@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Tests de www/musee/monde/souvenir.js : la borne « Ton souvenir du futur », sans texte libre.
 import { describe, expect, it, vi } from 'vitest';
-import { API, chargerChoix, chargerSouvenirs, choixDeLEtape, creerParcours, deposerSouvenir, elementCartel, monterBorne } from '../../www/musee/monde/souvenir.js';
+import { API, chargerChoix, chargerExposition, chargerSouvenirs, choixDeLEtape, creerParcours, deposerSouvenir, elementCartel, monterBorne } from '../../www/musee/monde/souvenir.js';
 
 const ETAPES = [
   { id: 'domaine', question: 'Dans quel domaine ?', choix: [{ id: 'ocean', libelle: 'Les océans' }, { id: 'forets', libelle: 'Les forêts' }] },
@@ -22,6 +22,11 @@ describe('API', () => {
     expect(await chargerChoix(async () => reponse({ etapes: [] }))).toBeNull();
     expect(await chargerChoix(async () => reponse({}, false, 404))).toBeNull();
     expect((await chargerChoix(async () => reponse({ etapes: ETAPES }))).titre).toBe('Ton souvenir du futur');
+  });
+  it('chargerExposition rend les souvenirs et le nombre de dépôts des visiteurs', async () => {
+    expect(await chargerExposition(async () => reponse({ souvenirs: [SOUVENIR], depots: 4 }))).toEqual({ souvenirs: [SOUVENIR], depots: 4 });
+    expect(await chargerExposition(async () => reponse({ souvenirs: [SOUVENIR], depots: 'x' }))).toEqual({ souvenirs: [SOUVENIR], depots: null });
+    expect(await chargerExposition(async () => reponse({}, false, 500))).toEqual({ souvenirs: [], depots: null });
   });
   it('chargerSouvenirs rend la liste, ou [] en cas d’échec', async () => {
     expect(await chargerSouvenirs(async () => reponse({ souvenirs: [SOUVENIR] }))).toEqual([SOUVENIR]);

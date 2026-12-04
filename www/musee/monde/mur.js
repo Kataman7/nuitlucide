@@ -77,8 +77,15 @@ export function dessinerCartel(ctx, p, s) {
   }
 }
 
+// l'en-tête compte les souvenirs déposés par les visiteurs (chiffre de l'API), sinon le texte général
+export function enteteMur(depots) {
+  const n = Number(depots);
+  if (!Number.isInteger(n) || n <= 0) return 'Exposition éphémère : les souvenirs rapportés par les visiteurs';
+  return n === 1 ? 'Exposition éphémère : 1 souvenir rapporté par un visiteur' : `Exposition éphémère : ${n} souvenirs rapportés par les visiteurs`;
+}
+
 // la toile entière : en-tête, puis les cartels (ou la phrase d'attente)
-export function dessinerMur(ctx, l, h, souvenirs = []) {
+export function dessinerMur(ctx, l, h, souvenirs = [], depots = null) {
   ctx.fillStyle = NUIT_800;
   ctx.fillRect(0, 0, l, h);
   ctx.textAlign = 'left';
@@ -89,7 +96,7 @@ export function dessinerMur(ctx, l, h, souvenirs = []) {
   ctx.font = `400 18px ${POLICE_TEXTE}`;
   ctx.fillStyle = BRUME;
   ctx.textAlign = 'right';
-  ctx.fillText('Exposition éphémère : les souvenirs rapportés par les visiteurs', l - GRILLE.marge, 50);
+  ctx.fillText(enteteMur(depots), l - GRILLE.marge, 50);
   ctx.textAlign = 'left';
   const liste = Array.isArray(souvenirs) ? souvenirs : [];
   if (!liste.length) {

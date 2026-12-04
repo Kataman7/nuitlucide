@@ -27,14 +27,19 @@ export async function chargerChoix(envoyer = globalThis.fetch) {
   }
 }
 
-// les souvenirs de la nuit, le plus récent d'abord ; [] si rien
-export async function chargerSouvenirs(envoyer = globalThis.fetch) {
+// l'exposition : les souvenirs de la nuit (le plus récent d'abord) et le nombre de dépôts des visiteurs
+export async function chargerExposition(envoyer = globalThis.fetch) {
   try {
     const d = await lireJson(envoyer, API);
-    return Array.isArray(d?.souvenirs) ? d.souvenirs : [];
+    return { souvenirs: Array.isArray(d?.souvenirs) ? d.souvenirs : [], depots: Number.isInteger(d?.depots) ? d.depots : null };
   } catch {
-    return [];
+    return { souvenirs: [], depots: null };
   }
+}
+
+// les souvenirs seuls ; [] si rien
+export async function chargerSouvenirs(envoyer = globalThis.fetch) {
+  return (await chargerExposition(envoyer)).souvenirs;
 }
 
 export async function deposerSouvenir(choix, envoyer = globalThis.fetch) {

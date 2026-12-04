@@ -83,8 +83,12 @@ describe('mobilier', () => {
     expect(mur.objet.geometry.parameters.width).toBe(11);
     expect(mur.objet.geometry.parameters.height).toBeCloseTo(2.75);
     // sans toile (pas de canvas 2D ici) : la liste est gardée, rien n'est redessiné
-    expect(mur.afficher([{ id: 'a' }])).toBe(false);
+    expect(mur.afficher([{ id: 'a' }], { depots: 3 })).toBe(false);
     expect(mur.souvenirs).toEqual([{ id: 'a' }]);
+    expect(mur.depots).toBe(3);
+    // sans compte, on garde le dernier connu
+    mur.afficher([{ id: 'a' }]);
+    expect(mur.depots).toBe(3);
     mur.afficher(null);
     expect(mur.souvenirs).toEqual([]);
   });
