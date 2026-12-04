@@ -1,17 +1,72 @@
 [
   {
+    "id": "visite-du-jury",
+    "titre": "La visite express du jury",
+    "chapeau": "Six étapes, cinq minutes : l’essentiel du musée de 2046, pour qui n’a pas toute la nuit.",
+    "etapes": [
+      {
+        "oeuvre": "tuile-mer-2034",
+        "transition": "Bienvenue en 2046. Premier phare du hall : une tuile de terre cuite qui fait de l’eau douce avec la mer et le soleil."
+      },
+      {
+        "oeuvre": "atelier-vaccins-2031",
+        "transition": "Deuxième phare, né d’une vraie réussite d’aujourd’hui, l’ARN messager. Chaque souvenir né du réel garde ses racines, datées et sourcées."
+      },
+      {
+        "oeuvre": "courbe-redescend-2033",
+        "transition": "Troisième phare : la courbe des émissions qui redescend enfin. C’est le fil du musée : des réussites, pas des miracles."
+      },
+      {
+        "oeuvre": "filet-orbital-2043",
+        "transition": "Lève les yeux : certaines œuvres sont suspendues. Ce filet, noué par des ramendeuses, a nettoyé l’orbite."
+      },
+      {
+        "salle": "nuit-info",
+        "transition": "La salle des vingt ans de la Nuit de l’Info : une carte par édition, et vingt lucioles cachées dans le noir du musée."
+      },
+      {
+        "salle": "baie",
+        "transition": "Pour finir, la baie d’observation : derrière la vitre, la Terre de 2046, abîmée mais qui guérit."
+      }
+    ]
+  },
+  {
     "id": "soigner-le-monde",
     "titre": "Soigner le monde",
     "chapeau": "Huit souvenirs de soignants qui n’ont pas attendu qu’on leur en donne les moyens. Compte dix minutes, et garde les mains propres.",
     "etapes": [
-      { "oeuvre": "drepanocytose-une-visite-2033", "transition": "Commençons par un ballon. Il a l’air de rien : il a appartenu à un enfant soigné en une seule visite." },
-      { "oeuvre": "moto-dix-jours-2030", "transition": "Du sang au virus : voici la moto qui a fait la course contre Ebola. Ne touche pas, la boue est d’origine." },
-      { "oeuvre": "atelier-vaccins-2031", "transition": "Pour arrêter un virus, il faut un vaccin. Cet atelier en écrivait un en une semaine, à deux rues de l’hôpital." },
-      { "oeuvre": "test-goutte-2032", "transition": "Avant de soigner, il faut savoir. Une goutte, un papier, vingt minutes : approche." },
-      { "oeuvre": "pansement-bleu-2031", "transition": "Ce pansement-ci prévient avant la douleur. Il est né d’un bocal oublié dans une salle de pause." },
-      { "oeuvre": "antivenin-poche-2038", "transition": "Changeons de danger. Contre les serpents, une poudre qui tient dans une poche de chemise." },
-      { "oeuvre": "remedes-maladies-rares-2036", "transition": "Certaines maladies étaient trop rares pour intéresser qui que ce soit. Sauf les parents. Voici leur coffret." },
-      { "oeuvre": "moustiquaire-musee-2041", "transition": "Nous finissons par l’objet le plus humble du musée, et peut-être le plus heureux : une moustiquaire dont on n’a plus besoin." }
+      {
+        "oeuvre": "drepanocytose-une-visite-2033",
+        "transition": "Commençons par un ballon. Il a l’air de rien : il a appartenu à un enfant soigné en une seule visite."
+      },
+      {
+        "oeuvre": "moto-dix-jours-2030",
+        "transition": "Du sang au virus : voici la moto qui a fait la course contre Ebola. Ne touche pas, la boue est d’origine."
+      },
+      {
+        "oeuvre": "atelier-vaccins-2031",
+        "transition": "Pour arrêter un virus, il faut un vaccin. Cet atelier en écrivait un en une semaine, à deux rues de l’hôpital."
+      },
+      {
+        "oeuvre": "test-goutte-2032",
+        "transition": "Avant de soigner, il faut savoir. Une goutte, un papier, vingt minutes : approche."
+      },
+      {
+        "oeuvre": "pansement-bleu-2031",
+        "transition": "Ce pansement-ci prévient avant la douleur. Il est né d’un bocal oublié dans une salle de pause."
+      },
+      {
+        "oeuvre": "antivenin-poche-2038",
+        "transition": "Changeons de danger. Contre les serpents, une poudre qui tient dans une poche de chemise."
+      },
+      {
+        "oeuvre": "remedes-maladies-rares-2036",
+        "transition": "Certaines maladies étaient trop rares pour intéresser qui que ce soit. Sauf les parents. Voici leur coffret."
+      },
+      {
+        "oeuvre": "moustiquaire-musee-2041",
+        "transition": "Nous finissons par l’objet le plus humble du musée, et peut-être le plus heureux : une moustiquaire dont on n’a plus besoin."
+      }
     ]
   },
   {
@@ -19,14 +74,38 @@
     "titre": "Réparer la planète",
     "chapeau": "Huit souvenirs d’une planète qu’on a cessé d’abîmer, puis commencé à réparer. Ça a été long ; la visite, elle, est courte.",
     "etapes": [
-      { "oeuvre": "courbe-redescend-2033", "transition": "Tout commence par une courbe. Pendant deux siècles, elle a monté. Regarde où elle va, à la fin." },
-      { "oeuvre": "batterie-sel-2030", "transition": "Pour faire baisser la courbe, il a fallu garder le soleil pour le soir. Avec du sel, figure-toi." },
-      { "oeuvre": "panneau-imprime-2032", "transition": "Le soleil encore : une vieille rotative de journal qui imprime des panneaux au mètre." },
-      { "oeuvre": "pave-orage-2030", "transition": "Quittons les toits pour la rue. Ces pavés boivent les orages au lieu de les envoyer dans les caves." },
-      { "oeuvre": "tuile-mer-2034", "transition": "De l’eau toujours, mais salée. Cette tuile en fait de l’eau douce, sans une seule prise électrique." },
-      { "oeuvre": "recif-terre-cuite-2041", "transition": "Sous l’eau, maintenant. Des potières ont cuit un sol pour que les coraux repoussent." },
-      { "oeuvre": "ozone-arctique-2045", "transition": "Levons les yeux. Le ciel aussi se répare, à condition d’être patient : soixante ans, à peu près." },
-      { "oeuvre": "filet-orbital-2043", "transition": "Plus haut encore : même l’orbite a eu besoin d’un coup de balai. Des ramendeuses l’ont tissé." }
+      {
+        "oeuvre": "courbe-redescend-2033",
+        "transition": "Tout commence par une courbe. Pendant deux siècles, elle a monté. Regarde où elle va, à la fin."
+      },
+      {
+        "oeuvre": "batterie-sel-2030",
+        "transition": "Pour faire baisser la courbe, il a fallu garder le soleil pour le soir. Avec du sel, figure-toi."
+      },
+      {
+        "oeuvre": "panneau-imprime-2032",
+        "transition": "Le soleil encore : une vieille rotative de journal qui imprime des panneaux au mètre."
+      },
+      {
+        "oeuvre": "pave-orage-2030",
+        "transition": "Quittons les toits pour la rue. Ces pavés boivent les orages au lieu de les envoyer dans les caves."
+      },
+      {
+        "oeuvre": "tuile-mer-2034",
+        "transition": "De l’eau toujours, mais salée. Cette tuile en fait de l’eau douce, sans une seule prise électrique."
+      },
+      {
+        "oeuvre": "recif-terre-cuite-2041",
+        "transition": "Sous l’eau, maintenant. Des potières ont cuit un sol pour que les coraux repoussent."
+      },
+      {
+        "oeuvre": "ozone-arctique-2045",
+        "transition": "Levons les yeux. Le ciel aussi se répare, à condition d’être patient : soixante ans, à peu près."
+      },
+      {
+        "oeuvre": "filet-orbital-2043",
+        "transition": "Plus haut encore : même l’orbite a eu besoin d’un coup de balai. Des ramendeuses l’ont tissé."
+      }
     ]
   },
   {
@@ -34,13 +113,34 @@
     "titre": "Les héros discrets",
     "chapeau": "Pas de prix Nobel dans cette visite. Des voisins, des lycéens, des réparateurs : ceux qui font tenir le monde sans qu’on le remarque.",
     "etapes": [
-      { "oeuvre": "carnet-canicule-2045", "transition": "Commençons par un carnet d’écolier pendu dans une entrée. Chaque signature veut dire : quelqu’un a frappé à la porte." },
-      { "oeuvre": "sirene-voisins-2035", "transition": "Autres voisins, autre danger. À Katmandou, de vieux téléphones préviennent la rue avant le séisme." },
-      { "oeuvre": "jetons-temps-2027", "transition": "Une heure d’aide vaut une heure d’aide : ces jetons-là ne s’achètent pas, ils se rendent." },
-      { "oeuvre": "grande-reparation-2029", "transition": "Ce grille-pain a été réparé onze fois par des bénévoles. Il sent toujours un peu le brûlé. C’est voulu." },
-      { "oeuvre": "registre-mains-tendues-2033", "transition": "Quand il faut un plongeur ou une anesthésiste en pleine nuit, on ouvre ce registre. Il a déjà beaucoup servi." },
-      { "oeuvre": "oreille-sahel-2037", "transition": "Six cents lycéens ont repeint de vieilles paraboles, et le Sahel s’est mis à écouter le ciel." },
-      { "oeuvre": "plage-braille-2028", "transition": "Nous finissons par un horloger à la retraite et des élèves aveugles : des picots qui montent grâce à la cire." }
+      {
+        "oeuvre": "carnet-canicule-2045",
+        "transition": "Commençons par un carnet d’écolier pendu dans une entrée. Chaque signature veut dire : quelqu’un a frappé à la porte."
+      },
+      {
+        "oeuvre": "sirene-voisins-2035",
+        "transition": "Autres voisins, autre danger. À Katmandou, de vieux téléphones préviennent la rue avant le séisme."
+      },
+      {
+        "oeuvre": "jetons-temps-2027",
+        "transition": "Une heure d’aide vaut une heure d’aide : ces jetons-là ne s’achètent pas, ils se rendent."
+      },
+      {
+        "oeuvre": "grande-reparation-2029",
+        "transition": "Ce grille-pain a été réparé onze fois par des bénévoles. Il sent toujours un peu le brûlé. C’est voulu."
+      },
+      {
+        "oeuvre": "registre-mains-tendues-2033",
+        "transition": "Quand il faut un plongeur ou une anesthésiste en pleine nuit, on ouvre ce registre. Il a déjà beaucoup servi."
+      },
+      {
+        "oeuvre": "oreille-sahel-2037",
+        "transition": "Six cents lycéens ont repeint de vieilles paraboles, et le Sahel s’est mis à écouter le ciel."
+      },
+      {
+        "oeuvre": "plage-braille-2028",
+        "transition": "Nous finissons par un horloger à la retraite et des élèves aveugles : des picots qui montent grâce à la cire."
+      }
     ]
   },
   {
@@ -48,13 +148,34 @@
     "titre": "Aller plus loin",
     "chapeau": "Sept souvenirs pour ceux qui regardent en l’air. On y voit plus loin qu’avant, et l’on y va parfois.",
     "etapes": [
-      { "oeuvre": "film-trou-noir-2036", "transition": "Commençons par l’obscurité la plus célèbre de l’Univers. Elle bouge, désormais." },
-      { "oeuvre": "triangle-ecoute-2039", "transition": "Pour l’entendre aussi, trois satellites écoutent l’espace frissonner. Le cube que voici n’a jamais rien touché." },
-      { "oeuvre": "ciel-autre-terre-2045", "transition": "Plus loin encore : une planète comme la nôtre, et de la vapeur d’eau dans son ciel. Ne conclus pas trop vite." },
-      { "oeuvre": "catalogue-cailloux-2040", "transition": "Revenons près de chez nous. Tous les gros cailloux qui croisent la Terre ont un nom, et aucun ne nous menace." },
-      { "oeuvre": "ailes-grottes-mars-2042", "transition": "Sur Mars, des drones ont volé là où les robots ne roulaient pas : sous la surface." },
-      { "oeuvre": "potager-lunaire-2039", "transition": "Et sur la Lune, une laitue a poussé. Elle avait un goût de fer ; personne ne s’en est plaint." },
-      { "oeuvre": "ampoule-fusion-2044", "transition": "Pour finir, l’énergie des étoiles ramenée sur Terre, pendant une seconde. Une ampoule a suffi pour le prouver." }
+      {
+        "oeuvre": "film-trou-noir-2036",
+        "transition": "Commençons par l’obscurité la plus célèbre de l’Univers. Elle bouge, désormais."
+      },
+      {
+        "oeuvre": "triangle-ecoute-2039",
+        "transition": "Pour l’entendre aussi, trois satellites écoutent l’espace frissonner. Le cube que voici n’a jamais rien touché."
+      },
+      {
+        "oeuvre": "ciel-autre-terre-2045",
+        "transition": "Plus loin encore : une planète comme la nôtre, et de la vapeur d’eau dans son ciel. Ne conclus pas trop vite."
+      },
+      {
+        "oeuvre": "catalogue-cailloux-2040",
+        "transition": "Revenons près de chez nous. Tous les gros cailloux qui croisent la Terre ont un nom, et aucun ne nous menace."
+      },
+      {
+        "oeuvre": "ailes-grottes-mars-2042",
+        "transition": "Sur Mars, des drones ont volé là où les robots ne roulaient pas : sous la surface."
+      },
+      {
+        "oeuvre": "potager-lunaire-2039",
+        "transition": "Et sur la Lune, une laitue a poussé. Elle avait un goût de fer ; personne ne s’en est plaint."
+      },
+      {
+        "oeuvre": "ampoule-fusion-2044",
+        "transition": "Pour finir, l’énergie des étoiles ramenée sur Terre, pendant une seconde. Une ampoule a suffi pour le prouver."
+      }
     ]
   },
   {
@@ -62,14 +183,38 @@
     "titre": "Apprendre ensemble",
     "chapeau": "Huit souvenirs de savoirs partagés : des livres sans murs, des langues sauvées, des cadenas changés à temps.",
     "etapes": [
-      { "oeuvre": "bouton-lire-autrement-2031", "transition": "Commençons par un bouton en laiton : un seul geste, et la page se lit autrement." },
-      { "oeuvre": "langues-sans-ecriture-2035", "transition": "Lire, c’est bien. Écouter, c’est mieux quand une langue ne s’écrit pas : des grands-parents l’ont enregistrée." },
-      { "oeuvre": "bibliotheque-pedales-2033", "transition": "Pour que le savoir monte sur l’Altiplano, il a suffi d’un vélo de facteur et d’une caisse en bois." },
-      { "oeuvre": "bibliotheque-adn-2036", "transition": "Et pour qu’il dure, toute l’encyclopédie tient dans cette goutte. Ne la renverse pas." },
-      { "oeuvre": "code-services-publics-2028", "transition": "Les mairies aussi apprennent ensemble : un logiciel écrit une fois, partagé cent fois." },
-      { "oeuvre": "ordinateur-trente-ans-2029", "transition": "Un ordinateur qu’on répare avec un tournevis, garanti trente ans. Sa dernière propriétaire y écrivait ses romans." },
-      { "oeuvre": "grand-changement-serrures-2034", "transition": "Il a fallu changer toutes les serrures du web avant qu’on sache les forcer. Personne ne l’a remarqué : c’était le but." },
-      { "oeuvre": "ecole-charpentiers-2032", "transition": "Nous finissons par une école sans murs, où les gestes des charpentiers passent de main en main." }
+      {
+        "oeuvre": "bouton-lire-autrement-2031",
+        "transition": "Commençons par un bouton en laiton : un seul geste, et la page se lit autrement."
+      },
+      {
+        "oeuvre": "langues-sans-ecriture-2035",
+        "transition": "Lire, c’est bien. Écouter, c’est mieux quand une langue ne s’écrit pas : des grands-parents l’ont enregistrée."
+      },
+      {
+        "oeuvre": "bibliotheque-pedales-2033",
+        "transition": "Pour que le savoir monte sur l’Altiplano, il a suffi d’un vélo de facteur et d’une caisse en bois."
+      },
+      {
+        "oeuvre": "bibliotheque-adn-2036",
+        "transition": "Et pour qu’il dure, toute l’encyclopédie tient dans cette goutte. Ne la renverse pas."
+      },
+      {
+        "oeuvre": "code-services-publics-2028",
+        "transition": "Les mairies aussi apprennent ensemble : un logiciel écrit une fois, partagé cent fois."
+      },
+      {
+        "oeuvre": "ordinateur-trente-ans-2029",
+        "transition": "Un ordinateur qu’on répare avec un tournevis, garanti trente ans. Sa dernière propriétaire y écrivait ses romans."
+      },
+      {
+        "oeuvre": "grand-changement-serrures-2034",
+        "transition": "Il a fallu changer toutes les serrures du web avant qu’on sache les forcer. Personne ne l’a remarqué : c’était le but."
+      },
+      {
+        "oeuvre": "ecole-charpentiers-2032",
+        "transition": "Nous finissons par une école sans murs, où les gestes des charpentiers passent de main en main."
+      }
     ]
   }
 ]
