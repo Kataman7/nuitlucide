@@ -59,6 +59,7 @@ describe('gerbes d’étincelles', () => {
         },
         horloge: () => t,
         ajouterJeton: () => {},
+        debloquerSucces: () => {},
       },
     );
     const points = scene.getObjectByName('etincelles');
