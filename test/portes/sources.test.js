@@ -1,8 +1,16 @@
 // Le labo relit les sources des racines : jugement d'une page, relevé daté et confrontation aux
 // cartels du jour.
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
-import { bilanSources, juger, lirePage, relever, texteDePage, titreDePage } from '../../src/labo/sources.js';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { executer, FICHIER_RELEVE, lireReleve } from '../../src/labo/relever.js';
+import { bilanSources, juger, lirePage, PREUVES, racinesDe, relever, texteDePage, titreDePage } from '../../src/labo/sources.js';
+import { chargerMusee } from '../../src/mcp/musee.js';
+
+const dossier = mkdtempSync(path.join(os.tmpdir(), 'sources-'));
+afterAll(() => rmSync(dossier, { recursive: true, force: true }));
 
 const PAGE = '<html><head><title>Communiqu&eacute; &#8211; 2020</title><style>.x{}</style></head><body><script>var Doudna = 1;</script><p>Emmanuelle&nbsp;Charpentier a reçu le prix en 2020 pour les &#x0063;iseaux.</p></body></html>';
 const reponse = (status, html) => async () => ({ status, text: async () => html });
@@ -56,5 +64,28 @@ describe('le relevé des racines', () => {
     expect(bilanSources(oeuvres, null)).toMatchObject({ releveLe: null, confirmees: 0, aRevoir: 2 });
   });
 
+  it('relit les racines du musée avec des preuves et un relevé commité', () => {
+    const musee = chargerMusee();
+    const racines = racinesDe(musee.oeuvres);
+    expect(racines.length).toBeGreaterThanOrEqual(24);
+    // Une source changée depuis la lecture s'affiche « à relire » sur le labo, sans rien casser.
+    const b = bilanSources(musee.oeuvres, lireReleve());
+    expect(b.confirmees + b.partielles + b.nonLues + b.aRevoir).toBe(b.total);
+    expect(b.confirmees).toBeGreaterThanOrEqual(18);
+    expect(racines.filter((o) => PREUVES[o.racine.source]).length).toBeGreaterThanOrEqual(20);
+    expect(Object.values(PREUVES).every((p) => p.length >= 2)).toBe(true);
+  });
 
+  it('s’écrit dans un fichier relisible, et un fichier absent n’arrête rien', async () => {
+    const fichier = path.join(dossier, 'releve.json');
+    const dire = vi.fn();
+    const ecrit = await executer({ musee: { oeuvres }, chercher: reponse(403, ''), fichier, dire });
+    expect(JSON.parse(readFileSync(fichier, 'utf8'))).toEqual(ecrit);
+    expect(dire).toHaveBeenCalledWith('non-lue    403 a');
+    const logger = { warn: vi.fn() };
+    expect(lireReleve(path.join(dossier, 'absent.json'), logger)).toBeNull();
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(lireReleve(path.join(dossier, 'absent.json'))).toBeNull();
+    expect(path.basename(FICHIER_RELEVE)).toBe('releve-sources.json');
+  });
 });
