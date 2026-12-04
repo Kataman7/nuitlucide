@@ -25,7 +25,7 @@ export function eclatJackpot(t, calme = false) {
   return 0.7 + 0.3 * Math.cos(t * 2 * Math.PI * 0.8);
 }
 
-export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard, reduit = false, sons, voix, ui, demanderGuide }) {
+export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard, reduit = false, sons, voix, ui, demanderGuide, debloquer = () => false }) {
   const angles = Array.from({ length: nombre }, () => [0, 0, 0]);
   const etats = Array.from({ length: nombre }, () => ({ phase: 'repos', t: 0, depart: [0, 0, 0], cible: [0, 0, 0], arretes: 0, oeuvre: null, regle: null, jackpot: -1 }));
   let assise = -1;
@@ -84,6 +84,7 @@ export function creerJeuMachines({ salle, nombre, bandes, caisse, musee, hasard,
       e.jackpot = 0;
       sons?.jackpot();
       voix?.dire('jackpot', 0);
+      void debloquer('jackpot');
     }
     const gains = [regle.nouveau ? 'Nouveau dans ton album.' : 'Déjà dans ton album : la machine te rend un jeton.'];
     if (GAINS[oeuvre.rarete]) gains.push(`+${pluriel(GAINS[oeuvre.rarete], 'jeton')} pour la rareté.`);

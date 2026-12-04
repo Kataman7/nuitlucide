@@ -8,7 +8,7 @@ import { alea } from '../../machine.js';
 import { creerCaisse } from '../../jetons.js';
 import { assiseMachine, boiteMonde, boitesSalle, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
 import { creerCroupier } from './croupier3d.js';
-import { chargerStyle, creerInterface, URL_STYLE } from './interface.js';
+import { chargerStyle, creerInterface, pluriel, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
 import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
@@ -49,6 +49,13 @@ export function orientation(de, vers, repere = REPERE_DEFAUT) {
 const demanderGuideDefaut = (question) =>
   fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json() : { oeuvres: [], salles: [] }));
+// le carnet de visite du musée (www/succes.js) : un succès débloqué rapporte des jetons, une seule fois
+export const URL_SUCCES = '/succes.js';
+const debloquerDefaut = (id) =>
+  import(/* @vite-ignore */ URL_SUCCES)
+    .then((m) => m.succes?.debloquer?.(id) ?? false)
+    .catch(() => false);
+
 // les chargeurs GLB du moteur (meshopt, KTX2), créés à la demande (adresse en variable : chargée par le navigateur)
 export const URL_ASSETS = '/musee/moteur/assets.js';
 const chargeurMoteur = async (renderer) => {
@@ -67,6 +74,7 @@ export function creerModuleCasino({
   style = URL_STYLE,
   // les objets de l'atelier 3D : un chargeur (renderer) => (url) => gltf, ou null pour garder les formes de repli
   chargeurObjets = chargeurMoteur,
+  debloquer = debloquerDefaut,
   manifesteObjets = MANIFESTE_OBJETS,
 } = {}) {
   let c = null;
@@ -115,7 +123,7 @@ export function creerModuleCasino({
     const sons = creerSons(ctx.sons ?? null);
     const manifeste = await chargerManifeste(manifesteVoix);
     const voix = creerVoix({ manifeste, lecteur: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t) });
-    const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide });
+    const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide, debloquer });
     const places = placesTable(disp.tables[0]);
     const monde = (p) => versMonde(p, repere);
     let assis = null;
@@ -133,6 +141,7 @@ export function creerModuleCasino({
       musee,
       hasard,
       demanderGuide,
+      debloquer,
       creerSolo: (place) => creerTableSolo({ place }),
       creerReseau: reseau && WS ? () => creerTableReseau({ table: 1, WS }) : null,
       // le serveur donne une autre place que celle choisie : le visiteur y est déplacé
@@ -248,6 +257,14 @@ export function creerModuleCasino({
     };
     fenetre?.addEventListener('hashchange', surAncre);
     const quitterCaisse = caisse.ecouter?.((n) => ui.jetons(n));
+    // un succès du carnet débloqué pendant qu'on joue : annoncé au panneau
+    const surSucces = (e) => {
+      const d = e.detail;
+      if (!assis || !d?.titre) return;
+      ui.message(`Succès « ${d.titre} » : +${pluriel(d.jetons ?? 0, 'jeton')}.`);
+      ui.jetons(caisse.jetons);
+    };
+    doc?.addEventListener('succes-debloque', surSucces);
 
     const retraits = [];
     const ajouter = (o) => {
@@ -298,6 +315,7 @@ export function creerModuleCasino({
       jeter() {
         fenetre?.removeEventListener('keydown', surTouche);
         fenetre?.removeEventListener('manette', surManette);
+        doc?.removeEventListener('succes-debloque', surSucces);
         for (const b of boites) if (b) ctx.collisions?.retirer?.(b);
         fenetre?.removeEventListener('hashchange', surAncre);
         quitterCaisse?.();

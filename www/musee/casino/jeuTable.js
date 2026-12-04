@@ -41,7 +41,7 @@ export function ligneEtat(vue) {
   return `Vous : ${p.total} · ${c}${r ? ` · ${r}${p.retour ? `, +${pluriel(p.retour, 'jeton')}` : ''}` : ''}`;
 }
 
-export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}) }) {
+export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}), debloquer = () => false }) {
   let source = null;
   let place = -1;
   let vue = null;
@@ -155,7 +155,10 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     } else if (ev.type === 'credit') {
       gagnerDans(caisse, ev.n);
       sons?.jeton();
-      void offrirSouvenir(source.vue()?.places[place]?.resultat);
+      const resultat = source.vue()?.places[place]?.resultat;
+      // une main gagnée : un souvenir, et le succès « Trois contre deux » du carnet (une seule fois)
+      if (resultat === 'gagne' || resultat === 'blackjack') void debloquer('blackjack');
+      void offrirSouvenir(resultat);
     } else if (ev.type === 'refus') ui.message(ev.raison);
     else if (ev.type === 'place') {
       place = ev.place;

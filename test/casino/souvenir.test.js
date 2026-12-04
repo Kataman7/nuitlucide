@@ -32,6 +32,7 @@ describe('une main gagnée à la table', () => {
     const calque = document.createElement('div');
     const ui = creerInterface(calque);
     const caisse = caisseMemoire(5);
+    const debloques = [];
     const vue = { phase: 'reglement', tour: -1, moi: 0, croupier: { cartes: [1, 2], total: 20 }, places: [{ cartes: [0, 12], total: 21, mise: 2, resultat: 'blackjack', retour: 5 }, null, null, null] };
     let evs = [{ type: 'credit', n: 5 }];
     const source = { solo: true, vue: () => vue, actions: () => ['nouvelleManche'], maj: () => false, evenements: () => { const e = evs; evs = []; return e; }, fermer() {}, envoyer() {} };
@@ -48,11 +49,13 @@ describe('une main gagnée à la table', () => {
       musee: MUSEE,
       hasard: () => 0,
       demanderGuide: async () => ({ reponse: 'Une légende.' }),
+      debloquer: (id) => debloques.push(id),
     });
     t.asseoir(0);
     t.maj(0.1, 1);
     expect(caisse.jetons).toBe(10);
     expect(caisse.album).toEqual(['c']);
+    expect(debloques).toEqual(['blackjack']);
     expect(calque.querySelector('.casino-rarete').textContent).toBe('Souvenir gagné · Légendaire');
     await vi.waitFor(() => expect(calque.querySelector('.casino-commentaire').textContent).toBe('Une légende.'));
   });
