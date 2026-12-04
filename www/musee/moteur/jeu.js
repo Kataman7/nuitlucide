@@ -266,6 +266,7 @@ export function lancerJeu({
     oeuvres: () => [...monde.oeuvres, ...(salles?.oeuvres ?? [])],
     reveiller: (id) => reveil.maj(id, 1, 1),
     reglages,
+    dire: (arg, options) => son?.direExterne(arg, options) ?? null,
     aller: (p) => {
       modules.assise.rendre();
       teleporter(p.x, p.z, Number.isFinite(p.yaw) ? p.yaw : etat.yaw, 0);
@@ -319,6 +320,7 @@ export function lancerJeu({
       for (const type of ['pointerdown', 'keydown']) fenetre.addEventListener(type, reprendre, { once: true });
       declencheurs = creerDeclencheurs(son);
       son.volume(reglages.valeurs.volume);
+      son.niveau(reglages.valeurs.voix);
       son.direCle('evenement:entree-avec-son');
       majBoutonSon();
     });
@@ -420,6 +422,7 @@ export function lancerJeu({
     reglesRegard = reglesManette(v);
     if (souris) souris.pointerSpeed = 0.8 * v['regard.souris'];
     son?.volume?.(v.volume);
+    son?.niveau?.(v.voix);
   });
   const agirManette = (a, appui) => {
     if (a === 'courir') etat.courirTactile = Boolean(appui);
