@@ -703,6 +703,7 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 /* Le carnet de visite : un panneau discret dans l'en-tête, et une bulle quand un succès tombe. */
 .carnet { position: relative; }
 .carnet > summary { min-height: var(--cible); display: flex; align-items: center; gap: var(--e-1); cursor: pointer; color: var(--brume); font-variant-numeric: tabular-nums; }
+.carnet-nombre { color: var(--lampe); font-weight: var(--graisse-forte); }
 .carnet-liste {
   position: absolute;
   right: 0;

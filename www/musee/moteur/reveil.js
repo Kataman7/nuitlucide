@@ -46,6 +46,16 @@ export function creerReveil({ seuil = SEUIL_REVEIL, sommeil = 9, montee = 0.9, d
       return reveillees.size;
     },
     etat: (id) => ({ ...etat(id) }),
+    // reprise d'une visite : ces œuvres comptent comme déjà réveillées, sans événement ni signalement
+    restaurer(ids = []) {
+      for (const id of ids) {
+        if (typeof id !== 'string') continue;
+        reveillees.add(id);
+        const s = etat(id);
+        s.reveils = Math.max(1, s.reveils);
+      }
+      return reveillees.size;
+    },
   };
 }
 

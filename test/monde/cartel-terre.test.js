@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { amenagerBaie, BAIE_DEFAUT } from '../../www/musee/monde/baie.js';
 import { CARTEL_TERRE, creerCartelTerre, dessinerCartelTerre, geometrieCartel, ligneGuerison, TOILE_CARTEL } from '../../www/musee/monde/cartel-terre.js';
 import { creerCiel } from '../../www/musee/monde/ciel.js';
-import { creerFlaqueDeSoleil } from '../../www/musee/monde/mobilier.js';
+import { creerFlaqueDeSoleil, creerMurSouvenirs } from '../../www/musee/monde/mobilier.js';
 import { creerOrbite, RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -116,5 +116,47 @@ describe('le ciel tourné vers la vitre', () => {
     ciel.groupe.updateMatrixWorld();
     const p = ciel.cargo.getWorldPosition(new THREE.Vector3()).sub(camera.position);
     expect(p.x).toBeGreaterThan(30);
+  });
+});
+
+// un document dont les toiles ont un contexte 2D de papier : les chemins « avec toile » sont exercés
+function docAvecToile() {
+  const toiles = [];
+  const doc = {
+    createElement: () => {
+      const papier = new Papier();
+      const toile = { width: 0, height: 0, getContext: () => papier, papier };
+      toiles.push(toile);
+      return toile;
+    },
+    fonts: { load: async () => [] },
+  };
+  return { doc, toiles };
+}
+
+describe('avec une vraie toile', () => {
+  it('le cartel de la Terre se dessine, se redessine quand le compte change, et après le chargement des polices', async () => {
+    const { doc, toiles } = docAvecToile();
+    const c = creerCartelTerre(amenagerBaie().cartel, creerTorche(), { doc, total: 40 });
+    const papier = toiles[0].papier;
+    const textes = () => papier.traces.filter((x) => x.quoi === 'fillText').map((x) => x.t);
+    expect(textes()).toContain('Guérison : 0 souvenirs réveillés sur 40');
+    await new Promise((r) => setTimeout(r, 0));
+    const tex = c.objet.material.map;
+    expect(tex).toBeTruthy();
+    expect(c.maj(7)).toBe(true);
+    expect(textes()).toContain('Guérison : 7 souvenirs réveillés sur 40');
+    expect(tex.version).toBeGreaterThan(0);
+    expect(c.maj(7)).toBe(false);
+  });
+
+  it('le mur redessine sa toile avec le compte des dépôts', () => {
+    const { doc, toiles } = docAvecToile();
+    const mur = creerMurSouvenirs({ x: -10.8, y: 2.35, z: -82, orientation: Math.PI / 2, largeur: 11 }, creerTorche(), { doc });
+    const papier = toiles[0].papier;
+    expect(mur.afficher([{ id: 'a', titre: 'La forêt revenue', qui: 'Une classe', annee: 2038, texte: 'Ils ont planté.' }], { depots: 2 })).toBe(true);
+    const textes = papier.traces.filter((x) => x.quoi === 'fillText').map((x) => x.t);
+    expect(textes).toContain('Exposition éphémère : 2 souvenirs rapportés par les visiteurs');
+    expect(textes).toContain('La forêt revenue');
   });
 });

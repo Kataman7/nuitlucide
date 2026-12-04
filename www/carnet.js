@@ -2,10 +2,22 @@
 // et une annonce brève quand un succès se débloque. L'annonce passe aussi par la région
 // vivante de la page (#annonce), pour le lecteur d'écran.
 import { SUCCES } from './succes.js';
+import { langueDe, texte } from './langue.js';
 
 export const DUREE_ANNONCE = 4000;
 
-export const texteSucces = ({ titre, jetons }) => `Succès : ${titre}, +${jetons} jeton${jetons > 1 ? 's' : ''}.`;
+// Le titre et la description d'un succès, dans la langue de l'interface.
+export const libelleSucces = (s, lang = 'fr') => (lang === 'en'
+  ? { titre: s.titreEn ?? s.titre, description: s.descriptionEn ?? s.description }
+  : { titre: s.titre, description: s.description });
+
+const unite = (jetons, lang) => texte(jetons > 1 ? 'jetons' : 'jeton', lang);
+
+export function texteSucces({ id, titre, jetons }, lang = 'fr') {
+  const s = SUCCES.find((x) => x.id === id);
+  const nom = s ? libelleSucces(s, lang).titre : titre;
+  return texte('succesBulle', lang, { titre: nom, jetons, unite: unite(jetons, lang) });
+}
 
 // Les succès de la visite sans 3D : réveils (premier, salle entière, musée entier), histoires
 // vraies et curiosités dépliées, visites guidées finies. Les réveils sont lus dans la caisse,
@@ -47,14 +59,16 @@ export function monterCarnet(doc, carnet, { planifier = (fn, ms) => setTimeout(f
     nombre.textContent = String(carnet.debloques.length);
     const total = doc.getElementById('carnet-total');
     if (total) total.textContent = String(SUCCES.length);
+    const lang = langueDe(doc);
     liste.replaceChildren(...SUCCES.map((s) => {
+      const { titre: nom, description } = libelleSucces(s, lang);
       const li = doc.createElement('li');
       li.className = 'carnet-succes';
       if (carnet.acquis(s.id)) li.dataset.acquis = '';
       const titre = doc.createElement('strong');
-      titre.textContent = s.titre;
+      titre.textContent = nom;
       const detail = doc.createElement('span');
-      detail.textContent = `${s.description} +${s.jetons} jeton${s.jetons > 1 ? 's' : ''}.`;
+      detail.textContent = `${description} +${s.jetons} ${unite(s.jetons, lang)}.`;
       li.append(titre, ' ', detail);
       return li;
     }));
@@ -62,16 +76,17 @@ export function monterCarnet(doc, carnet, { planifier = (fn, ms) => setTimeout(f
 
   function surDeblocage(e) {
     afficher();
-    const texte = texteSucces(e.detail);
-    if (annonce) annonce.textContent = texte;
+    const message = texteSucces(e.detail, langueDe(doc));
+    if (annonce) annonce.textContent = message;
     if (!bulle) return;
-    bulle.textContent = texte;
+    bulle.textContent = message;
     bulle.hidden = false;
     const moi = ++minuteur;
     planifier(() => { if (moi === minuteur) bulle.hidden = true; }, DUREE_ANNONCE);
   }
 
   doc.addEventListener('succes-debloque', surDeblocage);
+  doc.addEventListener('langue-changee', afficher);
   afficher();
   return { afficher, arreter: () => doc.removeEventListener('succes-debloque', surDeblocage) };
 }

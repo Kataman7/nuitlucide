@@ -431,6 +431,18 @@ describe('tactile', () => {
     expect(surJoystick).toHaveBeenLastCalledWith(null, null);
   });
 
+  it('lit la sensibilité et l’inversion des réglages à chaque geste', () => {
+    let k = 0.01;
+    const { etat, doigt } = brancher({ sensibilite: () => k, inverser: () => true });
+    doigt('pointerdown', 2, 600, 300);
+    doigt('pointermove', 2, 650, 280);
+    expect(etat.yaw).toBeCloseTo(-0.5, 12);
+    expect(etat.pitch).toBeCloseTo(-0.2, 12);
+    k = 0.02;
+    doigt('pointermove', 2, 660, 280);
+    expect(etat.yaw).toBeCloseTo(-0.7, 12);
+  });
+
   it('fait de la moitié droite le regard, mouvement par mouvement', () => {
     const { etat, surJoystick, doigt } = brancher({ sensibilite: 0.01 });
     doigt('pointerdown', 2, 600, 300);

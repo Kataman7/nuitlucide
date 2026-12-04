@@ -240,11 +240,14 @@ export function renderVisitesGuidees(visites, musee) {
   if (!visites?.length) return '';
   const parcours = visites.map((v) => {
     const etapes = v.etapes.map((e) => {
-      const o = musee.oeuvre(e.oeuvre);
-      return `<li data-etape="${esc(e.oeuvre)}"><p class="visite-transition">${typo(e.transition)}</p><a href="#oeuvre-${esc(e.oeuvre)}">${typo(o?.titre ?? e.oeuvre)}</a></li>`;
+      // Une étape mène à une œuvre, ou à une salle entière (la baie, la salle des 20 ans).
+      const salle = e.salle ? musee.salle(e.salle) : null;
+      const ancre = e.salle ? `salle-${e.salle}` : `oeuvre-${e.oeuvre}`;
+      const nom = e.salle ? (salle?.nom ?? e.salle) : (musee.oeuvre(e.oeuvre)?.titre ?? e.oeuvre);
+      return `<li data-etape="${esc(ancre)}"><p class="visite-transition">${typo(e.transition)}</p><a href="#${esc(ancre)}">${typo(nom)}</a></li>`;
     }).join('');
     return `<li><details class="visite-guidee" data-visite="${esc(v.id)}">
-<summary><span class="visite-guidee-titre">${typo(v.titre)}</span> · ${v.etapes.length} œuvres</summary>
+<summary><span class="visite-guidee-titre">${typo(v.titre)}</span> · ${v.etapes.length} étapes</summary>
 <p>${typo(v.chapeau)}</p>
 <button type="button" class="bouton" data-suivre="${esc(v.id)}" data-i18n="suivreVisite" hidden>Suivre cette visite</button>
 <ol class="visite-etapes">${etapes}</ol>
@@ -296,7 +299,7 @@ export function renderVisite(musee, editions = [], visites = lireVisites()) {
 <p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle" data-i18n="souvenirsReveilles" data-total="${total}">/ ${total} souvenirs réveillés</span></p>
 <p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle" data-i18n="nuitsRetrouvees">/ 20 Nuits retrouvées</span></p>
 <button id="tout-eclairer" class="bouton-second" type="button" data-i18n="toutEclairer">Tout éclairer</button>
-<details id="carnet" class="carnet" hidden><summary><span data-i18n="carnet">Carnet</span> <span id="carnet-nombre" class="compteur-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
+<details id="carnet" class="carnet" hidden><summary><span data-i18n="carnet">Carnet</span> <span id="carnet-nombre" class="carnet-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
 </header>
 <p id="carnet-bulle" class="carnet-bulle" aria-hidden="true" hidden></p>
 <main id="visite" class="zone-lampe visite" tabindex="-1">

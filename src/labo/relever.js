@@ -6,6 +6,8 @@ import { chargerMusee } from '../mcp/musee.js';
 import { relever } from './sources.js';
 
 export const FICHIER_RELEVE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'releve-sources.json');
+// Les relectures au navigateur vivent à part : un nouveau relevé ne les efface pas.
+export const FICHIER_RELECTURES = path.join(path.dirname(FICHIER_RELEVE), 'relectures.json');
 
 // Le dernier relevé, ou null s'il manque ou ne se lit pas : le labo dit alors « à relire ».
 export function lireReleve(fichier = FICHIER_RELEVE, logger) {

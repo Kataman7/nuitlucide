@@ -2,7 +2,20 @@
 // mêmes styles que le site, un seul titre, un lien d'évitement.
 import { esc } from '../musee/visite.js';
 
-export function page(titre, corps) {
+const IMAGE = { chemin: '/assets/hall-musee.webp', alt: 'Le hall du musée Nuit Lucide, la nuit, éclairé par une lampe.' };
+
+// La carte montrée quand le lien de la page est partagé (messageries, réseaux).
+function carte(titre, { url, description }) {
+  if (!url) return '';
+  const champs = { title: titre, description, url, image: new URL(IMAGE.chemin, url).href, 'image:alt': IMAGE.alt, site_name: 'Nuit Lucide', type: 'website' };
+  return [
+    `<meta name="description" content="${esc(description)}">`,
+    ...Object.entries(champs).map(([nom, v]) => `<meta property="og:${nom}" content="${esc(v)}">`),
+    '<meta name="twitter:card" content="summary_large_image">\n',
+  ].join('\n');
+}
+
+export function page(titre, corps, partage = {}) {
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -10,7 +23,7 @@ export function page(titre, corps) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(titre)} · Nuit Lucide</title>
 <meta name="theme-color" content="#0b0f18">
-<link rel="stylesheet" href="/styles.css">
+${carte(titre, partage)}<link rel="stylesheet" href="/styles.css">
 </head>
 <body class="page-texte">
 <a class="skip" href="#contenu">Aller au contenu</a>

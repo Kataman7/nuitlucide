@@ -146,9 +146,16 @@ export function creerModules({
   ajouterCiel = null,
   oeuvres = () => [],
   reveiller = () => false,
+  reglages = null,
+  dire = null,
+  aller = null,
+  planActuel = () => null,
+  reveil = null,
   sons = creerSons(fenetre),
   surErreur = () => {},
 }) {
+  // une voix d'un module (croupier, bancs) passe par la file du musée : une seule voix à la fois
+  sons.dire = (arg, options = {}) => (dire ? dire(arg, options) : null);
   const interactions = creerInteractions();
   const signes = new Set();
   const assise = creerAssise({ pos, etat, surChangement: () => signalerMouvement() });
@@ -173,6 +180,12 @@ export function creerModules({
     // lampes des autres (au plus 4 { x, y, z, dx, dy, dz, force }) posées dans le shader de la lampe
     oeuvres,
     reveiller,
+    // pour l'interface : les réglages communs (sensibilités, voix, volume, vue), le voyage vers un point du plan,
+    // le plan du moment, et le réveil (état, compte, reprise silencieuse d'une visite)
+    reglages,
+    aller,
+    planActuel,
+    reveil,
     torchesAutres: torche?.autres ?? { definir: () => 0 },
     joueur: {
       position: camera.position,

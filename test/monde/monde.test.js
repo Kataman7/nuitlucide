@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { ACTIONS_BORNE, PHASES, lireEssais, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, CIEL_ATELIER, PHASES, lireEssais, chargerCiel, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -543,19 +543,12 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     m.demonter();
   });
 
-  it('assis, la manette du téléphone n’offre que « Se lever »', () => {
+  it('assis sur un banc, aucune action propre : le moteur ajoute « Se lever » à la manette', () => {
     const ctx = fauxCtx();
-    ctx.manette = { contexte: vi.fn() };
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
     ctx.interactions.liste.get('monde:banc:galerie-1').action();
-    const c = ctx.manette.contexte.mock.calls[0][0];
-    expect(c.mode).toBe('banc');
-    expect(c.actions).toEqual([{ id: 'se-lever', libelle: 'Se lever' }]);
-    c.surAction('autre');
-    expect(ctx.assise.rendre).not.toHaveBeenCalled();
-    c.surAction('se-lever');
-    expect(ctx.assise.rendre).toHaveBeenCalledTimes(1);
+    expect(ctx.assise.prendre.mock.calls[0][0].actions).toBeUndefined();
     m.demonter();
   });
 
@@ -566,21 +559,23 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     }
     expect(ACTIONS_BORNE.length).toBeLessThanOrEqual(8);
     const ctx = fauxCtx();
-    ctx.manette = { contexte: vi.fn() };
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
     const p = await m.ouvrirBorne();
-    const c = ctx.manette.contexte.mock.calls.at(-1)[0];
-    expect(c.mode).toBe('borne');
+    // les actions passent par assise.prendre : le moteur compose la manette et y ajoute « Se lever »
+    const c = ctx.assise.prendre.mock.calls.at(-1)[0];
     expect(c.actions).toBe(ACTIONS_BORNE);
     expect(document.activeElement.textContent).toBe('Les océans');
-    c.surAction('choisir');
+    expect(c.surAction('choisir')).toBe(true);
     expect(p.parcours.rang).toBe(1);
-    c.surAction('inconnue');
+    expect(c.surAction('inconnue')).toBe(false);
     c.surAction('retour');
     expect(p.parcours.rang).toBe(0);
+    // le bouton A choisit aussi
+    expect(c.surAction('a')).toBe(true);
+    expect(p.parcours.rang).toBe(1);
     p.fermer();
-    c.surAction('choix-suivant');
+    expect(c.surAction('choix-suivant')).toBe(false);
     m.demonter();
   });
 
@@ -660,6 +655,88 @@ describe('essais combinés pour les tournages', () => {
     m.monter(fauxCtx());
     expect(m.etat.orbite.etat.rotation).toBeCloseTo(PHASES.nuit.rotation);
     expect(m.etat.orbite.etat.visible).toBe(0);
+    m.demonter();
+  });
+});
+
+describe('la Voie lactée de l’atelier', () => {
+  class KTX2Loader {
+    setTranscoderPath() {
+      return this;
+    }
+    setWorkerLimit() {
+      return this;
+    }
+    detectSupport() {
+      return this;
+    }
+    async loadAsync(u) {
+      if (u.includes('casse')) throw new Error('404');
+      const t = new THREE.Texture();
+      t.userData.url = u;
+      return t;
+    }
+  }
+  const importer = async () => ({ KTX2Loader });
+
+  it('chargerCiel charge le panorama KTX2 en sRGB, et rend null sans rendu, sans adresse ou en cas d’échec', async () => {
+    const t = await chargerCiel({}, CIEL_ATELIER, importer);
+    expect(t.userData.url).toBe(CIEL_ATELIER);
+    expect(t.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect(await chargerCiel(null, CIEL_ATELIER, importer)).toBeNull();
+    expect(await chargerCiel({}, null, importer)).toBeNull();
+    expect(await chargerCiel({}, 'casse.ktx2', importer)).toBeNull();
+  });
+
+  it('le module demande la Voie lactée sur ordinateur, pas sur téléphone', async () => {
+    for (const [grossier, attendu] of [
+      [false, CIEL_ATELIER],
+      [true, null],
+    ]) {
+      const demandes = [];
+      const fenetre = { location: { search: '' }, matchMedia: (q) => ({ matches: q === '(pointer: coarse)' ? grossier : q === '(pointer: fine)' ? !grossier : false }) };
+      const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre, doc: document, alea: () => 0.5, importer: async (u) => (demandes.push(u), { KTX2Loader }) });
+      const ctx = fauxCtx();
+      ctx.renderer = { getPixelRatio: () => 1 };
+      ctx.manifeste = Promise.resolve(null);
+      m.monter(ctx);
+      await attendre();
+      await attendre();
+      expect(demandes.includes('three/addons/loaders/KTX2Loader.js')).toBe(Boolean(attendu));
+      m.demonter();
+    }
+  });
+});
+
+describe('un seul sous-titre', () => {
+  it('quand la file de voix du moteur prend la réplique, elle l’affiche ; sinon notre sous-titre', async () => {
+    const ctx = fauxCtx();
+    let reponse = {};
+    ctx.sons = { actif: true, dire: vi.fn(() => Object.assign(Promise.resolve(reponse), { pause: vi.fn() })) };
+    // les répliques de la baie avec leur voix, comme les sert /api/voix
+    const voix = { sons: ['revelation', 'feux', 'cotes'].map((k) => ({ id: `monde-baie-${k}`, declencheur: { type: 'assise', cle: 'baie' }, texte: k, url: `${k}.mp3` })) };
+    const base = fauxFetch();
+    const envoyer = vi.fn(async (url, o) => (url === '/api/voix' ? reponse_(voix) : base(url, o)));
+    const reponse_ = (corps) => ({ ok: true, status: 200, json: async () => corps });
+    const m = creerModuleMonde({ feuille: null, envoyer, fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    await attendre();
+    await attendre();
+    ctx.interactions.liste.get('monde:banc:baie-1').action();
+    await attendre();
+    expect(ctx.sons.dire).toHaveBeenCalledTimes(1);
+    expect(m.etat.sousTitre.element.hidden).toBe(true);
+    ctx.assise.rendre();
+    // la file refuse (réglage « aucune voix ») : notre sous-titre prend le relais
+    reponse = null;
+    ctx.interactions.liste.get('monde:banc:baie-2').action();
+    await attendre();
+    expect(m.etat.sousTitre.element.hidden).toBe(false);
+    ctx.assise.rendre();
+    // son coupé : notre sous-titre tout de suite
+    ctx.sons.actif = false;
+    ctx.interactions.liste.get('monde:banc:baie-3').action();
+    expect(m.etat.sousTitre.element.hidden).toBe(false);
     m.demonter();
   });
 });

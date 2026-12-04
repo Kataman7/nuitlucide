@@ -288,3 +288,18 @@ describe('le ciel des modules', () => {
     expect(ajouterCiel).toHaveBeenCalledWith(ciel);
   });
 });
+
+describe('les voix des modules', () => {
+  it('passent par la file du musée quand elle existe, sinon rien', async () => {
+    const dire = vi.fn(() => 'promesse');
+    const { modules } = monter({ dire });
+    let ctx = null;
+    modules.brancher({ nom: 'casino', monter: (c) => (ctx = c) });
+    modules.maj(0.016, new Set());
+    await attendre();
+    expect(ctx.sons.dire('/croupier.mp3', { priorite: 'croupier' })).toBe('promesse');
+    expect(dire).toHaveBeenCalledWith('/croupier.mp3', { priorite: 'croupier' });
+    const sans = monter();
+    expect(sans.modules.sons.dire('/x.mp3')).toBeNull();
+  });
+});

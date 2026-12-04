@@ -119,6 +119,13 @@ describe('le panneau Réglages', () => {
     touche('keydown', 'KeyW');
     touche('keyup', 'KeyW');
     expect(p.ouvert).toBe(false);
+    // le moteur a pris la touche (guide refusé, visiteur relevé) : on n'ouvre pas
+    const moteur = (e) => e.key === 'Escape' && e.preventDefault();
+    window.addEventListener('keydown', moteur);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    touche('keyup', 'Escape');
+    expect(p.ouvert).toBe(false);
+    window.removeEventListener('keydown', moteur);
   });
 
   it('les touches tapées dans le panneau ne vont pas au jeu', () => {
