@@ -1,10 +1,12 @@
-// Guider une visite à distance : le passage par le vrai relais de la manette, puis les pannes.
+// Guider une visite à distance : le passage par le vrai relais de la manette, les pannes, puis
+// l'outil du serveur MCP.
 import { createServer } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import WebSocket, { WebSocketServer } from 'ws';
 import { chargerMusee } from '../../src/mcp/musee.js';
 import { adresseRelais, creerPilote, REFUS_PILOTE } from '../../src/mcp/pilote.js';
 import { creerManette } from '../../src/manette/manette.js';
+import { appMcp, musee, outil } from './outils.js';
 
 const ouverts = [];
 const ecouter = (serveur) => new Promise((resolve) => serveur.listen(0, '127.0.0.1', () => resolve(`ws://127.0.0.1:${serveur.address().port}`)));
@@ -113,5 +115,42 @@ describe('guider une visite à distance', () => {
     expect(adresseRelais('http://localhost:3000')).toBe('ws://localhost:3000/manette/ws');
     const { oeuvres } = chargerMusee();
     expect(oeuvres.filter((o) => !/^[a-z0-9-]{1,80}$/.test(o.id))).toEqual([]);
+  });
+});
+
+describe('l’outil guider_visite', () => {
+  const collections = musee();
+  const premiere = collections.oeuvres[0];
+  const appeler = (app, args) => outil(app, 'guider_visite', args);
+
+  it('propose une œuvre à l’écran, la raconte et laisse le visiteur décider', async () => {
+    const e = await ecran();
+    const { app, logger } = appMcp({ relais });
+    const info = vi.spyOn(logger, 'info');
+    const r = await appeler(app, { code: e.code, oeuvre: premiere.id });
+    expect(r.erreur).toBe(false);
+    expect(r.phrase).toContain('« Y aller »');
+    expect(r.donnees).toMatchObject({ accordDemande: true, oeuvre: { id: premiere.id, titre: premiere.titre, resume: premiere.resume } });
+    await vi.waitFor(() => expect(e.recus).toContainEqual({ t: 'aller', oeuvre: premiere.id, n: 1 }));
+    expect(JSON.stringify(info.mock.calls)).not.toContain(e.code); // le code reste entre le visiteur et son écran
+  });
+
+  it('mène aussi dans une salle, devant son premier souvenir', async () => {
+    const pilote = vi.fn(async ({ code }) => ({ code }));
+    const { app } = appMcp({ pilote });
+    const r = await appeler(app, { code: 'ABCD', salle: 'Espace' });
+    expect(r.erreur).toBe(false);
+    const [attendue] = collections.dansSalle('espace');
+    expect(pilote).toHaveBeenCalledWith({ code: 'ABCD', oeuvre: attendue.id }, { visiteur: expect.stringMatching(/^mcp:/) });
+  });
+
+  it('n’envoie rien sans destination claire, et explique un refus du relais', async () => {
+    const pilote = vi.fn(async () => ({ refus: 'salon-inconnu' }));
+    const { app } = appMcp({ pilote });
+    for (const args of [{}, { oeuvre: premiere.id, salle: 'Espace' }, { oeuvre: 'nulle-part' }, { salle: 'Grenier' }, { salle: 'savoir' }]) {
+      expect((await appeler(app, { code: 'ABCD', ...args })).erreur, JSON.stringify(args)).toBe(true);
+    }
+    expect(pilote).not.toHaveBeenCalled();
+    expect(await appeler(app, { code: 'abcd', oeuvre: premiere.id })).toMatchObject({ erreur: true, phrase: REFUS_PILOTE['salon-inconnu'] });
   });
 });
