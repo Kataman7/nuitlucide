@@ -20,7 +20,8 @@ export const ACTIONS_BORNE = [
   { id: 'choisir', libelle: 'Choisir', style: 'principal' },
   { id: 'retour', libelle: 'Retour' },
 ];
-const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', retour: 'retour' };
+// le bouton A de la manette (et E au clavier) choisit aussi
+const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', a: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
 // ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
@@ -206,8 +207,7 @@ export function creerModuleMonde({
         st.voix.arreter();
       },
     });
-    // la manette du téléphone n'offre plus qu'un geste : se lever
-    ctx.manette?.contexte?.({ mode: 'banc', titre: 'Assis face à la Terre', actions: [{ id: 'se-lever', libelle: 'Se lever' }], surAction: (id) => id === 'se-lever' && ctx.assise.rendre?.() });
+    // assis, la manette du téléphone n'offre que « Se lever » : le moteur l'ajoute de lui-même
     // le conservateur ne parle qu'une fois par banc et par visite
     if (!st.bancsDits.has(banc.id)) {
       st.bancsDits.add(banc.id);
@@ -272,7 +272,10 @@ export function creerModuleMonde({
     const { borne } = st.amenagement;
     const avant = [Math.sin(borne.orientation), Math.cos(borne.orientation)];
     st.assis = { zone: 'borne' };
+    // la manette du téléphone : parcourir les choix et choisir, en gros boutons (« Se lever » ferme la borne)
     ctx.assise?.prendre?.({
+      actions: ACTIONS_BORNE,
+      surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? '') ?? false,
       position: { x: borne.x + avant[0] * 0.95, y: HAUTEUR_YEUX, z: borne.z + avant[1] * 0.95 },
       regard: { yaw: capVers(-avant[0], -avant[1]), pitch: -0.42 },
       surQuitter: () => {
@@ -283,13 +286,6 @@ export function creerModuleMonde({
     });
     doc.exitPointerLock?.();
     dire(st.suite.suivante('souvenir-futur'));
-    // la manette du téléphone : parcourir les choix et choisir, en gros boutons
-    ctx.manette?.contexte?.({
-      mode: 'borne',
-      titre: 'Ton souvenir du futur',
-      actions: ACTIONS_BORNE,
-      surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? ''),
-    });
     st.panneau = monterBorne(st.calque, {
       ...st.choix,
       envoyer,

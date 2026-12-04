@@ -543,19 +543,12 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     m.demonter();
   });
 
-  it('assis, la manette du téléphone n’offre que « Se lever »', () => {
+  it('assis sur un banc, aucune action propre : le moteur ajoute « Se lever » à la manette', () => {
     const ctx = fauxCtx();
-    ctx.manette = { contexte: vi.fn() };
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
     ctx.interactions.liste.get('monde:banc:galerie-1').action();
-    const c = ctx.manette.contexte.mock.calls[0][0];
-    expect(c.mode).toBe('banc');
-    expect(c.actions).toEqual([{ id: 'se-lever', libelle: 'Se lever' }]);
-    c.surAction('autre');
-    expect(ctx.assise.rendre).not.toHaveBeenCalled();
-    c.surAction('se-lever');
-    expect(ctx.assise.rendre).toHaveBeenCalledTimes(1);
+    expect(ctx.assise.prendre.mock.calls[0][0].actions).toBeUndefined();
     m.demonter();
   });
 
@@ -566,21 +559,23 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     }
     expect(ACTIONS_BORNE.length).toBeLessThanOrEqual(8);
     const ctx = fauxCtx();
-    ctx.manette = { contexte: vi.fn() };
     const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
     m.monter(ctx);
     const p = await m.ouvrirBorne();
-    const c = ctx.manette.contexte.mock.calls.at(-1)[0];
-    expect(c.mode).toBe('borne');
+    // les actions passent par assise.prendre : le moteur compose la manette et y ajoute « Se lever »
+    const c = ctx.assise.prendre.mock.calls.at(-1)[0];
     expect(c.actions).toBe(ACTIONS_BORNE);
     expect(document.activeElement.textContent).toBe('Les océans');
-    c.surAction('choisir');
+    expect(c.surAction('choisir')).toBe(true);
     expect(p.parcours.rang).toBe(1);
-    c.surAction('inconnue');
+    expect(c.surAction('inconnue')).toBe(false);
     c.surAction('retour');
     expect(p.parcours.rang).toBe(0);
+    // le bouton A choisit aussi
+    expect(c.surAction('a')).toBe(true);
+    expect(p.parcours.rang).toBe(1);
     p.fermer();
-    c.surAction('choix-suivant');
+    expect(c.surAction('choix-suivant')).toBe(false);
     m.demonter();
   });
 
