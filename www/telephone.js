@@ -160,6 +160,21 @@ export function brancherBouton(bouton, envoyer) {
   return { relacher: () => changer(false) };
 }
 
+// Le plein écran, là où le navigateur le permet (sur iPhone, le bouton reste caché). Rend le débranchement.
+export function brancherPleinEcran(bouton, doc = globalThis.document) {
+  const racine = doc.documentElement;
+  if (!bouton || !racine.requestFullscreen || doc.fullscreenEnabled === false) return () => {};
+  bouton.hidden = false;
+  const suivre = () => bouton.setAttribute('aria-pressed', String(Boolean(doc.fullscreenElement)));
+  bouton.addEventListener('click', () => {
+    const demande = doc.fullscreenElement ? doc.exitFullscreen() : racine.requestFullscreen({ navigationUI: 'hide' });
+    Promise.resolve(demande).catch(() => {}); // refusé par le navigateur : la manette reste telle quelle
+  });
+  doc.addEventListener('fullscreenchange', suivre);
+  suivre();
+  return () => doc.removeEventListener('fullscreenchange', suivre);
+}
+
 export function demarrerTelephone(doc = globalThis.document, { fenetre = globalThis.window, WebSocketImpl = globalThis.WebSocket, url = urlSocket(fenetre.location), horloge = globalThis } = {}) {
   const formulaire = doc.querySelector('#rejoindre');
   const champ = doc.querySelector('#code');
@@ -179,6 +194,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   const sticks = [...doc.querySelectorAll('[data-stick]')].map((el) => brancherStick(el, (v) => envoyer({ t: el.dataset.stick, ...v }), { horloge }));
 
   const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer));
+  const debrancherPleinEcran = brancherPleinEcran(doc.querySelector('#plein-ecran'), doc);
   const toutLacher = () => {
     for (const c of [...sticks, ...boutons]) c.relacher();
   };
@@ -254,6 +270,7 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   fenetre.addEventListener?.('blur', toutLacher);
   const arreter = () => {
     horloge.clearTimeout(reprise);
+    debrancherPleinEcran();
     doc.removeEventListener('visibilitychange', auChangement);
     fenetre.removeEventListener?.('blur', toutLacher);
   };

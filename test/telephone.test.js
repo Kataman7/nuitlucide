@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nettoyer } from '../src/manette/manette.js';
 import { EMOTES } from '../www/musee/multi/protocole.js';
 import { TEXTES_EMOTES } from '../www/musee/multi/calque.js';
-import { cadencer, codeDepuisChemin, demarrerTelephone, vecteurJoystickTel } from '../www/telephone.js';
+import { brancherPleinEcran, cadencer, codeDepuisChemin, demarrerTelephone, vecteurJoystickTel } from '../www/telephone.js';
 
 const page = readFileSync(path.resolve('www/manette.html'), 'utf8')
   .match(/<body[^>]*>([\s\S]*)<\/body>/)[1]
@@ -348,5 +348,40 @@ describe('les boutons', () => {
     const appui = new Event('contextmenu', { bubbles: true, cancelable: true });
     document.querySelector('[data-bouton="courir"]').dispatchEvent(appui);
     expect(appui.defaultPrevented).toBe(true);
+  });
+});
+
+describe('le confort de la manette', () => {
+  it('passe en plein écran et en sort, et suit l’état du navigateur', async () => {
+    let plein = null;
+    const racine = document.documentElement;
+    racine.requestFullscreen = vi.fn(() => Promise.reject(new Error('refusé')));
+    document.exitFullscreen = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => plein });
+    try {
+      connecter();
+      const bouton = document.querySelector('#plein-ecran');
+      expect(bouton.hidden).toBe(false);
+      bouton.click();
+      expect(racine.requestFullscreen).toHaveBeenCalledWith({ navigationUI: 'hide' });
+      plein = racine;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      expect(bouton.getAttribute('aria-pressed')).toBe('true');
+      bouton.click();
+      expect(document.exitFullscreen).toHaveBeenCalled();
+      await Promise.resolve();
+    } finally {
+      delete racine.requestFullscreen;
+      delete document.exitFullscreen;
+      delete document.fullscreenElement;
+    }
+  });
+
+  it('cache le bouton là où le plein écran n’existe pas', () => {
+    document.body.innerHTML = page;
+    const bouton = document.querySelector('#plein-ecran');
+    brancherPleinEcran(bouton, { documentElement: {} })();
+    brancherPleinEcran(null, document)();
+    expect(bouton.hidden).toBe(true);
   });
 });
