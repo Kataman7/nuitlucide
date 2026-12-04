@@ -31,6 +31,8 @@ afterEach(() => {
 describe('le panneau du carnet', () => {
   it('reste caché sans script, puis liste les quinze succès avec leurs jetons', () => {
     expect(page).toContain('<details id="carnet" class="carnet" hidden>');
+    // La liste défile : elle prend le focus pour se lire au clavier (axe, scrollable-region-focusable).
+    expect(page).toContain('<ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet">');
     const { carnet } = monter();
     monterCarnet(document, carnet);
     expect($('carnet').hidden).toBe(false);
