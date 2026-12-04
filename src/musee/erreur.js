@@ -9,6 +9,7 @@ export function render404() {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#06080d">
 <link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-404">
 <main class="perdu">
