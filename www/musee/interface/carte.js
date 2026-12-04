@@ -180,6 +180,7 @@ export function monterCarte({
   bouton.type = 'button';
   bouton.className = 'nl-plan-bouton';
   bouton.textContent = 'Plan';
+  if (!tactile) bouton.title = 'Plan du musée (M)';
   bouton.setAttribute('aria-haspopup', 'dialog');
   bouton.setAttribute('aria-keyshortcuts', 'M');
   conteneur.append(bouton);

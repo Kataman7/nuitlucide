@@ -100,6 +100,7 @@ export function monterPhoto({
   bouton.type = 'button';
   bouton.className = 'nl-photo-bouton';
   bouton.textContent = 'Photo';
+  if (!tactile) bouton.title = 'Photo souvenir (P)';
   bouton.setAttribute('aria-keyshortcuts', 'P');
   conteneur.append(bouton);
 
