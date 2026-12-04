@@ -70,6 +70,30 @@ describe('salon de manette (Durable Object)', () => {
     expect(tel.recus.slice(1)).toEqual([{ t: 'v', ms: 60 }]);
   });
 
+  it('manette contextuelle : les boutons de l’écran vont à chaque téléphone, la sensibilité revient à l’écran', async () => {
+    const { s, ouvrir } = salon();
+    const { ws: ecran } = await ouvrir({ role: 'ecran', code: 'ABCD' });
+    const { ws: tel1 } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    const { ws: tel2 } = await ouvrir({ role: 'telephone', code: 'ABCD' });
+    // le plus gros contexte permis : 8 actions, titre et libellés accentués au maximum
+    const actions = Array.from({ length: 8 }, (_, k) => ({ id: `action-${k}`.padEnd(20, 'x'), libelle: `${k} `.padEnd(24, 'é'), style: 'secondaire-discrete' }));
+    const titre = 'Table '.padEnd(40, 'é');
+    const contexte = JSON.stringify({ t: 'ctx', mode: 'poker-des-automates', titre, actions });
+    expect(new TextEncoder().encode(contexte).length).toBeGreaterThan(1024); // plus qu'un message de téléphone
+    s.webSocketMessage(ecran, contexte);
+    for (const tel of [tel1, tel2]) expect(tel.recus.at(-1)).toEqual({ t: 'ctx', mode: 'poker-des-automates', titre, actions });
+    expect(ecran.fermeture).toBeNull();
+    s.webSocketMessage(tel2, '{"t":"r","sens":2.5}');
+    s.webSocketMessage(tel1, '{"t":"b","id":"action-3xxxxxxxxxxxx"}');
+    expect(ecran.recus.slice(-2)).toEqual([
+      { t: 'r', sens: 2.5, n: 2 },
+      { t: 'b', id: 'action-3xxxxxxxxxxxx', appui: true, n: 1 }, // une action revient comme un bouton
+    ]);
+    // au-delà de 2 Ko, même l'écran est coupé
+    s.webSocketMessage(ecran, 'x'.repeat(2049));
+    expect(ecran.fermeture).toEqual({ code: 1009, raison: 'message trop gros' });
+  });
+
   it('numérote les téléphones et en accepte quatre au plus', async () => {
     const { ouvrir } = salon();
     await ouvrir({ role: 'ecran', code: 'ABCD' });
