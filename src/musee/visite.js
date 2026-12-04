@@ -1,3 +1,4 @@
+import { lireVisites } from '../data/visites.js';
 import { resultat } from '../labo/calcul.js';
 
 // La visite sans 3D : les mêmes salles et les mêmes œuvres que le musée en 3D,
@@ -218,7 +219,42 @@ export const FINAL = `<section id="final" class="final" aria-labelledby="titre-f
 <p class="final-retour">L’horloge a sauté vingt ans en arrière. Nous sommes le 3 décembre 2026, quelques minutes avant la 20<sup>e</sup> édition. Tu sais maintenant ce que 2046 garde en mémoire&nbsp;: il ne reste plus qu’à le construire.</p>
 </section>`;
 
-export function renderVisite(musee, editions = []) {
+// Les visites guidées : sans script, chaque parcours se déplie et se lit comme un guide écrit
+// (la phrase du gardien, puis le lien vers l'œuvre) ; le script ajoute « Suivre cette visite ».
+export function renderVisitesGuidees(visites, musee) {
+  if (!visites?.length) return '';
+  const parcours = visites.map((v) => {
+    const etapes = v.etapes.map((e) => {
+      const o = musee.oeuvre(e.oeuvre);
+      return `<li data-etape="${esc(e.oeuvre)}"><p class="visite-transition">${typo(e.transition)}</p><a href="#oeuvre-${esc(e.oeuvre)}">${typo(o?.titre ?? e.oeuvre)}</a></li>`;
+    }).join('');
+    return `<li><details class="visite-guidee" data-visite="${esc(v.id)}">
+<summary><span class="visite-guidee-titre">${typo(v.titre)}</span> · ${v.etapes.length} œuvres</summary>
+<p>${typo(v.chapeau)}</p>
+<button type="button" class="bouton" data-suivre="${esc(v.id)}" hidden>Suivre cette visite</button>
+<ol class="visite-etapes">${etapes}</ol>
+</details></li>`;
+  }).join('\n');
+  return `<section class="visites-guidees" aria-labelledby="titre-visites">
+<h2 id="titre-visites">Suivre une visite guidée</h2>
+<p>Le gardien t’emmène d’œuvre en œuvre. Choisis un parcours&nbsp;; ses boutons, ou les flèches gauche et droite, font avancer.</p>
+<ul class="visites-liste">
+${parcours}
+</ul>
+</section>`;
+}
+
+export const BANDEAU_VISITE = `<div id="guide-visite" class="guide-visite" role="region" aria-labelledby="guide-visite-titre" hidden>
+<p id="guide-visite-titre" class="guide-visite-titre"></p>
+<p id="guide-visite-transition" class="guide-visite-transition" aria-live="polite"></p>
+<div class="guide-visite-commandes">
+<button id="guide-precedente" class="bouton-second" type="button">Précédente</button>
+<button id="guide-suivante" class="bouton" type="button">Suivante</button>
+<button id="guide-quitter" class="bouton-second" type="button">Quitter</button>
+</div>
+</div>`;
+
+export function renderVisite(musee, editions = [], visites = lireVisites()) {
   // Le hall et les couloirs n'existent qu'en 3D : la visite sans 3D va de salle en salle.
   const salles = musee.salles.filter((s) => s.id !== 'hall' && s.type !== 'couloir');
   const plan = salles.map((s) => `<li><a href="#salle-${esc(s.id)}">${typo(s.nom)}</a></li>`).join('');
@@ -244,7 +280,9 @@ export function renderVisite(musee, editions = []) {
 <p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle">/ ${total} souvenirs réveillés</span></p>
 <p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle">/ 20 Nuits retrouvées</span></p>
 <button id="tout-eclairer" class="bouton-second" type="button">Tout éclairer</button>
+<details id="carnet" class="carnet" hidden><summary>Carnet <span id="carnet-nombre" class="compteur-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
 </header>
+<p id="carnet-bulle" class="carnet-bulle" aria-hidden="true" hidden></p>
 <main id="visite" class="zone-lampe visite" tabindex="-1">
 <div class="visite-intro">
 <h1>Visite sans 3D</h1>
@@ -252,6 +290,7 @@ export function renderVisite(musee, editions = []) {
 <p>Nous sommes en 2046. Les ${total} souvenirs du musée sont des réussites de 2026 à 2046&nbsp;; ${racines} d’entre eux gardent leurs racines, une réussite bien réelle d’aujourd’hui, datée et sourcée, que tu peux vérifier.</p>
 <p class="visite-indice">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année. Quatre curiosités dorment aussi dans les salles&nbsp;: une cuvette, une mule, un serpent et un troll.</p>
 <nav class="visite-plan" aria-label="Plan du musée"><ol>${plan}</ol></nav>
+${renderVisitesGuidees(visites, musee)}
 </div>
 ${FINAL}
 ${corps}
@@ -259,6 +298,7 @@ ${corps}
 <footer class="visite-pied">
 <a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/sobriete">Sobriété</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
 </footer>
+${BANDEAU_VISITE}
 <p id="annonce" class="visuellement-cache" aria-live="polite"></p>
 <script type="module" src="/visite.js"></script>
 </body>

@@ -10,6 +10,7 @@ import {
   entreeOeuvre,
   habillerObjet,
   idsAvecObjet,
+  instancierSocles,
   lireManifeste,
   MANIFESTE,
   masquerProcedural,
@@ -298,6 +299,12 @@ describe('le branchement des assets de l’atelier', () => {
     const percee2 = { id: 'espace', groupe: new THREE.Group(), rect: { portesFond: [{ vers: 'baie' }] } };
     await c.approcher(percee2);
     expect(percee2.groupe.getObjectByName('salle-cuite')).toBeDefined();
+    // une salle pas encore construite est revue plus tard
+    const pasPrete = { id: 'savoir', groupe: new THREE.Group(), construite: false };
+    await c.approcher(pasPrete);
+    pasPrete.construite = true;
+    await c.approcher(pasPrete);
+    expect(c.etat.ajournees).not.toContain('savoir');
     // sans manifeste : rien
     await expect(brancherAssets({ moteur, torche: creerTorche(), monde, envoyer: async () => ({ ok: false }) })).resolves.toBeNull();
   });
@@ -334,6 +341,38 @@ describe('le branchement des assets de l’atelier', () => {
     expect([...idsAvecObjet({ oeuvres: { x: objetA } })]).toEqual(['x']);
   });
 
+  it('instancie les socles d’une salle à leurs places, avec la transformation du nœud du GLB', () => {
+    const groupe = new THREE.Group();
+    groupe.position.set(10, 0, 0);
+    const geo = new THREE.BoxGeometry();
+    for (const [x, z, r] of [[1, 2, 0], [3, 4, Math.PI / 2]]) {
+      const pied = new THREE.Group();
+      pied.position.set(x, 0, z);
+      pied.rotation.y = r;
+      const socle = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+      socle.userData.socle = true;
+      pied.add(socle);
+      groupe.add(pied);
+    }
+    const cache = new THREE.Mesh(geo);
+    cache.userData.socle = true;
+    cache.visible = false;
+    groupe.add(cache);
+    const base = new THREE.Matrix4().makeScale(2, 2, 2);
+    const r = instancierSocles(groupe, geo, new THREE.MeshBasicMaterial(), base);
+    expect(r.socles).toHaveLength(2);
+    expect(r.inst.count).toBe(2);
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Vector3();
+    r.inst.getMatrixAt(1, m);
+    m.decompose(p, q, e);
+    expect(p.toArray()).toEqual([3, 0, 4]);
+    expect(e.x).toBeCloseTo(2, 6);
+    expect(instancierSocles(new THREE.Group(), geo, new THREE.MeshBasicMaterial())).toBeNull();
+  });
+
   it('trouve aussi les textures des matières de shader, des points et des multi-matières', () => {
     const t1 = new THREE.Texture();
     const t2 = new THREE.Texture();
@@ -342,6 +381,25 @@ describe('le branchement des assets de l’atelier', () => {
     g.add(new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: t2 })));
     g.add(new THREE.Mesh(new THREE.BoxGeometry(), [new THREE.MeshBasicMaterial({ map: t1 }), null]));
     expect(texturesDe(g)).toEqual([t1, t2]);
+  });
+
+  it('pose le socle mouluré de l’atelier en instances dans une salle, et cache les boîtes', async () => {
+    const moteur = fauxMoteur();
+    const monde = construireMusee({ torche: creerTorche(), doc: null });
+    const avecSocle = { ...manifeste, socle: { glb: 'objet-socle.glb' } };
+    const a = await brancherAssets({ moteur, torche: creerTorche(), monde, importer: fauxImporteur(salleFactice, objet), manifeste: avecSocle, salles: () => ({ oeuvres: [] }) });
+    const zone = { id: 'labo', groupe: new THREE.Group(), construite: true };
+    const boite = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    boite.userData.socle = true;
+    zone.groupe.add(boite);
+    await a.approcher(zone);
+    expect(zone.groupe.getObjectByName('socles-atelier').count).toBe(1);
+    expect(boite.visible).toBe(false);
+    expect(a.etat.socles).toBe(1);
+    // une salle sans socle : rien
+    const vide = { id: 'guide', groupe: new THREE.Group(), construite: true };
+    await a.approcher(vide);
+    expect(vide.groupe.getObjectByName('socles-atelier')).toBeUndefined();
   });
 
   it('trouve les textures d’un objet, une fois chacune', () => {

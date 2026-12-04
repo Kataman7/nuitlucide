@@ -5,7 +5,7 @@
 //   `${PUBLIC_URL}/mcp` : il faut que le site soit en ligne et public.
 // - La clé ANTHROPIC_API_KEY reste sur le serveur (fichier ~/app.env du VPS). Sans elle, la route
 //   répond 503 et la page affiche simplement « assistant indisponible ».
-// - Garde-fous de coût : Haiku 5.5, 1 024 jetons de réponse au plus, questions de 500 caractères,
+// - Garde-fous de coût : Haiku 5.5, 2 048 jetons de réponse au plus (réflexion comprise), questions de 500 caractères,
 //   historique de 6 messages, 12 questions par visiteur toutes les 10 minutes, 300 par jour en tout.
 import Anthropic from '@anthropic-ai/sdk';
 import { chargerMusee } from './musee.js';
@@ -84,11 +84,13 @@ export function outilsDuGuide({ reveil = false, visite = false } = {}) {
     [
       ['reveiller_souvenir', reveil],
       ['composer_visite_guidee', visite],
+      // Le visiteur du site est déjà devant son écran : guider à distance sert aux assistants venus d'ailleurs.
+      ['guider_visite', false],
     ]
       .filter(([, ouvert]) => !ouvert)
       .map(([nom]) => [nom, { enabled: false }]),
   );
-  return [{ type: 'mcp_toolset', mcp_server_name: SERVEUR, ...(Object.keys(fermes).length ? { configs: fermes } : {}) }];
+  return [{ type: 'mcp_toolset', mcp_server_name: SERVEUR, configs: fermes }];
 }
 
 // La visite publiée, pour que la page la fasse suivre au musée : lue dans les données de l'outil.
@@ -119,6 +121,26 @@ export function versEtapes(contenu = []) {
     }
   }
   return etapes;
+}
+
+const FIN_DE_PHRASE = /[.!?…]["”)]?(?:\s?»)?(?=\s)/gu;
+const FINIT_BIEN = /(?:[!?…»]|[^\s\d/]\.)["”)]?$/u;
+
+// Le début d'un texte arrêté par la limite de longueur, jusqu'à sa dernière phrase entière : ni mot ni
+// adresse coupés. Vide si aucune phrase n'est allée au bout.
+export function phrasesEntieres(texte) {
+  const t = String(texte ?? '').trimEnd();
+  const dernier = t.split(/\s/).at(-1);
+  if (FINIT_BIEN.test(t) && !dernier.includes('://') && !dernier.startsWith('www')) return t;
+  let fin = 0;
+  for (const m of t.matchAll(FIN_DE_PHRASE)) fin = m.index + m[0].length;
+  return t.slice(0, fin);
+}
+
+// Quand la réponse s'est arrêtée au milieu d'un texte, ce dernier texte est ramené à ses phrases entières.
+function sansPhraseCoupee(r) {
+  if (r.stop_reason !== 'max_tokens' || r.content?.at(-1)?.type !== 'text') return r.content;
+  return [...r.content.slice(0, -1), { type: 'text', text: phrasesEntieres(r.content.at(-1).text) }];
 }
 
 // Quotas en mémoire : par visiteur sur une fenêtre glissante, et un plafond par jour pour tout le site.
@@ -167,7 +189,7 @@ export function creerAssistant({
         const r = await client.beta.messages.create(
           {
             model: MODELE,
-            max_tokens: 1024,
+            max_tokens: 2048,
             betas: [BETA_MCP],
             output_config: { effort: 'low' },
             system: [systeme, lieuDuVisiteur(historique, musee)].filter(Boolean).join(' '),
@@ -178,7 +200,7 @@ export function creerAssistant({
           demandes.reveil || demandes.visite ? SANS_RELANCE : undefined,
         );
         if (r.stop_reason === 'refusal') return { statut: 200, reponse: 'Je préfère ne pas répondre à cette question.', etapes: [], refus: true };
-        const etapes = versEtapes(r.content);
+        const etapes = versEtapes(sansPhraseCoupee(r));
         const reponse = etapes.filter((e) => e.type === 'texte').map((e) => e.texte).join('\n\n');
         return {
           statut: 200,

@@ -92,7 +92,8 @@ describe('le lecteur', () => {
   it('dit une voix avec son sous-titre, baisse l’ambiance pendant qu’elle parle, puis la remonte', async () => {
     const contexte = fauxContexte();
     const sousTitre = document.createElement('p');
-    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux });
+    let t = 0;
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => t });
     expect(s.ambiance('hall')).toBe(true);
     expect(s.ambiance('hall')).toBe(false);
     expect(s.direCle('evenement:entree-avec-son')).toBe(true);
@@ -109,7 +110,7 @@ describe('le lecteur', () => {
     await attendre();
     // l'ambiance du hall et la voix jouent ; la première est en boucle
     expect(contexte.joues.some((j) => j.loop)).toBe(true);
-    contexte.currentTime = 3;
+    t = 3;
     expect(s.maj(camera)).toBeNull();
     expect(sousTitre.hidden).toBe(true);
     expect(s.parle).toBe(false);
@@ -139,6 +140,38 @@ describe('le lecteur', () => {
     expect(s.effet('pas')).toBeNull();
     expect(s.basculer()).toBe(true);
     expect(s.coupe).toBe(false);
+  });
+
+  it('la radio passe par un filtre de haut-parleur (300 à 3 000 Hz)', async () => {
+    const contexte = fauxContexte();
+    const filtres = [];
+    contexte.createBiquadFilter = () => {
+      const f = { connect: vi.fn(), frequency: { value: 0 }, Q: { value: 0 } };
+      filtres.push(f);
+      return f;
+    };
+    const s = creerSon({ contexte, manifeste: MANIFESTE, envoyer: envoyerFaux });
+    s.dire(son('radio-1', 'radio', null, { personnage: 'radio', texte: 'Le musée fermera…' }));
+    s.maj(null);
+    await attendre();
+    expect(filtres).toHaveLength(1);
+    expect(filtres[0].type).toBe('bandpass');
+    expect(filtres[0].frequency.value).toBeCloseTo(948.7, 1);
+    expect(filtres[0].Q.value).toBeCloseTo(0.351, 3);
+  });
+
+  it('les sous-titres avancent à l’horloge de la page, même avec un contexte audio suspendu', () => {
+    const contexte = fauxContexte();
+    let t = 0;
+    const sousTitre = document.createElement('p');
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => t });
+    s.direCle('evenement:entree-avec-son');
+    s.maj(null);
+    expect(sousTitre.hidden).toBe(false);
+    t = 5;
+    s.maj(null);
+    expect(sousTitre.hidden).toBe(true);
+    expect(contexte.currentTime).toBe(0);
   });
 
   it('un fichier introuvable est ignoré, et chargé une seule fois', async () => {

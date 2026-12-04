@@ -3,16 +3,21 @@
 import express from 'express';
 import { isTerminalClient, sendText } from '../render/negotiate.js';
 import { renderPage } from '../render/terminal.js';
+import { chargerMusee } from '../mcp/musee.js';
 import { visiteurDe } from '../mcp/stockage.js';
 import { cas, controles, lireEditions, resultat } from './calcul.js';
 import { creerDecisions } from './decisions.js';
+import { lireReleve } from './relever.js';
+import { bilanSources, VERDICTS } from './sources.js';
 
-export function routeurLabo({ logger, editions = lireEditions(undefined, logger), decisions = creerDecisions({ logger }), site = process.env.PUBLIC_URL ?? 'https://nuitlucide.fr' } = {}) {
+export function routeurLabo({ logger, editions = lireEditions(undefined, logger), decisions = creerDecisions({ logger }), musee = chargerMusee({ logger }), releve = lireReleve(undefined, logger), site = process.env.PUBLIC_URL ?? 'https://nuitlucide.fr' } = {}) {
   const routeur = express.Router();
   const bilan = { resultat: resultat(editions), cas: cas(editions), editions: controles(editions) };
+  const sources = bilanSources(musee.oeuvres, releve);
   const sansCache = (res) => res.set('Cache-Control', 'no-store');
 
   routeur.get('/api/labo', (_req, res) => sansCache(res).json({ ...bilan, decisions: decisions.liste({ limite: 20 }) }));
+  routeur.get('/api/labo/sources', (_req, res) => sansCache(res).json(sources));
 
   routeur.get('/api/labo/decisions', (req, res) => {
     const filtre = typeof req.query.cas === 'string' ? req.query.cas : undefined;
@@ -42,10 +47,12 @@ export function routeurLabo({ logger, editions = lireEditions(undefined, logger)
           { titre: 'La règle', texte: `${r.regle} Calcul : ${r.multiplication.calcul} = ${r.multiplication.texte}.` },
           ...bilan.cas.map((c) => ({ titre: c.titre, texte: c.constat, liste: c.mesures.map((m) => `${m.libelle} : ${m.avant} → ${m.apres}`) })),
           { titre: 'Dernières décisions', liste: journal.length ? journal.map((d) => `n° ${d.numero} · ${d.titre} · ${d.libelle} · « ${d.motif} »`) : ['Aucune pour le moment.'] },
+          { titre: 'Les racines du musée, relues à la source', texte: sources.phrase, liste: sources.racines.filter((s) => s.verdict !== 'confirmee').map((s) => `${s.racine} : ${VERDICTS[s.verdict]}`) },
         ],
         liens: [
           { label: 'Labo', url: `${site}/labo/` },
           { label: 'Décisions (JSON)', url: `${site}/api/labo/decisions` },
+          { label: 'Sources des racines (JSON)', url: `${site}/api/labo/sources` },
           ...r.sources.map((s) => ({ label: `Archive ${s.annee}`, url: s.url })),
         ],
       }),

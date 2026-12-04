@@ -53,6 +53,37 @@ describe('page du labo', () => {
     expect(derniere.style.getPropertyValue('--part')).toBe('0');
   });
 
+  it('montre les racines relues à la source, preuve par preuve', async () => {
+    const releve = {
+      releveLe: '2026-12-03T22:50:00Z',
+      phrase: '1 racines sur 2 confirmées par la page citée.',
+      racines: [
+        { id: 'a', racine: 'Les ciseaux CRISPR', annee: 2012, source: 'https://www.exemple.test/a', sourceNom: 'Comité', verdict: 'confirmee', preuves: [{ texte: 'Doudna', trouvee: true }] },
+        { id: 'b', racine: 'Le tour du monde', source: 'https://www.exemple.test/b', verdict: 'inconnu', preuves: [{ texte: 'Piccard', trouvee: false }] },
+        { id: 'c', racine: 'Page barrée', source: 'https://www.exemple.test/c', verdict: 'non-lue', preuves: [] },
+      ],
+    };
+    const doc = await ouvrir((url) => (url === '/api/labo/sources' ? reponse(200, releve) : reponse(200, bilan())));
+    expect(doc.querySelector('[data-labo="sources-resume"]').textContent).toContain('confirmées par la page citée. Relevé du 3 décembre 2026');
+    const lignes = [...doc.querySelectorAll('[data-labo="racines"] tr')].map((tr) => plat(tr.textContent));
+    expect(lignes[0]).toContain('Doudna ✓');
+    expect(lignes[0]).toContain('Confirmée');
+    expect(lignes[1]).toContain('Piccard ✗');
+    expect(lignes[1]).toContain('À relire');
+    expect(lignes[1]).toContain('exemple.test/b');
+    expect(lignes[2]).toContain('Page refusée au robot');
+    expect(doc.querySelector('[data-labo="racines"] a').getAttribute('href')).toBe('/visite#oeuvre-a');
+  });
+
+  it('dit quand le relevé des sources manque, sans gêner le chiffre', async () => {
+    const doc = await ouvrir((url) => (url === '/api/labo/sources' ? reponse(404, {}) : reponse(200, { ...bilan() })));
+    expect(doc.querySelector('[data-labo="sources-resume"]').textContent).toBe('Le relevé des sources ne répond pas pour le moment.');
+    expect(doc.querySelector('[data-labo="facteur"]').textContent).toBe('×30,6');
+    document.body.innerHTML = '';
+    const sans = await ouvrir((url) => (url === '/api/labo/sources' ? reponse(200, { phrase: 'Aucune.', racines: [] }) : reponse(200, bilan())));
+    expect(sans.querySelector('[data-labo="sources-resume"]').textContent).toBe('Aucune.');
+  });
+
   it('rappelle sur chaque cas sa décision la plus récente', async () => {
     const recente = { ...decision, numero: 2, motif: 'la dernière en date' };
     const doc = await ouvrir(() => reponse(200, { ...bilan(), decisions: [recente, decision] }));
@@ -99,6 +130,20 @@ describe('page du labo', () => {
     expect([...doc.querySelectorAll('nav[aria-label="Les trois temps du contrôle"] a')].map((a) => a.getAttribute('href'))).toEqual(['#resultat', '#cas-en-cours-2026', '#registre']);
     for (const id of ['resultat', 'cas-en-cours-2026', 'registre']) expect(doc.getElementById(id)).not.toBeNull();
     expect(vu).toHaveBeenCalledWith('registre');
+    Element.prototype.scrollIntoView = origine;
+    window.location.hash = '';
+  });
+
+  it('ramène un lien vers le relevé des sources à sa place, une fois la page complète', async () => {
+    const origine = Element.prototype.scrollIntoView;
+    const vu = vi.fn();
+    Element.prototype.scrollIntoView = function () {
+      vu(this.id);
+    };
+    window.location.hash = '#sources';
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(vu).toHaveBeenCalledWith('sources');
+    expect(doc.querySelector('#sources details').open).toBe(true);
     Element.prototype.scrollIntoView = origine;
     window.location.hash = '';
   });

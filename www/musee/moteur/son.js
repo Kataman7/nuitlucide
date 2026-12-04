@@ -80,7 +80,9 @@ export function creerFileVoix() {
 }
 
 // le lecteur : contexte (AudioContext créé au clic), sousTitre (élément du DOM)
-export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch }) {
+// horloge : celle de la page (s) ; la file des voix la suit, pour que les sous-titres avancent même si le
+// navigateur tient le contexte audio suspendu
+export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch, horloge = () => globalThis.performance.now() / 1000 }) {
   const index = indexerSons(manifeste);
   const tampons = new Map();
   const maitre = contexte.createGain();
@@ -114,6 +116,15 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
     const g = contexte.createGain();
     g.gain.value = gain;
     let sortie = g;
+    // la radio du musée passe par un haut-parleur : bande de 300 à 3 000 Hz
+    if (son.personnage === 'radio' && contexte.createBiquadFilter) {
+      const f = contexte.createBiquadFilter();
+      Object.assign(f, { type: 'bandpass' });
+      f.frequency.value = Math.sqrt(300 * 3000);
+      f.Q.value = Math.sqrt(300 * 3000) / (3000 - 300);
+      g.connect(f);
+      sortie = f;
+    }
     if (position && son.spatial) {
       const p = contexte.createPanner();
       Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1.5, rolloffFactor: 1.2 });
@@ -200,7 +211,7 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
         l.upY.value = e[5];
         l.upZ.value = e[6];
       }
-      const v = file.suivante(contexte.currentTime);
+      const v = file.suivante(horloge());
       if (v) {
         void jouer(v.son, { position: v.position ?? null });
         montrerSousTitre(v.son.texte);

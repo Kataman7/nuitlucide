@@ -36,6 +36,14 @@ describe('crédits', () => {
     expect(natureVisuel({})).toContain('Photographie');
   });
 
+  it('créditent aussi la Terre de la baie, la voix, les sons et les objets du casino', () => {
+    const html = renderCredits(musee);
+    expect(html).toContain('<h2>Images, sons et objets 3D</h2>');
+    expect(html).toContain('Reto Stöckli, NASA Earth Observatory');
+    expect(html).toContain('href="https://commons.wikimedia.org/wiki/File:Earth%27s_City_Lights_by_DMSP,_1994-1995_(large).jpg"');
+    for (const mot of ['La voix du croupier', 'Les sons du casino', 'Les objets 3D du casino']) expect(html).toContain(mot);
+  });
+
   it('sont servis sur /credits', async () => {
     const app = createApp({ logger: createLogger() });
     const res = await request(app).get('/credits');
