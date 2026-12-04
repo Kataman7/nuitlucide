@@ -1,0 +1,160 @@
+/* L'interface du jeu (www/musee/interface/) : le coin en haut à droite, les fenêtres, la lecture.
+   Jetons de /styles.css seulement : aucune couleur, police ou taille en dur. Des plaques, sans rayon ni ombre. */
+
+/* ---- le coin : sous le bouton du son, calé à droite */
+.nl-coin {
+  position: fixed; z-index: 4;
+  top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--bouton-hauteur) + var(--e-2));
+  right: max(var(--e-3), env(safe-area-inset-right));
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--e-2);
+  max-width: calc(100vw - 2 * var(--e-3));
+  pointer-events: none;
+}
+.nl-coin > * { pointer-events: auto; }
+
+/* ---- le téléphone-manette : une plaque discrète, un filet de lumière à gauche */
+.nl-manette-bouton {
+  display: inline-flex; align-items: center; gap: var(--e-2);
+  min-height: var(--cible); padding: var(--e-2) var(--e-4);
+  font-family: var(--police-texte); font-size: var(--t-mention); font-weight: var(--graisse-forte);
+  color: var(--lune); background: var(--nuit-voile);
+  border: var(--trait) solid var(--brume); border-left: var(--trait-focus) solid var(--lampe);
+}
+.nl-manette-bouton:hover { color: var(--lampe); border-color: var(--lampe); }
+.nl-manette-bouton[aria-expanded='true'] { color: var(--lampe); border-color: var(--lampe); }
+/* téléphone relié : un voyant, sans plaque */
+.nl-manette-bouton[data-etat='connecte'] {
+  min-height: var(--cible); padding: var(--e-1) var(--e-3);
+  font-weight: var(--graisse-texte); color: var(--brume); background: var(--nuit-voile); border-color: transparent;
+}
+.nl-manette-bouton[data-etat='connecte']::before {
+  content: ''; width: var(--e-2); height: var(--e-2); border-radius: var(--rayon-rond); background: var(--lampe);
+}
+.nl-manette-bouton[data-etat='connecte']:hover { color: var(--lune); }
+
+/* ---- les fenêtres de l'interface : une plaque nuit, le texte calé à gauche */
+.nl-fenetre {
+  width: min(22rem, calc(100vw - 2 * var(--e-3))); padding: var(--e-4);
+  color: var(--lune); background: var(--nuit-700); border-radius: var(--rayon);
+}
+.nl-fenetre[hidden] { display: none; }
+.nl-fenetre:focus { outline: none; }
+.nl-fenetre:focus-visible { outline: var(--trait-focus) solid var(--lampe); outline-offset: var(--decalage-focus); }
+.nl-titre {
+  margin: 0 0 var(--e-2);
+  font-family: var(--police-titre); font-size: var(--t-chapeau); line-height: var(--interligne-titre);
+  font-weight: var(--graisse-reveillee); font-variation-settings: 'FLAR' var(--flair-reveille);
+}
+.nl-aide { margin: 0 0 var(--e-3); color: var(--brume); font-size: var(--t-mention); line-height: var(--interligne); }
+.nl-fermer { min-height: var(--cible); margin-top: var(--e-3); }
+
+/* le panneau de l'entrée, déplacé dans la fenêtre */
+.nl-manette-place .entree-manette { margin: 0; }
+.nl-manette-place .manette-salon { justify-items: start; text-align: left; }
+.nl-manette-place .manette-adresse { margin: 0; font-size: var(--t-mention); font-variant-numeric: tabular-nums; }
+.nl-manette-place .manette-etat { margin: 0; color: var(--brume); font-size: var(--t-mention); }
+/* avant tout téléphone, l'aide de la fenêtre suffit : l'état du salon n'apparaît qu'une fois la liaison vivante */
+.nl-manette-place .entree-manette:not([data-telephones]) .manette-etat { display: none; }
+.nl-manette-place .manette-ouvrir { min-height: var(--cible); }
+
+/* ---- plan et réglages : deux petites plaques côte à côte */
+.nl-coin-ligne { display: flex; gap: var(--e-2); pointer-events: none; }
+.nl-coin-ligne > * { pointer-events: auto; }
+.nl-plan-bouton, .nl-reglages-bouton {
+  min-height: var(--cible); padding: var(--e-2) var(--e-4);
+  font-size: var(--t-mention); font-weight: var(--graisse-forte); color: var(--lune); background: var(--nuit-voile);
+}
+
+/* ---- le panneau Réglages : une plaque modale, trois groupes séparés par un filet */
+.nl-dialogue {
+  width: min(44rem, calc(100vw - 2 * var(--e-3))); max-height: calc(100dvh - 2 * var(--e-4)); padding: var(--e-5);
+  color: var(--lune); background: var(--nuit-700); border: 0; border-radius: var(--rayon); overflow: auto;
+}
+.nl-dialogue::backdrop { background: var(--nuit-voile); }
+.nl-dialogue .nl-titre { margin-bottom: var(--e-4); font-size: var(--t-titre-3); }
+.nl-groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--e-4) var(--e-6); }
+.nl-groupe { min-width: 0; margin: 0; padding: var(--e-3) 0 0; border: 0; border-top: var(--filet); }
+.nl-groupe > legend {
+  padding: 0 var(--e-2) 0 0; font-family: var(--police-titre); font-size: var(--t-texte);
+  font-weight: var(--graisse-reveillee); font-variation-settings: 'FLAR' var(--flair-reveille);
+}
+.nl-controle { margin: 0 0 var(--e-2); }
+.nl-curseur { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--e-3); }
+.nl-curseur label { color: var(--lune); }
+.nl-curseur output { grid-row: 1; grid-column: 2; font: inherit; color: var(--brume); font-variant-numeric: tabular-nums; }
+.nl-curseur input { grid-column: 1 / -1; width: 100%; min-height: var(--cible); margin: 0; padding: 0; border: 0; accent-color: var(--lampe); }
+.nl-case, .nl-options span { display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); }
+.nl-case input, .nl-options input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--lampe); }
+.nl-options { margin: 0; padding: 0; border: 0; }
+.nl-options legend { padding: 0; margin-bottom: var(--e-1); color: var(--lune); }
+.nl-options span { display: inline-flex; margin-right: var(--e-4); }
+.nl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); margin: var(--e-5) 0 0; }
+
+/* ---- le plan (M) : la toile à gauche, la liste des salles à droite (dessous sur un écran étroit) */
+.nl-carte { width: min(60rem, calc(100vw - 2 * var(--e-3))); }
+.nl-carte .nl-titre { margin-bottom: var(--e-2); }
+.nl-carte-corps { display: grid; gap: var(--e-3); }
+.nl-carte-toile { display: block; width: 100%; height: min(46dvh, 26rem); background: var(--nuit-800); cursor: pointer; }
+.nl-carte-salles {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--e-1) var(--e-2);
+  list-style: none; margin: 0; padding: 0;
+}
+.nl-carte-salles li { margin: 0; }
+.nl-carte-salles button {
+  width: 100%; min-height: var(--cible); padding: var(--e-1) var(--e-3); text-align: left;
+  font-size: var(--t-mention); color: var(--lune); border-color: var(--nuit-600);
+}
+.nl-carte-salles button:hover:not([disabled]) { color: var(--lampe); border-color: var(--lampe); }
+.nl-carte-salles button[disabled] { color: var(--brume); cursor: default; }
+.nl-carte-lucioles { display: flex; align-items: center; padding: 0 var(--e-3); color: var(--brume); font-size: var(--t-mention); }
+@media (max-width: 40rem) {
+  .nl-carte-toile { height: 34dvh; }
+}
+/* le fondu du voyage : un noir bref, jamais un flash */
+.nl-fondu {
+  position: fixed; inset: 0; z-index: 8; background: var(--nuit-900); opacity: 0; pointer-events: none;
+  transition: opacity 160ms var(--courbe-ui);
+}
+.nl-fondu.actif { opacity: 1; }
+
+/* ---- la reprise de la visite : une question, deux réponses */
+.nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }
+.nl-reprise-texte { margin: 0; max-width: var(--mesure); }
+
+/* ---- le didacticiel : une consigne à la fois, au-dessus des sous-titres */
+.nl-didacticiel {
+  position: fixed; left: 50%; bottom: calc(max(var(--e-6), env(safe-area-inset-bottom)) + var(--e-7)); translate: -50% 0;
+  display: flex; align-items: center; gap: var(--e-3); max-width: calc(100vw - 2 * var(--e-3));
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); color: var(--lune); background: var(--nuit-voile);
+}
+.nl-didacticiel[hidden] { display: none; }
+.nl-touche {
+  min-width: var(--e-6); padding: var(--e-1) var(--e-2); text-align: center;
+  font-weight: var(--graisse-forte); color: var(--lampe); border: var(--trait) solid var(--lampe);
+}
+.nl-touche[hidden] { display: none; }
+.nl-consigne { font-size: var(--t-texte); }
+.nl-etape { color: var(--brume); font-size: var(--t-mention); font-variant-numeric: tabular-nums; }
+.nl-passer { min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-mention); color: var(--brume); border-color: transparent; }
+.nl-passer:hover { color: var(--lampe); border-color: transparent; }
+.tactile .nl-didacticiel { bottom: auto; top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--e-9)); }
+
+/* ---- la lecture, réglée par le visiteur : le texte grandit avec la racine (tout est en rem) */
+html[data-texte='grand'] { font-size: 112.5%; }
+html[data-texte='tres-grand'] { font-size: 125%; }
+/* contraste élevé : le texte secondaire passe à l'encre, les voiles deviennent opaques */
+html[data-contraste='eleve'] {
+  --brume: var(--lune);
+  --nuit-voile: var(--nuit-900);
+  --nuit-500: var(--brume);
+}
+html[data-contraste='eleve'] .nl-fenetre { outline: var(--trait) solid var(--lune); }
+/* mouvement réduit, choisi dans les réglages : comme prefers-reduced-motion */
+html[data-mouvement='reduit'] *,
+html[data-mouvement='reduit'] *::before,
+html[data-mouvement='reduit'] *::after { animation: none !important; transition-duration: 150ms !important; transition-delay: 0s !important; }
+
+/* ---- sur un téléphone : le coin colle au bord, sous les boutons du jeu */
+@media (max-width: 40rem) {
+  .nl-coin { top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--cible) + var(--e-2)); }
+}

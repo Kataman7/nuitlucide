@@ -1,0 +1,233 @@
+// L'interface du jeu : ce qui rend la visite agréable à prendre en main, en un module branché par l'API des modules
+// du moteur (jeu.brancher). Le coin en haut à droite (téléphone-manette, plan, réglages), le plan (M), le panneau
+// Réglages (Échap), le didacticiel de la première visite, la reprise de la visite, et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
+// tant que rien n'est ouvert.
+import { monterCarte, zonesDuPlan } from './carte.js';
+import { creerDidacticiel } from './didacticiel.js';
+import { monterBoutonManette } from './manette.js';
+import { monterReglages } from './panneau.js';
+import { creerProgression, lireVisite, monterReprise, vautReprise } from './progression.js';
+import { creerReglages } from './reglages.js';
+import { creerSuivi } from './suivi.js';
+
+export const NOM = 'interface';
+export const URL_STYLE = '/musee/interface/interface.css';
+// ce qui garde Échap pour soi : le bandeau du guide, le final, une fenêtre ouverte (guide-conservateur, réglages)
+export const OCCUPE = '.guidage:not([hidden]), .fin-1639:not([hidden]), dialog[open]';
+
+// la feuille de style de l'interface, posée une seule fois
+export function chargerStyle(doc = globalThis.document, href = URL_STYLE) {
+  const tete = doc?.head;
+  if (!tete) return null;
+  const deja = tete.querySelector(`link[rel="stylesheet"][href="${href}"]`);
+  if (deja) return deja;
+  const l = doc.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = href;
+  tete.append(l);
+  return l;
+}
+
+// la lecture : taille du texte, contraste élevé et mouvement réduit, posés en attributs sur <html>
+export function appliquerLecture(doc, v) {
+  const racine = doc?.documentElement;
+  if (!racine) return;
+  const poser = (nom, valeur) => (valeur ? racine.setAttribute(nom, valeur) : racine.removeAttribute(nom));
+  poser('data-texte', v.texte !== 'normal' ? v.texte : null);
+  poser('data-contraste', v.contraste ? 'eleve' : null);
+  poser('data-mouvement', v.mouvementReduit ? 'reduit' : null);
+}
+
+// une touche du jeu (M, P) : ni dans un champ, ni avec un modificateur, ni tenue
+export function toucheJeu(e) {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return null;
+  return String(e.key ?? '').toLowerCase();
+}
+
+const VIDE = Object.freeze([]);
+// le didacticiel attend que le rideau du chargement soit levé, puis encore un instant
+export const ATTENTE_DIDACTICIEL = 1.2;
+
+export function creerInterface({ doc = globalThis.document, fenetre = globalThis.window, stockage = undefined } = {}) {
+  let coin = null;
+  let manette = null;
+  let reglages = null;
+  let panneau = null;
+  let suivi = null;
+  let carte = null;
+  let planConnu = null;
+  let planDe = () => null;
+  let desabonner = () => {};
+  let didacticiel = null;
+  let voile = null;
+  let attente = 0;
+  let progression = null;
+  let visiteGardee = null;
+  let reprise = null;
+  let aller = null;
+  let canvasJeu = null;
+  const ecrireVisite = () => progression?.ecrire();
+  const reprendreSouris = () => {
+    if (doc.body?.classList?.contains('tactile')) return;
+    try {
+      canvasJeu?.requestPointerLock?.()?.catch?.(() => {});
+    } catch {
+      // refusé : un clic sur la scène la reprendra
+    }
+  };
+  const surTouche = (e) => {
+    if (!doc.body?.classList?.contains('tactile')) didacticiel?.changerMode('clavier');
+    const k = toucheJeu(e);
+    // une autre fenêtre ouverte (le guide-conservateur) garde la main
+    if (k === 'm' && carte && !doc.querySelector('dialog[open]')) {
+      e.preventDefault?.();
+      carte.ouvrir();
+    } else if (k === 'h' && didacticiel?.actif) didacticiel.passer();
+  };
+  // le téléphone-manette : les consignes passent à ses boutons ; son curseur de sensibilité va aux réglages
+  const surManette = (e) => {
+    const d = e?.detail;
+    if (d?.type === 'sensibilite') reglages?.definir('regard.manette', d.sens);
+    else if (d?.type) didacticiel?.changerMode('manette');
+  };
+  return {
+    nom: NOM,
+    monter(ctx = {}) {
+      chargerStyle(doc);
+      const local = stockage ?? fenetre?.localStorage;
+      // le magasin du moteur s'il le donne (il y applique le regard et le son), sinon le nôtre
+      reglages = ctx.reglages ?? creerReglages({ stockage: local, fenetre });
+      appliquerLecture(doc, reglages.valeurs);
+      desabonner = reglages.surChangement((v) => appliquerLecture(doc, v));
+      coin = doc.createElement('div');
+      coin.className = 'nl-coin';
+      const ligne = doc.createElement('div');
+      ligne.className = 'nl-coin-ligne';
+      (ctx.ui ?? doc.body).append(coin);
+      manette = monterBoutonManette({ doc, conteneur: coin });
+      // plan et réglages sous le bouton du téléphone, au-dessus de sa fenêtre
+      if (manette) manette.bouton.after(ligne);
+      else coin.append(ligne);
+      // le plan du moteur : par l'API des modules, sinon celui du jeu lancé
+      planDe = () => ctx.planActuel?.() ?? fenetre?.__musee?.salles?.plan ?? null;
+      suivi = creerSuivi({ doc });
+      aller =
+        ctx.aller ??
+        (fenetre?.__musee?.teleporter
+          ? (p) => {
+              ctx.assise?.rendre?.();
+              fenetre.__musee.teleporter(p.x, p.z, p.yaw);
+              ctx.signalerMouvement?.();
+            }
+          : null);
+      const joueur = ctx.joueur ? () => ({ x: ctx.joueur.position.x, z: ctx.joueur.position.z, cap: ctx.joueur.cap }) : () => null;
+      carte = monterCarte({ doc, conteneur: ligne, suivi, planDe, joueur, aller, stockage: local, calme: () => reglages.valeurs.mouvementReduit });
+      // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
+      const occupe = () => Boolean(ctx.assise?.assis) || Boolean(manette?.ouvert) || Boolean(doc.querySelector(OCCUPE));
+      panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe });
+      const mode = doc.body?.classList?.contains('tactile') ? 'tactile' : manette?.connecte ? 'manette' : 'clavier';
+      didacticiel = creerDidacticiel({
+        doc,
+        conteneur: ctx.ui ?? doc.body,
+        stockage: local,
+        mode,
+        lampe: () => ctx.torche?.allumee ?? null,
+        carteOuverte: () => Boolean(carte?.ouvert),
+        enPause: () => Boolean(panneau?.ouvert || manette?.ouvert || (reprise && !reprise.repondu)),
+      });
+      voile = doc.querySelector('#voile');
+      canvasJeu = doc.querySelector('#scene');
+      // la visite d'avant : tant que le visiteur n'a pas répondu, on ne l'écrase pas
+      progression = creerProgression({ stockage: local, suivi });
+      visiteGardee = lireVisite(local);
+      if (vautReprise(visiteGardee)) progression.suspendre(true);
+      else visiteGardee = null;
+      fenetre?.addEventListener?.('pagehide', ecrireVisite);
+      fenetre?.addEventListener?.('keydown', surTouche);
+      fenetre?.addEventListener?.('manette', surManette);
+    },
+    // à chaque image : la salle où l'on est (relue quatre fois par seconde, rien d'alloué)
+    surImage(dt, ctx = {}) {
+      if (!suivi || !ctx.joueur) return false;
+      planConnu ??= planDe();
+      const p = ctx.joueur.position;
+      suivi.maj(dt, p.x, p.z, planConnu?.places ?? VIDE);
+      progression?.maj(dt, p.x, p.z, ctx.joueur.cap, Boolean(ctx.assise?.assis));
+      const leve = !voile || voile.classList.contains('leve');
+      if (visiteGardee && leve && !reprise) reprise = this.proposerReprise(ctx);
+      if (didacticiel?.actif) didacticiel.maj(dt, p.x, p.z, ctx.joueur.cap);
+      else if (didacticiel && !didacticiel.fini && leve) {
+        attente += dt;
+        if (attente >= ATTENTE_DIDACTICIEL) didacticiel.demarrer();
+      }
+      return false;
+    },
+    // « Reprendre ta visite ? » : même place, mêmes salles, mêmes souvenirs
+    proposerReprise(ctx = {}) {
+      const v = visiteGardee;
+      visiteGardee = null;
+      const nomDe = (id) => zonesDuPlan(planDe()).find((z) => z.id === id)?.nom ?? id;
+      return monterReprise({
+        doc,
+        visite: v,
+        nomDe,
+        surReprendre: () => {
+          for (const id of v.visitees) suivi.visitees.add(id);
+          for (const id of v.reveillees) suivi.reveillees.add(id);
+          ctx.reveil?.restaurer?.(v.reveillees);
+          aller?.({ x: v.x, z: v.z, yaw: v.cap });
+          progression.suspendre(false);
+          reprendreSouris();
+        },
+        surNouvelle: () => {
+          progression.effacer();
+          progression.suspendre(false);
+          reprendreSouris();
+        },
+      });
+    },
+    get reglages() {
+      return reglages;
+    },
+    get manette() {
+      return manette;
+    },
+    get panneau() {
+      return panneau;
+    },
+    get suivi() {
+      return suivi;
+    },
+    get carte() {
+      return carte;
+    },
+    get didacticiel() {
+      return didacticiel;
+    },
+    get progression() {
+      return progression;
+    },
+    get reprise() {
+      return reprise;
+    },
+    demonter() {
+      desabonner();
+      fenetre?.removeEventListener?.('keydown', surTouche);
+      fenetre?.removeEventListener?.('manette', surManette);
+      fenetre?.removeEventListener?.('pagehide', ecrireVisite);
+      ecrireVisite();
+      didacticiel?.demonter();
+      panneau?.demonter();
+      carte?.demonter();
+      suivi?.demonter();
+      manette?.demonter();
+      coin?.remove();
+    },
+  };
+}
+
+// le moteur appelle l'export par défaut pour obtenir le module
+export default function module() {
+  return creerInterface();
+}

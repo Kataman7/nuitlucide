@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chargerVisite, codeVisite, creerGuidage, monterBandeau } from '../../www/musee/moteur/guidage.js';
+import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, parcoursDepuis } from '../../www/musee/moteur/guidage.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -91,5 +91,63 @@ describe('le bandeau du guide', () => {
     const tel = monterBandeau(document, true);
     expect(tel.querySelector('.guidage-oui').textContent).toBe('Y aller');
     expect(creerGuidage({ element: null, aller: () => false }).proposer('x')).toBe(true);
+  });
+});
+
+describe('les visites thématiques du musée', () => {
+  const VISITES = [
+    {
+      id: 'jury',
+      titre: 'La visite du jury',
+      etapes: [
+        { oeuvre: 'tuile-mer-2034', transition: 'Commençons par la mer.' },
+        { salle: 'baie', transition: 'Levez les yeux.' },
+        { autre: 'x' },
+      ],
+    },
+  ];
+
+  it('lit une visite par son id : œuvres et salles, avec la phrase du gardien', () => {
+    expect(parcoursDepuis(VISITES, 'jury')).toEqual({
+      titre: 'La visite du jury',
+      etapes: [
+        { id: 'tuile-mer-2034', transition: 'Commençons par la mer.' },
+        { salle: 'baie', transition: 'Levez les yeux.' },
+      ],
+    });
+    expect(parcoursDepuis(VISITES, 'inconnue')).toBeNull();
+    expect(parcoursDepuis(null, 'jury')).toBeNull();
+    expect(parcoursDepuis([{ id: 'v', etapes: [{ oeuvre: 'a' }] }], 'v')).toEqual({ titre: 'Visite', etapes: [{ id: 'a', transition: null }] });
+  });
+
+  it('montre la phrase du gardien, et mène à l’entrée d’une salle', () => {
+    const element = monterBandeau(document);
+    const aller = vi.fn(() => true);
+    const allerSalle = vi.fn(() => true);
+    const g = creerGuidage({ element, aller, allerSalle, titreDe: (id) => TITRES[id] ?? null, nomSalle: (id) => (id === 'baie' ? 'La baie d’observation' : id) });
+    g.demarrerVisite(parcoursDepuis(VISITES, 'jury'));
+    const transition = element.querySelector('.guidage-transition');
+    expect(transition.textContent).toBe('Commençons par la mer.');
+    expect(transition.hidden).toBe(false);
+    g.accepter();
+    expect(aller).toHaveBeenCalledWith('tuile-mer-2034');
+    expect(element.querySelector('.guidage-texte').textContent).toBe('La visite du jury · étape 2 / 2 : « La baie d’observation »');
+    g.accepter();
+    expect(allerSalle).toHaveBeenCalledWith('baie');
+    expect(g.ouverte).toBe(false);
+    // le guide n'a pas de phrase : elle se cache
+    g.proposer('tuile-mer-2034');
+    expect(transition.hidden).toBe(true);
+  });
+
+  it('calcule l’entrée d’une salle : après la porte, tourné vers le centre', () => {
+    const e = entreeDeSalle({ cx: 0, cz: -83, porte: { x: 0, z: -73 } });
+    expect(e.x).toBeCloseTo(0, 12);
+    expect(e.z).toBeCloseTo(-74.5, 12);
+    expect(e.yaw).toBeCloseTo(0, 12);
+    expect(entreeDeSalle(null)).toBeNull();
+    expect(entreeDeSalle({ cx: 0, cz: 0 })).toBeNull();
+    // une porte au centre (cas dégénéré) : on reste à la porte
+    expect(entreeDeSalle({ cx: 0, cz: 0, porte: { x: 0, z: 0 } })).toMatchObject({ x: 0, z: 0 });
   });
 });

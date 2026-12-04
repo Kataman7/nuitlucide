@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { codeValide as codeServeur, nettoyer } from '../../src/manette/manette.js';
-import { ALPHABET, codeValide, debit, lireEcran, lireTelephone, origineAcceptee, tirerCode, tropGros } from '../../edge/manette/protocole.js';
+import { codeValide as codeServeur, nettoyer, nettoyerEcran } from '../../src/manette/manette.js';
+import { ACTIONS_MAX, ALPHABET, LIBELLE_MAX, TAILLE_MAX_ECRAN, TITRE_MAX, codeValide, debit, lireEcran, lireTelephone, origineAcceptee, tirerCode, tropGros } from '../../edge/manette/protocole.js';
 
 // Messages variés, valides ou piégés : l'edge doit répondre exactement comme le serveur.
 const ECHANTILLONS = [
@@ -28,6 +28,12 @@ const ECHANTILLONS = [
   { t: 'constructor', a: 1 },
   { t: '__proto__' },
   { t: 'v', ms: 50 },
+  { t: 'r', sens: 1.234 },
+  { t: 'r', sens: 0.1 },
+  { t: 'r', sens: 12 },
+  { t: 'r', sens: '1' },
+  { t: 'r', sens: null },
+  { t: 'r' },
   { t: 'aller', oeuvre: 'trou-noir' },
   { t: 'aller', oeuvre: 'x'.repeat(80) },
   { t: 'aller', oeuvre: 'x'.repeat(81) },
@@ -51,7 +57,49 @@ const BRUTS = [
   undefined,
 ];
 
+// Ce que l'écran envoie aux téléphones : vibration et manette contextuelle, valides ou piégées.
+const action = (id, libelle, style) => (style === undefined ? { id, libelle } : { id, libelle, style });
+const ECRAN = [
+  { t: 'v', ms: 60 },
+  { t: 'v', ms: 1 },
+  { t: 'v', ms: 9999 },
+  { t: 'v', ms: 10.495 },
+  { t: 'v', ms: '60' },
+  { t: 'v' },
+  { t: 'ctx', mode: 'libre' },
+  { t: 'ctx', mode: 'question', titre: 'Le guide propose : aller voir « Trou noir »', actions: [action('a', 'Y aller'), action('menu', 'Non merci')] },
+  { t: 'ctx', mode: 'assis', titre: 'Table de blackjack', actions: [action('miser-plus', 'Miser +', 'principal'), action('se-lever', 'Se lever', 'discret')], pirate: 1 },
+  { t: 'ctx', mode: 'casino', actions: [{ id: 'tirer', libelle: 'Tirer', onclick: 'x' }] },
+  { t: 'ctx', mode: 'marche', titre: 'x'.repeat(40) },
+  { t: 'ctx', mode: 'marche', titre: 'x'.repeat(41) },
+  { t: 'ctx', mode: 'marche', titre: 7 },
+  { t: 'ctx', mode: 'Marche' },
+  { t: 'ctx', mode: 'x'.repeat(21) },
+  { t: 'ctx', mode: 5 },
+  { t: 'ctx' },
+  { t: 'ctx', mode: 'poker', actions: Array.from({ length: 8 }, (_, k) => action(`a${k}`, 'é'.repeat(24))) },
+  { t: 'ctx', mode: 'poker', actions: Array.from({ length: 9 }, (_, k) => action(`a${k}`, 'A')) },
+  { t: 'ctx', mode: 'poker', actions: 'tirer' },
+  { t: 'ctx', mode: 'poker', actions: [action('x'.repeat(20), 'A')] },
+  { t: 'ctx', mode: 'poker', actions: [action('x'.repeat(21), 'A')] },
+  { t: 'ctx', mode: 'poker', actions: [action('Tirer', 'A')] },
+  { t: 'ctx', mode: 'poker', actions: [action('tirer', '')] },
+  { t: 'ctx', mode: 'poker', actions: [action('tirer', 'x'.repeat(25))] },
+  { t: 'ctx', mode: 'poker', actions: [action('tirer', 3)] },
+  { t: 'ctx', mode: 'poker', actions: [action('tirer', 'A', 'Gras')] },
+  { t: 'ctx', mode: 'poker', actions: [action('tirer', 'A', 5)] },
+  { t: 'ctx', mode: 'poker', actions: [null] },
+  { t: 'o', a: 1, b: 2, g: 3 },
+  {},
+  null,
+  'texte',
+];
+
 describe('protocole de la manette (contrat avec le serveur)', () => {
+  it('relaie ce que l’écran envoie exactement comme src/manette/manette.js', () => {
+    for (const brut of [...ECRAN.map((m) => JSON.stringify(m)), 'pas du json', '', undefined]) expect(lireEcran(brut), String(brut)).toEqual(nettoyerEcran(brut));
+  });
+
   it('nettoie chaque message du téléphone exactement comme src/manette/manette.js', () => {
     for (const brut of BRUTS) expect(lireTelephone(brut), String(brut)).toEqual(nettoyer(brut));
   });
@@ -87,6 +135,64 @@ describe('protocole de la manette (contrat avec le serveur)', () => {
     expect(lireEcran('{"t":"v","ms":"60"}')).toBeNull();
     expect(lireEcran('{"t":"o","a":1}')).toBeNull();
     expect(lireEcran('cassé')).toBeNull();
+  });
+
+  it('relaie la manette contextuelle de l’écran, tout ou rien, sans champ en trop', () => {
+    const blackjack = {
+      t: 'ctx',
+      mode: 'blackjack',
+      titre: 'Table de blackjack',
+      actions: [
+        { id: 'miser-plus', libelle: 'Miser +', style: 'principal' },
+        { id: 'tirer', libelle: 'Tirer', pirate: '<b>' },
+        { id: 'se-lever', libelle: 'Se lever' },
+      ],
+      cache: 'x',
+    };
+    expect(lireEcran(JSON.stringify(blackjack))).toEqual({
+      t: 'ctx',
+      mode: 'blackjack',
+      titre: 'Table de blackjack',
+      actions: [
+        { id: 'miser-plus', libelle: 'Miser +', style: 'principal' },
+        { id: 'tirer', libelle: 'Tirer' },
+        { id: 'se-lever', libelle: 'Se lever' },
+      ],
+    });
+    // retour à la manette normale
+    expect(lireEcran('{"t":"ctx","mode":"libre"}')).toEqual({ t: 'ctx', mode: 'libre', titre: '', actions: [] });
+    // huit actions accentuées tiennent dans un message d'écran
+    const huit = { t: 'ctx', mode: 'poker', titre: 'é'.repeat(TITRE_MAX), actions: Array.from({ length: ACTIONS_MAX }, (_, k) => ({ id: `action-${k}`.padEnd(20, 'x'), libelle: 'é'.repeat(LIBELLE_MAX), style: 'secondaire' })) };
+    expect(tropGros(JSON.stringify(huit), TAILLE_MAX_ECRAN)).toBe(false);
+    expect(tropGros(JSON.stringify(huit))).toBe(true);
+    expect(lireEcran(JSON.stringify(huit)).actions).toHaveLength(ACTIONS_MAX);
+    // une seule pièce fausse et rien ne part
+    const faux = [
+      { mode: 'Blackjack' },
+      { mode: 'x'.repeat(21) },
+      { mode: 5 },
+      {},
+      { mode: 'casino', titre: 'x'.repeat(TITRE_MAX + 1) },
+      { mode: 'casino', titre: 3 },
+      { mode: 'casino', actions: 'tirer' },
+      { mode: 'casino', actions: Array.from({ length: ACTIONS_MAX + 1 }, (_, k) => ({ id: `a${k}`, libelle: 'A' })) },
+      { mode: 'casino', actions: [{ id: 'x'.repeat(21), libelle: 'Trop long pour revenir' }] }, // { t: 'b' } n'accepte que 20
+      { mode: 'casino', actions: [{ id: 'Tirer', libelle: 'Tirer' }] },
+      { mode: 'casino', actions: [{ id: 'tirer', libelle: 'x'.repeat(LIBELLE_MAX + 1) }] },
+      { mode: 'casino', actions: [{ id: 'tirer', libelle: '' }] },
+      { mode: 'casino', actions: [{ id: 'tirer', libelle: 7 }] },
+      { mode: 'casino', actions: [{ id: 'tirer', libelle: 'Tirer', style: 'Gras' }] },
+      { mode: 'casino', actions: [null] },
+    ];
+    for (const m of faux) expect(lireEcran(JSON.stringify({ t: 'ctx', ...m })), JSON.stringify(m)).toBeNull();
+  });
+
+  it('relaie la sensibilité du regard réglée sur le téléphone, bornée de 0,3 à 3', () => {
+    expect(lireTelephone('{"t":"r","sens":1.234}')).toEqual({ t: 'r', sens: 1.23 });
+    expect(lireTelephone('{"t":"r","sens":0.1}')).toEqual({ t: 'r', sens: 0.3 });
+    expect(lireTelephone('{"t":"r","sens":12}')).toEqual({ t: 'r', sens: 3 });
+    for (const sens of ['1', null, true]) expect(lireTelephone(JSON.stringify({ t: 'r', sens }))).toBeNull();
+    expect(lireTelephone('{"t":"r"}')).toBeNull();
   });
 
   it('mesure la taille des messages', () => {

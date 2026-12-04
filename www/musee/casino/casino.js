@@ -8,7 +8,7 @@ import { alea } from '../../machine.js';
 import { creerCaisse } from '../../jetons.js';
 import { assiseMachine, boiteMonde, boitesSalle, croupierTable, disposition, placesTable, repereDeZone, versMonde } from './disposition.js';
 import { creerCroupier } from './croupier3d.js';
-import { chargerStyle, creerInterface, URL_STYLE } from './interface.js';
+import { chargerStyle, creerInterface, pluriel, URL_STYLE } from './interface.js';
 import { creerJeuMachines, ECLAT } from './jeuMachines.js';
 import { creerJeuPoker } from './jeuPoker.js';
 import { creerJeuTable } from './jeuTable.js';
@@ -19,7 +19,7 @@ import { creerSalle, toileCartes, toileRouleaux, toileTapis } from './salle3d.js
 import { creerSons } from './sons.js';
 import { creerTableReseau } from './tableReseau.js';
 import { creerTableSolo } from './tableSolo.js';
-import { chargerManifeste, creerVoix } from './voix.js';
+import { chargerManifeste, creerVoix, ESSENTIELLES } from './voix.js';
 
 export const NOM = 'casino';
 // les répliques enregistrées du croupier (texte, mp3, enveloppe pour la mâchoire)
@@ -33,6 +33,38 @@ export const AIDE = {
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
 const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
+// Les boutons du téléphone selon l'endroit (contrat de la manette contextuelle : 8 actions au plus,
+// id en minuscules, libellé de 24 caractères au plus). `etat` résume la partie en cours.
+export function actionsManette(etat) {
+  const a = (id, libelle) => ({ id, libelle: libelle.slice(0, 24) });
+  const lever = a('lever', 'Se lever');
+  const regler = [a('miser-moins', 'Miser −'), a('miser-plus', 'Miser +')];
+  const c = actionsBrutes(etat, a, lever, regler);
+  return c.titre ? { ...c, titre: c.titre.slice(0, 40) } : c;
+}
+
+function actionsBrutes(etat, a, lever, regler) {
+  if (etat.type === 'machine') {
+    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a('jouer', `Lancer, ${pluriel(etat.mise, 'jeton')}`), lever] };
+  }
+  if (etat.type === 'table') {
+    const g = etat.gestes;
+    const titre = `Blackjack · mise ${pluriel(etat.mise, 'jeton')}`;
+    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a('jouer', `Jouer ${pluriel(etat.mise, 'jeton')}`), lever] };
+    if (g.includes('tirer')) return { mode: 'casino-blackjack', titre, actions: [...g.filter((x) => x !== 'nouvelleManche').map((x) => a(x, { tirer: 'Tirer', rester: 'Rester', doubler: 'Doubler' }[x])), lever] };
+    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a('jouer', `Rejouer, ${pluriel(etat.mise, 'jeton')}`), ...regler, lever] };
+    return { mode: 'casino-blackjack', titre, actions: [lever] };
+  }
+  if (etat.type === 'poker') {
+    const g = etat.gestes;
+    if (g.includes('donner')) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [a('jouer', etat.tapis > 0 ? 'Main suivante' : 'Reprendre des jetons'), lever] };
+    if (!g.length) return { mode: 'casino-poker', titre: 'Poker des automates', actions: [lever] };
+    const suivre = g.includes('parole') ? a('suivre', 'Parole') : a('suivre', 'Suivre');
+    return { mode: 'casino-poker', titre: 'Poker des automates', actions: [suivre, ...(g.includes('relancer') ? [a('relancer', 'Relancer')] : []), a('coucher', 'Se coucher'), lever] };
+  }
+  return { mode: 'libre' };
+}
+
 // une respiration : rend la main au navigateur le temps d'une image
 export const souffle = () => new Promise((ok) => setTimeout(ok, 0));
 
@@ -49,6 +81,17 @@ export function orientation(de, vers, repere = REPERE_DEFAUT) {
 const demanderGuideDefaut = (question) =>
   fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json() : { oeuvres: [], salles: [] }));
+// le carnet de visite du musée (www/succes.js) : un succès débloqué rapporte des jetons, une seule fois
+export const URL_SUCCES = '/succes.js';
+// charge un module du site par son adresse (chargé par le navigateur, pas par un outil de build)
+export const importerSucces = (url) => import(/* @vite-ignore */ url);
+// débloque un succès par le carnet chargé à la demande ; sans carnet, ne fait rien et rend false
+export const debloquerPar = (importer) => (id) =>
+  Promise.resolve()
+    .then(() => importer(URL_SUCCES))
+    .then((m) => m?.succes?.debloquer?.(id) ?? false)
+    .catch(() => false);
+
 // les chargeurs GLB du moteur (meshopt, KTX2), créés à la demande (adresse en variable : chargée par le navigateur)
 export const URL_ASSETS = '/musee/moteur/assets.js';
 const chargeurMoteur = async (renderer) => {
@@ -67,6 +110,7 @@ export function creerModuleCasino({
   style = URL_STYLE,
   // les objets de l'atelier 3D : un chargeur (renderer) => (url) => gltf, ou null pour garder les formes de repli
   chargeurObjets = chargeurMoteur,
+  debloquer = debloquerPar(importerSucces),
   manifesteObjets = MANIFESTE_OBJETS,
 } = {}) {
   let c = null;
@@ -105,7 +149,9 @@ export function creerModuleCasino({
     // n'entre dans la scène : sinon la première image qui la montre compile tout d'un coup (vu : 333 ms)
     for (const tex of salle.textures) ctx.envoyer?.(tex);
     await Promise.resolve(ctx.compiler?.(groupe)).catch(() => {});
-    ctx.scene.add(groupe);
+    // dans le groupe de la zone casino : les portails du moteur le cachent quand la salle n'est pas en vue
+    // (ce groupe est à l'origine du musée, la salle garde ses coordonnées)
+    (ctx.zones?.racine?.(NOM) ?? ctx.scene).add(groupe);
     // ce que le visiteur ne traverse pas : machines, tables, croupier, automates
     const boites = boitesSalle(disp).map((b) => ctx.collisions?.ajouter(boiteMonde(b, repere)) ?? null);
 
@@ -114,8 +160,8 @@ export function creerModuleCasino({
     // les sons et les voix passent par le lecteur partagé du musée (coupé avec le reste du musée)
     const sons = creerSons(ctx.sons ?? null);
     const manifeste = await chargerManifeste(manifesteVoix);
-    const voix = creerVoix({ manifeste, lecteur: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t) });
-    const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide });
+    const voix = creerVoix({ manifeste, lecteur: ctx.sons ?? null, sousTitre: (t) => ui.sousTitre(t), essentielles: ESSENTIELLES });
+    const machines = creerJeuMachines({ salle, nombre: disp.machines.length, bandes, caisse, musee, hasard, reduit, sons, voix, ui, demanderGuide, debloquer });
     const places = placesTable(disp.tables[0]);
     const monde = (p) => versMonde(p, repere);
     let assis = null;
@@ -133,6 +179,7 @@ export function creerModuleCasino({
       musee,
       hasard,
       demanderGuide,
+      debloquer,
       creerSolo: (place) => creerTableSolo({ place }),
       creerReseau: reseau && WS ? () => creerTableReseau({ table: 1, WS }) : null,
       // le serveur donne une autre place que celle choisie : le visiteur y est déplacé
@@ -192,6 +239,7 @@ export function creerModuleCasino({
 
     function lever() {
       if (!assis || changeDePlace) return;
+      derniereManette = '';
       if (assis.type === 'machine') {
         machines.eclairer(assis.i, false);
         machines.lever();
@@ -247,7 +295,51 @@ export function creerModuleCasino({
       lever();
     };
     fenetre?.addEventListener('hashchange', surAncre);
+    // La manette du téléphone suit le menu : à chaque menu affiché, ses boutons de jeu (sans doublon).
+    let derniereManette = '';
+    const etatManette = () => {
+      if (assis?.type === 'machine') return { type: 'machine', mise: machines.mise, occupe: machines.etat(assis.i)?.phase !== 'repos' };
+      if (assis?.type === 'table') return { type: 'table', mise: table.miseChoisie, gestes: table.source?.actions() ?? [] };
+      if (assis?.type === 'poker') return { type: 'poker', gestes: poker.partie?.actions() ?? [], tapis: poker.partie?.tapis ?? 0 };
+      return { type: 'libre' };
+    };
+    const surActionManette = (id, appui = true) => {
+      if (!assis || appui === false) return;
+      if (id === 'lever') seLever();
+      else if (assis.type === 'machine') {
+        if (id === 'jouer') machines.lancer();
+        else if (id === 'miser-plus' || id === 'miser-moins') machines.miser(id === 'miser-plus' ? 1 : -1);
+      } else if (assis.type === 'table') {
+        if (id === 'jouer') table.jouer();
+        else if (id === 'miser-plus' || id === 'miser-moins') table.miser(id === 'miser-plus' ? 1 : -1);
+        else table.choisir(id);
+      } else if (id === 'jouer') poker.choisir(poker.partie?.tapis > 0 ? 'donner' : 'recaver');
+      else if (id === 'suivre') poker.choisir((poker.partie?.actions() ?? []).includes('parole') ? 'parole' : 'suivre');
+      else poker.choisir(id);
+    };
+    const envoyerManette = () => {
+      if (!assis || !ctx.manette?.contexte) return;
+      const c = actionsManette(etatManette());
+      const cle = JSON.stringify(c);
+      if (cle === derniereManette) return;
+      derniereManette = cle;
+      ctx.manette.contexte({ ...c, surAction: surActionManette });
+    };
+    const menuDom = ui.menu;
+    ui.menu = (actions, quand) => {
+      menuDom(actions, quand);
+      envoyerManette();
+    };
+
     const quitterCaisse = caisse.ecouter?.((n) => ui.jetons(n));
+    // un succès du carnet débloqué pendant qu'on joue : annoncé au panneau
+    const surSucces = (e) => {
+      const d = e.detail;
+      if (!assis || !d?.titre) return;
+      ui.message(`Succès « ${d.titre} » : +${pluriel(d.jetons ?? 0, 'jeton')}.`);
+      ui.jetons(caisse.jetons);
+    };
+    doc?.addEventListener('succes-debloque', surSucces);
 
     const retraits = [];
     const ajouter = (o) => {
@@ -298,13 +390,14 @@ export function creerModuleCasino({
       jeter() {
         fenetre?.removeEventListener('keydown', surTouche);
         fenetre?.removeEventListener('manette', surManette);
+        doc?.removeEventListener('succes-debloque', surSucces);
         for (const b of boites) if (b) ctx.collisions?.retirer?.(b);
         fenetre?.removeEventListener('hashchange', surAncre);
         quitterCaisse?.();
         for (const r of retraits) r();
         if (assis) liberer();
         voix.taire();
-        ctx.scene.remove(groupe);
+        groupe.parent?.remove(groupe);
         salle.jeter();
         croupier.jeter();
         ui.jeter();

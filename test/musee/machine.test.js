@@ -155,6 +155,22 @@ function monter(options = {}) {
 }
 
 describe('la page de la machine', () => {
+  it('passe en anglais au bouton, manette, son et jetons compris', async () => {
+    const m = monter();
+    await m.pret;
+    document.getElementById('langue').click();
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.getElementById('tirer').textContent).toBe('Pull, 1 token');
+    expect(document.getElementById('son').textContent).toBe('Sound: off');
+    expect(document.getElementById('jetons-pluriel').textContent).toBe('tokens');
+    expect(document.querySelector('[data-i18n="machineTitre"]').textContent).toBe('The memory machine');
+    expect(document.querySelector('[data-i18n="noteMachine"]').hidden).toBe(false);
+    document.getElementById('langue').click();
+    expect(document.getElementById('tirer').textContent).toBe('Tirer, 1 jeton');
+    localStorage.removeItem('lang');
+    document.documentElement.lang = 'fr';
+  });
+
   it('dit d’où viennent les jetons : souvenirs réveillés et lucioles, jamais d’argent', () => {
     expect(html).toContain('en réveillant des souvenirs et en retrouvant des lucioles, un par trouvaille. Aucun argent, jamais.');
     expect(html).toContain('ou retrouve une luciole');
@@ -288,7 +304,7 @@ describe('la page de la machine', () => {
     await m.pret;
     document.getElementById('son').click();
     expect(document.getElementById('son').getAttribute('aria-pressed')).toBe('true');
-    expect(document.getElementById('son').textContent).toBe('Son : allumé');
+    expect(document.getElementById('son').textContent).toBe('Son : allumé');
 
     document.body.innerHTML = corps;
     const m2 = demarrer(document, { charger: () => Promise.reject(new Error('hors ligne')), son: creerSon(null) });

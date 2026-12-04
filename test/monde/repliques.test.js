@@ -86,6 +86,15 @@ describe('creerVoix', () => {
     expect(creerVoix({ sons: { actif: true }, fabriquer }).jouer({ texte: 'sans fichier' })).toBe(false);
     expect(fabriquer).not.toHaveBeenCalled();
   });
+  it('passe d’abord par la file de voix unique du moteur (sons.dire), en priorité conservateur', () => {
+    const sons = { actif: true, dire: vi.fn(() => ({ pause: vi.fn() })), jouer: vi.fn() };
+    const v = creerVoix({ sons });
+    expect(v.jouer({ id: 'monde-baie-feux', url: 'f.mp3', texte: 'Tu vois…', duree: 7 })).toBe(true);
+    expect(sons.dire).toHaveBeenCalledWith({ id: 'monde-baie-feux', url: 'f.mp3', texte: 'Tu vois…', duree: 7, volume: 1, priorite: 'conservateur' });
+    expect(sons.jouer).not.toHaveBeenCalled();
+    sons.dire.mockReturnValueOnce(undefined);
+    expect(v.jouer({ url: 'g.mp3', texte: 'x' })).toBe(true);
+  });
   it('passe par le lecteur du moteur s’il existe', () => {
     const lecteur = { pause: vi.fn() };
     const sons = { actif: true, jouer: vi.fn(() => lecteur) };

@@ -116,6 +116,22 @@ export function feutreGeometrie() {
   return g;
 }
 
+// La lampe suspendue au-dessus d'une table de jeu : fil, abat-jour vert bordé de laiton, ampoule qui luit.
+export const HAUTEUR_LAMPE = 2.35;
+export function formesLampe(hauteurPlafond = 6) {
+  const fil = hauteurPlafond - HAUTEUR_LAMPE - 0.2;
+  return [
+    cylindre(0.008, fil, 0, HAUTEUR_LAMPE + 0.2 + fil / 2, 0, SOMBRE, { segments: 5 }),
+    cylindre(0.42, 0.2, 0, HAUTEUR_LAMPE + 0.1, 0, '#1e4a35', { haut: 0.12, segments: 20 }),
+    cylindre(0.43, 0.025, 0, HAUTEUR_LAMPE + 0.005, 0, LAITON, { segments: 20, eclat: 1.1 }),
+    sphere(0.07, 0, HAUTEUR_LAMPE + 0.02, 0, '#fff1dc', { segments: 10, eclat: 1.8 }),
+  ];
+}
+// Le sabot du croupier : la boîte d'où sortent les cartes, bordeaux à coin de laiton.
+export function formesSabot() {
+  return [boite(0.16, 0.09, 0.2, 0, HAUTEUR_TABLE + 0.045, 0, BORDEAUX), boite(0.17, 0.02, 0.05, 0, HAUTEUR_TABLE + 0.08, 0.085, LAITON, 1.1)];
+}
+
 // La table de poker ovale : ceinture de bois, pied ; le feutre (ovale) a ses UV dans le bas du tapis.
 export function formesTablePoker() {
   const ovale = (k, h, y, hex, ouvert = false) => {
@@ -194,6 +210,19 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
   decor.name = 'casino-decor';
   decor.matrixAutoUpdate = false;
   racine.add(decor);
+
+  // ---- lampes au-dessus des tables et sabot du croupier : ils restent avec les objets de l'atelier
+  const accessoires = [];
+  for (const t of tables) {
+    for (const f of formesLampe()) accessoires.push(poser(f, t.x, t.z + TABLE.centreZ + 0.4));
+    const s = croupierTable(t).sabot;
+    for (const f of formesSabot()) accessoires.push(poser(f, s.x, s.z));
+  }
+  if (disposition.poker) for (const f of formesLampe()) accessoires.push(poser(f, disposition.poker.x, disposition.poker.z));
+  const lampes = new THREE.Mesh(fusionner(accessoires), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  lampes.name = 'casino-lampes';
+  lampes.matrixAutoUpdate = false;
+  racine.add(lampes);
 
   // ---- rouleaux : une texture pour les trois, un maillage instancié par rouleau (une instance par machine)
   const texRouleaux = new THREE.CanvasTexture(toiles.rouleaux ?? toileRouleaux(creerCanvas, bandes, salles));
@@ -351,6 +380,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     for (const p of piles) {
       for (let i = 0; i < p.n && k < fin; i += 1, k += 1) {
         m4.makeTranslation(p.x, HAUTEUR_TABLE + 0.004 + i * 0.0072, p.z);
+        if (p.echelle) m4.scale(v.set(p.echelle, 1, p.echelle));
         jetons.setMatrixAt(k, m4);
         jetons.setColorAt(k, TEINTES_JETONS[p.valeur ?? 0]);
       }
@@ -496,7 +526,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     croupiers: tables.map(croupierTable),
     places: tables.map(placesTable),
     placesPoker: disposition.poker ? placesPoker(disposition.poker) : [],
-    appelsDeDessin: 1 + 3 + 2 + 1 + 2,
+    appelsDeDessin: 1 + 1 + 3 + 2 + 1 + 2,
     jeter() {
       racine.traverse((o) => {
         if (o.isMesh) {

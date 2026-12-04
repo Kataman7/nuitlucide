@@ -114,6 +114,8 @@ body { overflow: hidden; background: var(--nuit-800); color: var(--lune); -webki
 }
 .guidage[hidden] { display: none; }
 .guidage-texte { margin: 0 0 var(--e-2); }
+.guidage-transition { margin: 0 0 var(--e-2); font-style: italic; }
+.guidage-transition[hidden] { display: none; }
 .guidage-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0; }
 /* le calque des modules (salle de jeu, baie) : il ne prend que les clics de ses propres panneaux */
 .calque-modules { position: fixed; inset: 0; z-index: 4; pointer-events: none; }

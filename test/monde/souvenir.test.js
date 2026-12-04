@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Tests de www/musee/monde/souvenir.js : la borne « Ton souvenir du futur », sans texte libre.
 import { describe, expect, it, vi } from 'vitest';
-import { API, chargerChoix, chargerSouvenirs, choixDeLEtape, creerParcours, deposerSouvenir, elementCartel, monterBorne } from '../../www/musee/monde/souvenir.js';
+import { API, chargerChoix, chargerExposition, chargerSouvenirs, choixDeLEtape, creerParcours, deposerSouvenir, elementCartel, monterBorne } from '../../www/musee/monde/souvenir.js';
 
 const ETAPES = [
   { id: 'domaine', question: 'Dans quel domaine ?', choix: [{ id: 'ocean', libelle: 'Les océans' }, { id: 'forets', libelle: 'Les forêts' }] },
@@ -22,6 +22,11 @@ describe('API', () => {
     expect(await chargerChoix(async () => reponse({ etapes: [] }))).toBeNull();
     expect(await chargerChoix(async () => reponse({}, false, 404))).toBeNull();
     expect((await chargerChoix(async () => reponse({ etapes: ETAPES }))).titre).toBe('Ton souvenir du futur');
+  });
+  it('chargerExposition rend les souvenirs et le nombre de dépôts des visiteurs', async () => {
+    expect(await chargerExposition(async () => reponse({ souvenirs: [SOUVENIR], depots: 4 }))).toEqual({ souvenirs: [SOUVENIR], depots: 4 });
+    expect(await chargerExposition(async () => reponse({ souvenirs: [SOUVENIR], depots: 'x' }))).toEqual({ souvenirs: [SOUVENIR], depots: null });
+    expect(await chargerExposition(async () => reponse({}, false, 500))).toEqual({ souvenirs: [], depots: null });
   });
   it('chargerSouvenirs rend la liste, ou [] en cas d’échec', async () => {
     expect(await chargerSouvenirs(async () => reponse({ souvenirs: [SOUVENIR] }))).toEqual([SOUVENIR]);
@@ -171,6 +176,22 @@ describe('monterBorne', () => {
     touche('ArrowUp');
     expect(document.activeElement.textContent).toBe('Les océans');
     expect(touche('a').defaultPrevented).toBe(false);
+    // Tab boucle dans la boîte : du dernier bouton au premier, et l'inverse avec Maj
+    const tous = [...b.element.querySelectorAll('button')];
+    tous.at(-1).focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(tous[0]);
+    const maj = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(maj);
+    expect(document.activeElement).toBe(tous.at(-1));
+    // au milieu, Tab garde son comportement normal
+    tous[0].focus();
+    const milieu = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(milieu);
+    expect(milieu.defaultPrevented).toBe(false);
+    tous[0].focus();
     expect(b.action('suivant')).toBe(true);
     expect(document.activeElement.textContent).toBe('Les forêts');
     b.action('precedent');

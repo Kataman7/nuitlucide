@@ -133,6 +133,9 @@ export function createApp({ logger = createLogger(), audience = createAudience()
   // ---------- Le musée : visite sans 3D rendue côté serveur, données pour la 3D et la machine ----------
   const pageVisite = renderVisite(musee, editions);
   app.get('/visite', (_req, res) => res.type('html').set('Cache-Control', 'no-cache').send(pageVisite));
+  // Les navigateurs demandent /favicon.ico quand une page ne déclare pas d'icône : on les
+  // renvoie vers l'icône du musée plutôt que vers une 404.
+  app.get('/favicon.ico', (_req, res) => res.redirect(301, '/favicon.svg'));
   const site = lireSite();
   const pageMentions = renderMentions(site);
   const pageConfidentialite = renderConfidentialite(site);

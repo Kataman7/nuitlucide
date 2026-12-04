@@ -7,28 +7,30 @@
   <meta name="description" content="Une machine à sous détournée : mise un jeton gagné en réveillant des souvenirs, trois rouleaux choisissent une réussite de 2026 à 2046, et le guide du musée te la commente. Aucun argent, jamais.">
   <meta name="theme-color" content="#0b0f18">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-machine">
-  <a class="skip" href="#tirer">Aller à la manette</a>
+  <a class="skip" href="#tirer" data-i18n="allerManette">Aller à la manette</a>
   <header class="visite-entete">
     <a class="marque" href="/">Nuit Lucide</a>
     <p class="caisse" aria-live="polite"><span class="jetons-pile" id="jetons-pile" aria-hidden="true"></span><span id="jetons-nombre" class="compteur-nombre">3</span> <span id="jetons-pluriel">jetons</span></p>
-    <a class="bouton-second" href="/visite">Visite sans 3D</a>
+    <a class="bouton-second" href="/visite" data-i18n="visite">Visite sans 3D</a>
   </header>
 
   <main id="contenu" class="machine-page">
     <div class="machine-intro">
-      <h1>La machine à souvenirs</h1>
-      <p class="chapeau">Trois rouleaux&nbsp;: une époque, un domaine, un inventeur ou un collectif. Mise un jeton, la machine s’arrête sur une réussite du musée et t’y emmène.</p>
-      <p>Ici, la banque gagne toujours&nbsp;: à chaque tirage, elle te fait découvrir quelque chose. Les jetons se gagnent en réveillant des souvenirs et en retrouvant des lucioles, un par trouvaille. Aucun argent, jamais.</p>
+      <h1 data-i18n="machineTitre">La machine à souvenirs</h1>
+      <p class="chapeau" data-i18n="machineChapeau">Trois rouleaux&nbsp;: une époque, un domaine, un inventeur ou un collectif. Mise un jeton, la machine s’arrête sur une réussite du musée et t’y emmène.</p>
+      <p data-i18n="machineBanque">Ici, la banque gagne toujours&nbsp;: à chaque tirage, elle te fait découvrir quelque chose. Les jetons se gagnent en réveillant des souvenirs et en retrouvant des lucioles, un par trouvaille. Aucun argent, jamais.</p>
+      <p class="visite-note-langue" data-i18n="noteMachine" data-lang-seule="en" hidden>Les souvenirs et le commentaire du guide sont en français.</p>
     </div>
 
     <section id="machine" class="machine" aria-labelledby="titre-machine" data-etat="charge">
-      <h2 id="titre-machine" class="machine-plaque">Machine à souvenirs, modèle 2046</h2>
+      <h2 id="titre-machine" class="machine-plaque" data-i18n="plaque">Machine à souvenirs, modèle 2046</h2>
       <div class="rouleaux">
-        <div class="rouleau" role="group" aria-label="Rouleau Époque"><p class="rouleau-nom">Époque</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
-        <div class="rouleau" role="group" aria-label="Rouleau Domaine"><p class="rouleau-nom">Domaine</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
-        <div class="rouleau" role="group" aria-label="Rouleau Inventeur ou collectif"><p class="rouleau-nom">Inventeur ou collectif</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
+        <div class="rouleau" role="group" aria-label="Rouleau Époque"><p class="rouleau-nom" data-i18n="rouleauEpoque">Époque</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
+        <div class="rouleau" role="group" aria-label="Rouleau Domaine"><p class="rouleau-nom" data-i18n="rouleauDomaine">Domaine</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
+        <div class="rouleau" role="group" aria-label="Rouleau Inventeur ou collectif"><p class="rouleau-nom" data-i18n="rouleauPorteur">Inventeur ou collectif</p><div class="rouleau-fenetre"><span class="rouleau-case">?</span></div></div>
       </div>
       <div class="tapis">
         <p class="tapis-inscription">Un souvenir paie un souvenir · Doublon remboursé 1 jeton · Légendaire garantie au 12<sup>e</sup> tirage</p>
@@ -49,7 +51,7 @@
       <p id="resultat-reveil" class="chapeau"></p>
       <p id="resultat-racine" class="cartel-mentions"></p>
       <p id="resultat-gain" class="resultat-gain"></p>
-      <p class="resultat-liens"><a id="aller-visite" class="bouton" href="/visite">Aller voir l’œuvre</a> <a id="aller-musee" class="bouton-second" href="/musee/">Dans le musée en 3D</a></p>
+      <p class="resultat-liens"><a id="aller-visite" class="bouton" href="/visite" data-i18n="allerOeuvre">Aller voir l’œuvre</a> <a id="aller-musee" class="bouton-second" href="/musee/" data-i18n="dansMusee3d">Dans le musée en 3D</a></p>
       <figure class="commentaire">
         <blockquote id="commentaire" class="commentaire-texte" aria-live="polite"></blockquote>
         <figcaption id="commentaire-source" class="cartel-mentions"></figcaption>
@@ -57,15 +59,15 @@
     </section>
 
     <section class="gains" aria-labelledby="titre-gains">
-      <h2 id="titre-gains">Table des gains</h2>
-      <p>Les chances sont affichées, calculées sur les 40 œuvres du musée. Une machine honnête, ça existe.</p>
+      <h2 id="titre-gains" data-i18n="gainsTitre">Table des gains</h2>
+      <p data-i18n="gainsTexte">Les chances sont affichées, calculées sur les 40 œuvres du musée. Une machine honnête, ça existe.</p>
       <div class="tableau" role="region" aria-label="Chances et gains par rareté" tabindex="0">
         <table class="credits">
-          <thead><tr><th scope="col">Rareté</th><th scope="col">Chance par tirage</th><th scope="col">Tu gagnes</th></tr></thead>
+          <thead><tr><th scope="col" data-i18n="gainsRarete">Rareté</th><th scope="col" data-i18n="gainsChance">Chance par tirage</th><th scope="col" data-i18n="gainsGagnes">Tu gagnes</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Commune</th><td id="chance-commune">…</td><td>Le souvenir</td></tr>
-            <tr><th scope="row">Rare</th><td id="chance-rare">…</td><td>Le souvenir et 1 jeton</td></tr>
-            <tr><th scope="row">Légendaire, jackpot</th><td id="chance-legendaire">…</td><td>Le souvenir et 3 jetons</td></tr>
+            <tr><th scope="row" data-i18n="gainsCommune">Commune</th><td id="chance-commune">…</td><td data-i18n="gainsSouvenir">Le souvenir</td></tr>
+            <tr><th scope="row">Rare</th><td id="chance-rare">…</td><td data-i18n="gainsUnJeton">Le souvenir et 1 jeton</td></tr>
+            <tr><th scope="row" data-i18n="gainsLegendaire">Légendaire, jackpot</th><td id="chance-legendaire">…</td><td data-i18n="gainsTroisJetons">Le souvenir et 3 jetons</td></tr>
           </tbody>
         </table>
       </div>
@@ -73,15 +75,15 @@
     </section>
 
     <section class="album" aria-labelledby="titre-album">
-      <h2 id="titre-album">Ton album <span id="album-nombre" class="album-nombre">0 / 40</span></h2>
-      <p>Chaque tirage range son souvenir ici. Tout le musée tient en 40 cartes.</p>
+      <h2 id="titre-album"><span data-i18n="albumTitre">Ton album</span> <span id="album-nombre" class="album-nombre">0 / 40</span></h2>
+      <p data-i18n="albumTexte">Chaque tirage range son souvenir ici. Tout le musée tient en 40 cartes.</p>
       <ol id="album-liste" class="album-liste"></ol>
     </section>
 
     <section class="releve" aria-labelledby="titre-releve">
-      <h2 id="titre-releve">Ton relevé de jetons</h2>
-      <p>Les derniers mouvements de ta caisse, comme sur un ticket de casino. Tout reste dans ton navigateur.</p>
-      <p id="releve-vide" class="etat etat-vide">Aucun mouvement pour l’instant&nbsp;: la maison t’a offert 3 jetons.</p>
+      <h2 id="titre-releve" data-i18n="releveTitre">Ton relevé de jetons</h2>
+      <p data-i18n="releveTexte">Les derniers mouvements de ta caisse, comme sur un ticket de casino. Tout reste dans ton navigateur.</p>
+      <p id="releve-vide" class="etat etat-vide" data-i18n="releveVide">Aucun mouvement pour l’instant&nbsp;: la maison t’a offert 3 jetons.</p>
       <ol id="releve-liste" class="releve-liste"></ol>
     </section>
   </main>
@@ -89,7 +91,7 @@
   <p id="carnet-bulle" class="carnet-bulle" aria-hidden="true" hidden></p>
 
   <footer class="visite-pied">
-    <a href="/">Accueil</a> · <a href="/visite">Visite sans 3D</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+    <a href="/" data-i18n="accueil">Accueil</a> · <a href="/visite" data-i18n="visite">Visite sans 3D</a> · <a href="/credits" data-i18n="credits">Crédits</a> · <a href="/mentions-legales" data-i18n="legal">Mentions légales</a> · <a href="/confidentialite" data-i18n="privacy">Confidentialité</a> · <button id="langue" class="lien-bouton" type="button" lang="en">English</button>
   </footer>
   <noscript><p class="etat">La machine a besoin de JavaScript. La <a href="/visite">visite sans 3D</a>, non.</p></noscript>
   <script type="module" src="/machine.js"></script>

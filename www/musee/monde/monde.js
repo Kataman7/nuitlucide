@@ -10,10 +10,28 @@ import { creerCiel } from './ciel.js';
 import { creerBancs, creerBorneSouvenir, creerFlaqueDeSoleil, creerMurSouvenirs } from './mobilier.js';
 import { aleaCrypto, creerEvenements, creerOrbite, guerison, rapprocher } from './orbite.js';
 import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliques } from './repliques.js';
-import { chargerChoix, chargerSouvenirs, monterBorne } from './souvenir.js';
+import { chargerChoix, chargerExposition, monterBorne } from './souvenir.js';
 
 export const HAUTEUR_YEUX = 1.62;
+// la borne sur la manette du téléphone : quatre gros boutons (ids de 20 caractères au plus, libellés de 24)
+export const ACTIONS_BORNE = [
+  { id: 'choix-precedent', libelle: 'Choix précédent' },
+  { id: 'choix-suivant', libelle: 'Choix suivant' },
+  { id: 'choisir', libelle: 'Choisir', style: 'principal' },
+  { id: 'retour', libelle: 'Retour' },
+];
+const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
+export const INTERVALLE_MUR = 60;
+// ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
+export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+// phases (radians) et rotation de la Terre pour les vues imposées
+export const PHASES = {
+  // midi au-dessus du Sahara, le Sahel et sa muraille verte vers le haut de la vitre
+  jour: { theta: (120 * Math.PI) / 180, rotation: 0 },
+  // minuit au-dessus de l'Italie : les lumières de l'Europe
+  nuit: { theta: (10 * Math.PI) / 180, rotation: (185 * Math.PI) / 180 },
+};
 const FERMEE = { id: 'monde-borne-fermee', texte: 'L’exposition ouvre dans un instant. Le conservateur range encore les cartels.' };
 const TRANSCODEUR = '/vendor/three/addons/libs/basis/';
 
@@ -52,7 +70,8 @@ export async function chargerTexturesMonde(renderer, entree, importer = (s) => i
   jour.colorSpace = 'srgb';
   if (ciel) ciel.colorSpace = 'srgb';
   // KTX2 : la première ligne est le nord, sans retournement
-  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices) };
+  // convention de l'atelier : A = eau (sauf alpha: 'terre'), G = nuages, R = lumières déjà nettoyées
+  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices), nuages: entree.nuages !== false, alphaEau: entree.alpha !== 'terre', seuilLumieres: [0.04, 0.6] };
 }
 
 // envoie au GPU (par la file du moteur) les textures d'un objet, une seule fois chacune
@@ -164,7 +183,13 @@ export function creerModuleMonde({
         st.voix.arreter();
       },
     });
-    dire(st.suite.suivante(banc.zone === 'baie' ? 'baie' : 'galerie'));
+    // la manette du téléphone n'offre plus qu'un geste : se lever
+    ctx.manette?.contexte?.({ mode: 'banc', titre: 'Assis face à la Terre', actions: [{ id: 'se-lever', libelle: 'Se lever' }], surAction: (id) => id === 'se-lever' && ctx.assise.rendre?.() });
+    // le conservateur ne parle qu'une fois par banc et par visite
+    if (!st.bancsDits.has(banc.id)) {
+      st.bancsDits.add(banc.id);
+      dire(st.suite.suivante(banc.zone === 'baie' ? 'baie' : 'galerie'));
+    }
     return true;
   }
 
@@ -185,7 +210,7 @@ export function creerModuleMonde({
     const r = fabriquer();
     const objet = r.isObject3D ? r : (r.objet ?? r.groupe);
     st[cle] = r;
-    if (cle === 'mur' && st.souvenirsMur) r.afficher(st.souvenirsMur);
+    if (cle === 'mur' && st.souvenirsMur) r.afficher(st.souvenirsMur, { depots: st.depotsMur ?? null });
     if (cle === 'cartelTerre') r.maj(st.trouvees);
     const parent = st.racine(zone);
     st.objets.push([parent, objet]);
@@ -196,7 +221,7 @@ export function creerModuleMonde({
   function allerALaBaie(ctx) {
     st.allerBaie = false;
     st.dejaVenu = true;
-    st.orbite.recaler(8);
+    if (!st.vueImposee) st.orbite.recaler(8);
     const bancs = st.amenagement.bancs;
     asseoir(ctx, bancs[Math.floor(bancs.length / 2)]);
   }
@@ -235,6 +260,13 @@ export function creerModuleMonde({
     });
     doc.exitPointerLock?.();
     dire(st.suite.suivante('souvenir-futur'));
+    // la manette du téléphone : parcourir les choix et choisir, en gros boutons
+    ctx.manette?.contexte?.({
+      mode: 'borne',
+      titre: 'Ton souvenir du futur',
+      actions: ACTIONS_BORNE,
+      surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? ''),
+    });
     st.panneau = monterBorne(st.calque, {
       ...st.choix,
       envoyer,
@@ -244,6 +276,11 @@ export function creerModuleMonde({
         st.souvenirsMur = [s, ...avant.filter((x) => x.id !== s.id)];
         st.mur?.afficher(st.souvenirsMur);
         dire(st.suite.suivante('souvenir-futur-merci'));
+        // le carnet de visite : « Ton souvenir au mur »
+        void Promise.resolve()
+          .then(() => (importer ?? ((u) => import(/* @vite-ignore */ u)))('/succes.js'))
+          .then((m) => m?.succes?.debloquer?.('souvenir-depose'))
+          .catch(() => {});
       },
       surFermer: () => {
         st.panneau = null;
@@ -256,12 +293,16 @@ export function creerModuleMonde({
     return st.panneau;
   }
 
+  // le mur se redessine seulement si la liste a changé (la toile repart au GPU à chaque dessin)
   function rafraichirMur() {
-    return chargerSouvenirs(envoyer).then((liste) => {
-      if (st && liste.length) {
-        st.souvenirsMur = liste;
-        st.mur?.afficher(liste);
-      }
+    return chargerExposition(envoyer).then(({ souvenirs: liste, depots }) => {
+      if (!st || !liste.length) return liste;
+      const cle = `${depots}:${liste.map((s) => s.id).join('|')}`;
+      if (cle === st.cleMur && st.mur) return liste;
+      st.cleMur = cle;
+      st.souvenirsMur = liste;
+      st.depotsMur = depots;
+      st.mur?.afficher(liste, { depots });
       return liste;
     });
   }
@@ -381,6 +422,10 @@ export function creerModuleMonde({
         temps: 0,
         cible: guerison(0, TOTAL_SOUVENIRS),
         dejaVenu: false,
+        bancsDits: new Set(),
+        // dans la baie, le mur relit l'exposition chaque minute : les souvenirs des autres visiteurs y arrivent
+        prochainMur: INTERVALLE_MUR,
+        cleMur: '',
         texturesDemandees: false,
         dernierEvenement: null,
         aChauffer,
@@ -413,12 +458,18 @@ export function creerModuleMonde({
       void textures(ctx);
 
       // essais et captures
-      const essai = params.get('monde');
-      if (essai === 'aurore' || essai === 'vaisseau') evenements.declencher(essai);
-      if (essai === 'lever') orbite.recaler(6);
-      if (essai === 'guerie') st.cible = ciel.etat.guerison = 1;
+      const essais = lireEssais(params.get('monde'));
+      for (const e of ['aurore', 'vaisseau']) if (essais.has(e)) evenements.declencher(e);
+      if (essais.has('lever')) orbite.recaler(6);
+      if (essais.has('guerie')) st.cible = ciel.etat.guerison = 1;
+      // vues imposées pour les tournages : l'Afrique en plein jour, ou l'Europe la nuit
+      st.vueImposee = PHASES[essais.has('jour') ? 'jour' : essais.has('nuit') ? 'nuit' : ''] ?? null;
+      if (st.vueImposee) {
+        Object.assign(orbite.etat, st.vueImposee);
+        orbite.maj(0);
+      }
       // lien direct pour le jury (/musee/?monde=baie) : assis au milieu de la baie dès qu'elle est prête
-      st.allerBaie = essai === 'baie';
+      st.allerBaie = essais.has('baie');
       if (fenetre) fenetre.__monde = { orbite, ciel, evenements, module: this };
       // pour ?perf=1 : ce que coûte le montage sur le fil principal
       st.dureeMontage = Math.round((globalThis.performance?.now?.() ?? 0) - debut);
@@ -437,11 +488,20 @@ export function creerModuleMonde({
       const ev = st.evenements.maj(dt);
       const pos = ctx.joueur?.position ?? ctx.camera.position;
       const visibleBaie = ctx.zones?.visible?.('baie');
-      st.ciel.etat.terreVisible = visibleBaie ?? procheDeLaBaie(pos, st.baie, 40);
+      // aussi depuis la galerie : par les portes alignées, la Terre luit au bout de la perspective (elle ne coûte
+      // que les pixels vus par une ouverture)
+      st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       st.ciel.maj(o, ctx.camera, ev, st.temps);
       st.flaque?.maj(o);
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
+      if (dansLaBaie(pos, st.baie)) {
+        st.prochainMur -= dt;
+        if (st.prochainMur <= 0) {
+          st.prochainMur = INTERVALLE_MUR;
+          void rafraichirMur();
+        }
+      }
       if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
         st.dejaVenu = true;
         st.orbite.recaler(8);

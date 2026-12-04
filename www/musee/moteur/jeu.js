@@ -14,6 +14,7 @@ import {
   creerEtat,
   lireCamera,
   orienterCamera,
+  REGARD_MANETTE,
   regarderManette,
 } from './controles.js';
 import { auPlusTard, brancherAssets, envoyerTextures, idsAvecObjet, lireManifeste, texturesDe } from './assets.js';
@@ -23,7 +24,7 @@ import { construireMusee, OEUVRES } from './hall.js';
 import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
 import { creerLucioles3D } from './lucioles3d.js';
 import { creerFinal, HEURE_FINALE, monterPanneauFinal } from './final.js';
-import { chargerVisite, codeVisite, creerGuidage, monterBandeau } from './guidage.js';
+import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, parcoursDepuis } from './guidage.js';
 import { creerModules } from './modules.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
@@ -35,6 +36,16 @@ import { allumage, creerFaisceau, creerPoussiere, creerTorche } from './torche.j
 export const HAUTEUR_YEUX = 1.62;
 // le carnet de visite du site (succès communs à la 3D et à la visite sans 3D)
 const URL_SUCCES = '/succes.js';
+
+// ce que propose la manette du téléphone selon la situation (mêmes ids de boutons que la manette v2)
+export function contexteManette({ guidage, final, assis = false, actionsAssis = [], borne = null, invite = null }) {
+  if (guidage?.ouverte) return { mode: 'question', titre: 'Le guide propose', actions: [{ id: 'a', libelle: 'Y aller', style: 'principal' }, { id: 'menu', libelle: 'Non merci' }] };
+  if (final?.etape === 'plaque' || final?.etape === 'retour') return { mode: 'final', titre: '16:39', actions: [{ id: 'a', libelle: 'Continuer', style: 'principal' }] };
+  if (assis) return { mode: 'assis', titre: '', actions: [...actionsAssis.slice(0, 7), { id: 'menu', libelle: 'Se lever' }] };
+  const cible = borne?.titre ?? invite?.libelle ?? null;
+  if (cible) return { mode: 'marche', titre: String(cible).slice(0, 40), actions: [{ id: 'a', libelle: borne ? 'Ouvrir' : 'Y aller', style: 'principal' }] };
+  return { mode: 'marche', titre: '', actions: [] };
+}
 export const RAYON = 0.32;
 // fond et brouillard : --nuit-800 de la direction artistique
 const NUIT = 0x0b0f18;
@@ -102,6 +113,7 @@ export function lancerJeu({
   // la borne visée (guide, machine, labo) : E ou clic pour l'ouvrir, bouton sur téléphone
   let visee = null;
   let invite = null;
+  let derniereManette = null;
   let vues = new Set(['hall']);
   const boutonBorne = doc.querySelector('#borne');
   const ouvrirVisee = () => (visee ? agirBorne(visee, { fenetre, doc, importer: importerGuide }) : false);
@@ -156,6 +168,16 @@ export function lancerJeu({
       return allerA(`#oeuvre-${id}`);
     },
     titreDe: (id) => ficheParId.get(id)?.titre ?? exposees.find((o) => o.id === id)?.titre ?? null,
+    // une étape de salle : à l'entrée, tourné vers son centre
+    allerSalle: (id) => {
+      modules.assise.rendre();
+      const p = entreeDeSalle(salles?.plan.places.find((s) => s.id === id));
+      if (!p) return false;
+      Object.assign(pos, { x: p.x, z: p.z });
+      Object.assign(etat, { yaw: p.yaw, pitch: 0, vx: 0, vz: 0 });
+      return true;
+    },
+    nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
   });
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
   // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
@@ -198,6 +220,11 @@ export function lancerJeu({
     // /musee/?visite=CODE : la visite composée commence par sa première étape (proposée, pas imposée)
     const code = codeVisite(params);
     if (code) void chargerVisite(code, fenetre.fetch?.bind(fenetre)).then((v) => v && guidage.demarrerVisite(v));
+    // /musee/?parcours=<id> : une visite thématique du musée, la phrase du gardien avant chaque œuvre
+    else if (params.get('parcours')) {
+      const parcours = parcoursDepuis(m.visites, params.get('parcours'));
+      if (parcours) guidage.demarrerVisite(parcours);
+    }
     return n;
   });
 
@@ -361,9 +388,13 @@ export function lancerJeu({
   // téléphone-manette (v2) : stick gauche = marche, stick droit = regard, boutons (lampe, A, courir, signes, son, menu)
   const stick = { x: 0, y: 0 };
   const stickLisse = { x: 0, y: 0 };
+  // la sensibilité choisie sur le téléphone multiplie la vitesse du regard
+  let reglesRegard = REGARD_MANETTE;
   const agirManette = (a, appui) => {
     if (a === 'courir') etat.courirTactile = Boolean(appui);
     if (!appui) return;
+    // assis : les boutons vont d'abord au module (machine à sous, table…), « menu » relève toujours
+    if (modules.assise.assis && a !== 'menu' && modules.assise.action(a === 'interagir' ? 'a' : a)) return;
     if (a === 'lampe') basculerLampe();
     else if (a === 'interagir') guidage.accepter() || final.suivant() || ouvrirVisee() || modules.interagir();
     else if (a === 'son') basculerSon();
@@ -375,8 +406,9 @@ export function lancerJeu({
     const d = e.detail;
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
-    else if (d.type === 'bouton') agirManette(actionBouton(d.id), d.appui);
+    else if (d.type === 'bouton') agirManette(actionBouton(d.id) ?? (modules.assise.assis ? d.id : null), d.appui);
     else if (d.type === 'aller') guidage.proposer(d.oeuvre);
+    else if (d.type === 'sensibilite' && Number.isFinite(d.sens)) reglesRegard = { ...REGARD_MANETTE, lacet: REGARD_MANETTE.lacet * d.sens, tangage: REGARD_MANETTE.tangage * d.sens };
   });
 
   // ---- boucle
@@ -407,7 +439,7 @@ export function lancerJeu({
       else monde.horloge?.maj(d.getHours(), d.getMinutes());
     }
     if (souris?.isLocked) lireCamera(camera, etat);
-    if (regarderManette(etat, stick, stickLisse, dt)) moteur.signalerMouvement?.();
+    if (regarderManette(etat, stick, stickLisse, dt, reglesRegard)) moteur.signalerMouvement?.();
     // assis (banc, machine, borne d'un module) : la caméra est posée, on ne marche pas
     const { dx, dz } = modules.assise.assis ? { dx: 0, dz: 0 } : avancer(etat, dt);
     // champ de vision un peu plus large à la course (sauf mouvement réduit)
@@ -482,6 +514,12 @@ export function lancerJeu({
         boutonBorne.hidden = !b && !inv;
         boutonBorne.textContent = b ? `${tactile ? 'Ouvrir' : 'E'} : ${b.titre}` : inv ? `${tactile ? '' : 'E : '}${inv.libelle ?? 'interagir'}` : '';
       }
+    }
+    // la manette du téléphone suit le contexte (question du guide, final, assis, invite à portée, marche)
+    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
+    if (cleManette !== derniereManette) {
+      derniereManette = cleManette;
+      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
     }
     images++;
     if (!pret && images > 3 && !moteur.garde.occupe() && moteur.file.longueur === 0) {

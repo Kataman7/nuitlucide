@@ -58,6 +58,9 @@ export function ouvrirEcran({ url = urlSocket(), WebSocketImpl = globalThis.WebS
       emettre({ type: 'joystick', numero: m.n, x: m.x, y: m.y });
     } else if (m.t === 'b') {
       emettre({ type: 'bouton', numero: m.n, id: m.id, appui: m.appui });
+    } else if (m.t === 'r') {
+      // sensibilité du regard réglée sur le téléphone
+      emettre({ type: 'sensibilite', numero: m.n, sens: m.sens });
     } else if (m.t === 'aller') {
       // le guide propose une œuvre : le jeu demandera au visiteur
       emettre({ type: 'aller', numero: m.n, oeuvre: m.oeuvre });
@@ -68,6 +71,10 @@ export function ouvrirEcran({ url = urlSocket(), WebSocketImpl = globalThis.WebS
   return {
     etat,
     // Fait vibrer les téléphones connectés (Android ; iOS n'a pas l'API de vibration).
+    // la manette contextuelle : ce que le téléphone propose maintenant (mode, titre, actions)
+    contexte: (ctx) => {
+      if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'ctx', ...ctx }));
+    },
     vibrer: (ms = 60) => {
       if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'v', ms }));
     },
@@ -122,7 +129,8 @@ export function monterPanneau(element, { ouvrir = ouvrirEcran, base = globalThis
     });
   });
 
-  // un souvenir réveillé fait vibrer les téléphones du salon
+  // un souvenir réveillé fait vibrer les téléphones du salon ; le jeu dit quelle manette afficher
   doc?.addEventListener?.('souvenir-reveille', () => liaison?.vibrer?.(80));
+  doc?.addEventListener?.('manette-contexte', (e) => liaison?.contexte?.(e.detail));
   return { liaison: () => liaison };
 }
