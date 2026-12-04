@@ -10,7 +10,7 @@ vi.mock('../../www/musee/moteur/moteur.js', async (importOriginal) => {
   return { ...vrai, creerMoteur: (o) => vrai.creerMoteur({ ...o, fabriqueRenderer: () => ici.renderer }) };
 });
 
-const { HAUTEUR_YEUX, RAYON, lancerJeu } = await import('../../www/musee/moteur/jeu.js');
+const { contexteManette, HAUTEUR_YEUX, RAYON, lancerJeu } = await import('../../www/musee/moteur/jeu.js');
 const { OEUVRES, PLAN } = await import('../../www/musee/moteur/hall.js');
 
 function fauxRenderer() {
@@ -283,6 +283,13 @@ describe('lancerJeu : clavier, manette et souris', () => {
     expect(jeu.etat.yaw).toBe(yaw);
     manette(fenetre, { type: 'joystick', x: 0, y: -1 });
     expect(jeu.etat.joystick).toEqual({ x: 0, y: -1 });
+    // une sensibilité doublée tourne deux fois plus vite
+    manette(fenetre, { type: 'sensibilite', sens: 2 });
+    manette(fenetre, { type: 'inclinaison', x: 1, y: 0 });
+    const avant = jeu.etat.yaw;
+    images(60);
+    expect(avant - jeu.etat.yaw).toBeGreaterThan(2.5);
+    manette(fenetre, { type: 'inclinaison', x: 0, y: 0 });
   });
 
   it('les boutons de la manette v2 : lampe, courir tenu, son, menu et signes', () => {
@@ -754,5 +761,27 @@ describe('lancerJeu : les visites thématiques', () => {
     const finale = jeu.salles.plan.places.find((s) => s.id === 'espace');
     expect(jeu.moteur.camera.position.z).toBeLessThan(finale.z1);
     expect(jeu.moteur.camera.position.z).toBeGreaterThan(finale.z0);
+  });
+});
+
+describe('la manette contextuelle', () => {
+  it('propose ce qu’il faut selon la situation', () => {
+    expect(contexteManette({ guidage: { ouverte: true } })).toMatchObject({ mode: 'question', actions: [{ id: 'a' }, { id: 'menu' }] });
+    expect(contexteManette({ guidage: { ouverte: false }, final: { etape: 'retour' } })).toMatchObject({ mode: 'final' });
+    expect(contexteManette({ guidage: {}, final: { etape: 'fini' }, assis: true })).toMatchObject({ mode: 'assis', actions: [{ id: 'menu' }] });
+    expect(contexteManette({ borne: { titre: 'Parler au guide' } })).toMatchObject({ mode: 'marche', titre: 'Parler au guide', actions: [{ libelle: 'Ouvrir' }] });
+    expect(contexteManette({ invite: { libelle: 's’asseoir' } })).toMatchObject({ titre: 's’asseoir', actions: [{ libelle: 'Y aller' }] });
+    expect(contexteManette({})).toEqual({ mode: 'marche', titre: '', actions: [] });
+  });
+
+  it('le jeu l’annonce à chaque changement, pas à chaque image', () => {
+    const recus = [];
+    document.addEventListener('manette-contexte', (e) => recus.push(e.detail.mode));
+    const { jeu, images } = lancer();
+    images(5);
+    expect(recus).toEqual(['marche']);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 5 } });
+    images(5);
+    expect(recus).toEqual(['marche', 'assis']);
   });
 });

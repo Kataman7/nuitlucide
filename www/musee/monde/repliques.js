@@ -99,8 +99,9 @@ export function creerSousTitre(calque, { doc = globalThis.document, minuterie = 
   };
 }
 
-// la voix : seulement si le son est activé par le visiteur (sons.actif), par le lecteur du moteur s'il existe,
-// sinon par un élément <audio> ; une seule voix à la fois
+// la voix : seulement si le son est activé par le visiteur (sons.actif). Par la file de voix unique du moteur
+// (sons.dire : une seule voix à la fois dans tout le musée) si elle existe, sinon par son lecteur, sinon par
+// un élément <audio> ; jamais deux voix du monde en même temps
 export function creerVoix({ sons = null, fabriquer = (url) => new globalThis.Audio(url) } = {}) {
   let courante = null;
   const arreter = () => {
@@ -111,6 +112,10 @@ export function creerVoix({ sons = null, fabriquer = (url) => new globalThis.Aud
     jouer(r) {
       arreter();
       if (!r?.url || !sons?.actif) return false;
+      if (typeof sons.dire === 'function') {
+        courante = sons.dire({ id: r.id, url: r.url, texte: r.texte, duree: r.duree ?? null, volume: r.volume ?? 1, priorite: 'conservateur' }) ?? null;
+        return true;
+      }
       if (typeof sons.jouer === 'function') {
         courante = sons.jouer(r.url, { volume: r.volume ?? 1 }) ?? null;
         return true;

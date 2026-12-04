@@ -217,6 +217,11 @@ describe('creerCiel', () => {
     expect(ciel.dome.material.uniforms.uAvecCarte.value).toBe(1);
     ciel.textures({ jour });
     expect(u.uJour.value).toBe(jour);
+    // la Terre KTX2 de l'atelier : l'alpha est l'eau, et ses lumières sont déjà nettoyées
+    ciel.textures({ jour, masques, alphaEau: true, seuilLumieres: [0.04, 0.6] });
+    expect(u.uAlphaEau.value).toBe(1);
+    expect(u.uSeuilLumieres.value.toArray()).toEqual([0.04, 0.6]);
+    expect(ciel.terre.material.fragmentShader).toContain('mix(mq.a, 1.0 - mq.a, uAlphaEau)');
     ciel.pixels(1.5);
     expect(ciel.etoiles.material.uniforms.uPixel.value).toBe(1.5);
     ciel.jeter();

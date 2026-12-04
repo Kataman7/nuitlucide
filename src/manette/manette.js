@@ -68,6 +68,11 @@ export function nettoyer(brut) {
   if (m?.t === 'b' && typeof m.id === 'string' && /^[a-z0-9-]{1,20}$/.test(m.id)) {
     return { t: 'b', id: m.id, appui: m.appui !== false };
   }
+  // réglage de la sensibilité du regard, choisi sur le téléphone
+  if (m?.t === 'r') {
+    const sens = borner(m.sens, 0.3, 3);
+    return Number.isNaN(sens) ? null : { t: 'r', sens: arrondir(sens) };
+  }
   // le guide (outil MCP) propose une œuvre : le jeu demande au visiteur avant de l'y mener
   if (m?.t === 'aller' && typeof m.oeuvre === 'string' && /^[a-z0-9-]{1,80}$/.test(m.oeuvre)) {
     return { t: 'aller', oeuvre: m.oeuvre };
@@ -135,15 +140,16 @@ const envoyer = (ws, message) => {
 };
 
 export function creerManette({ salons = creerSalons(), intervallePing = 30_000, debitMax = 60 } = {}) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
+  // 2 Ko : la plus grande manette contextuelle de l'écran (~1,1 Ko) ; les messages du téléphone restent bornés à 300 caractères par nettoyer
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false });
 
   function ecran(ws) {
     const code = salons.ouvrir(ws);
     if (!code) return ws.close(1013, 'complet');
     envoyer(ws, { t: 'salon', code });
     ws.on('message', (donnees) => {
-      // L'écran ne peut demander qu'une vibration, relayée à tous les téléphones du salon.
-      const m = nettoyerVibration(donnees);
+      // L'écran ne peut demander qu'une vibration ou une manette contextuelle, relayées à tous les téléphones du salon.
+      const m = nettoyerEcran(donnees);
       if (m) for (const tel of salons.telephones(code)) envoyer(tel, m);
     });
     ws.on('close', () => {
@@ -221,12 +227,30 @@ export function creerManette({ salons = creerSalons(), intervallePing = 30_000, 
   };
 }
 
-function nettoyerVibration(donnees) {
+// une action de la manette contextuelle : { id, libelle, style? }, ou null si une pièce est fausse
+function nettoyerAction(a) {
+  if (typeof a?.id !== 'string' || !/^[a-z0-9-]{1,20}$/.test(a.id)) return null;
+  if (typeof a.libelle !== 'string' || a.libelle.length < 1 || a.libelle.length > 24) return null;
+  if (a.style === undefined) return { id: a.id, libelle: a.libelle };
+  return typeof a.style === 'string' && /^[a-z-]{1,20}$/.test(a.style) ? { id: a.id, libelle: a.libelle, style: a.style } : null;
+}
+
+// Ce que l'écran peut envoyer aux téléphones : une vibration, ou la manette contextuelle (mode, titre, 8 actions au
+// plus), tout ou rien. Mêmes règles que le relais edge (test de contrat commun).
+export function nettoyerEcran(donnees) {
   try {
     const m = JSON.parse(String(donnees ?? ''));
-    if (m?.t !== 'v') return null;
-    const ms = borner(m.ms, 10, 400);
-    return Number.isNaN(ms) ? null : { t: 'v', ms: Math.round(ms) };
+    if (m?.t === 'v') {
+      const ms = borner(m.ms, 10, 400);
+      return Number.isNaN(ms) ? null : { t: 'v', ms: Math.round(ms) };
+    }
+    if (m?.t !== 'ctx' || typeof m.mode !== 'string' || !/^[a-z-]{1,20}$/.test(m.mode)) return null;
+    const titre = m.titre ?? '';
+    if (typeof titre !== 'string' || titre.length > 40) return null;
+    const brutes = m.actions ?? [];
+    if (!Array.isArray(brutes) || brutes.length > 8) return null;
+    const actions = brutes.map(nettoyerAction);
+    return actions.includes(null) ? null : { t: 'ctx', mode: m.mode, titre, actions };
   } catch {
     return null;
   }
