@@ -57,6 +57,7 @@ export function renderCredits(musee) {
 <meta name="description" content="Les auteurs, licences et sources des images, des polices et des faits exposés dans Nuit Lucide.">
 <meta name="theme-color" content="#0b0f18">
 <link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-texte">
 <a class="skip" href="#contenu">Aller au contenu</a>

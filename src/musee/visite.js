@@ -272,6 +272,7 @@ export function renderVisite(musee, editions = [], visites = lireVisites()) {
 <meta name="description" content="Toutes les salles et les ${total} œuvres du musée Nuit Lucide, en texte : les réussites de l’Humanité de 2026 à 2046, et les réussites d’aujourd’hui, sourcées, dont elles sont nées.">
 <meta name="theme-color" content="#0b0f18">
 <link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-visite">
 <a class="skip" href="#visite">Aller aux salles</a>
