@@ -86,6 +86,9 @@ export function lancerJeu({
 
   const etat = creerEtat({ yaw: monde.depart.yaw });
   const pos = { x: monde.depart.x, z: monde.depart.z };
+  // un regard imposé par le jeu (téléport, lien, guide, assise) passe tout de suite à la caméra : la souris
+  // verrouillée relit la caméra à chaque image et l'écraserait sinon
+  const imposerRegard = () => orienterCamera(camera, etat);
   camera.position.set(pos.x, HAUTEUR_YEUX, pos.z);
   orienterCamera(camera, etat);
 
@@ -143,12 +146,23 @@ export function lancerJeu({
   // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre (hall, ou place prévue par le plan)
   const exposees = monde.oeuvres.map((o) => o.oeuvre);
   const allerA = (ancre) => {
+    // /musee/#salle-<id> : à l'entrée de la salle, tourné vers son centre
+    const salle = /^#salle-([a-z0-9-]{1,40})$/.exec(String(ancre ?? ''));
+    if (salle) {
+      const e = entreeDeSalle(salles?.plan.places.find((s) => s.id === salle[1]));
+      if (!e) return false;
+      Object.assign(pos, { x: e.x, z: e.z });
+      Object.assign(etat, { yaw: e.yaw, pitch: -0.1, vx: 0, vz: 0 });
+      imposerRegard();
+      return true;
+    }
     const places = salles ? salles.plan.exposition.flatMap((e) => e.oeuvres) : [];
     const o = oeuvreDeAncre(ancre, [...exposees, ...places]);
     if (!o) return false;
     const p = devant(o);
     Object.assign(pos, { x: p.x, z: p.z });
     Object.assign(etat, { yaw: p.yaw, pitch: p.pitch, vx: 0, vz: 0 });
+    imposerRegard();
     return true;
   };
   allerA(fenetre.location?.hash);
@@ -176,6 +190,7 @@ export function lancerJeu({
       if (!p) return false;
       Object.assign(pos, { x: p.x, z: p.z });
       Object.assign(etat, { yaw: p.yaw, pitch: 0, vx: 0, vz: 0 });
+      imposerRegard();
       return true;
     },
     nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
@@ -253,6 +268,7 @@ export function lancerJeu({
     boites: monde.boites,
     manifeste,
     signalerMouvement: () => moteur.signalerMouvement?.(),
+    orienter: imposerRegard,
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
     // le ciel d'un module : textures envoyées une par image, programmes compilés hors rendu, puis ajouté
@@ -577,6 +593,7 @@ export function lancerJeu({
   const teleporter = (x, z, yaw = etat.yaw, pitch = 0) => {
     Object.assign(pos, { x, z });
     Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
+    imposerRegard();
   };
   return {
     moteur,

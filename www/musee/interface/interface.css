@@ -117,6 +117,10 @@
 }
 .nl-fondu.actif { opacity: 1; }
 
+/* ---- la reprise de la visite : une question, deux réponses */
+.nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }
+.nl-reprise-texte { margin: 0; max-width: var(--mesure); }
+
 /* ---- le didacticiel : une consigne à la fois, au-dessus des sous-titres */
 .nl-didacticiel {
   position: fixed; left: 50%; bottom: calc(max(var(--e-6), env(safe-area-inset-bottom)) + var(--e-7)); translate: -50% 0;

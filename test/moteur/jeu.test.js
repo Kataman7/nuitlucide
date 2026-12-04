@@ -861,3 +861,40 @@ describe('lancerJeu : l’interface et ses réglages', () => {
     expect(libre.defaultPrevented).toBe(false);
   });
 });
+
+describe('lancerJeu : regard imposé, souris verrouillée', () => {
+  it('un téléport ou une assise garde son regard malgré la souris verrouillée', () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    verrou(canvas);
+    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
+    let now = 1000;
+    const images = (n) => {
+      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
+    };
+    images(3);
+    jeu.teleporter(0, 2, 1.2, 0);
+    images(5);
+    expect(jeu.etat.yaw).toBeCloseTo(1.2, 6);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 3 }, regard: { yaw: -0.7, pitch: -0.3 } });
+    images(5);
+    expect(jeu.etat.yaw).toBeCloseTo(-0.7, 6);
+    expect(jeu.etat.pitch).toBeCloseTo(-0.3, 6);
+  });
+});
+
+describe('lancerJeu : l’ancre d’une salle', () => {
+  it('/musee/#salle-<id> pose le visiteur à l’entrée de la salle, regard vers l’intérieur', async () => {
+    const fenetre = fausseFenetre();
+    fenetre.location.hash = '#salle-espace';
+    const { jeu, images } = lancer({ fenetre });
+    await jeu.fiches;
+    images(1);
+    const espace = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    const { x, z } = jeu.moteur.camera.position;
+    expect(x).toBeGreaterThanOrEqual(espace.x0);
+    expect(x).toBeLessThanOrEqual(espace.x1);
+    expect(Math.hypot(x - espace.porte.x, z - espace.porte.z)).toBeCloseTo(1.5, 6);
+    expect(jeu.allerA('#salle-inconnue')).toBe(false);
+  });
+});
