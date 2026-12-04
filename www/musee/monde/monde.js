@@ -23,6 +23,15 @@ export const ACTIONS_BORNE = [
 const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 export const INTERVALLE_MUR = 60;
+// ?monde=… : plusieurs essais séparés par des virgules (baie, jour, nuit, lever, aurore, vaisseau, guerie)
+export const lireEssais = (texte) => new Set(String(texte ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+// phases (radians) et rotation de la Terre pour les vues imposées
+export const PHASES = {
+  // midi au-dessus du Sahara, le Sahel et sa muraille verte vers le haut de la vitre
+  jour: { theta: (120 * Math.PI) / 180, rotation: 0 },
+  // minuit au-dessus de l'Italie : les lumières de l'Europe
+  nuit: { theta: (10 * Math.PI) / 180, rotation: (185 * Math.PI) / 180 },
+};
 const FERMEE = { id: 'monde-borne-fermee', texte: 'L’exposition ouvre dans un instant. Le conservateur range encore les cartels.' };
 const TRANSCODEUR = '/vendor/three/addons/libs/basis/';
 
@@ -212,7 +221,7 @@ export function creerModuleMonde({
   function allerALaBaie(ctx) {
     st.allerBaie = false;
     st.dejaVenu = true;
-    st.orbite.recaler(8);
+    if (!st.vueImposee) st.orbite.recaler(8);
     const bancs = st.amenagement.bancs;
     asseoir(ctx, bancs[Math.floor(bancs.length / 2)]);
   }
@@ -449,12 +458,18 @@ export function creerModuleMonde({
       void textures(ctx);
 
       // essais et captures
-      const essai = params.get('monde');
-      if (essai === 'aurore' || essai === 'vaisseau') evenements.declencher(essai);
-      if (essai === 'lever') orbite.recaler(6);
-      if (essai === 'guerie') st.cible = ciel.etat.guerison = 1;
+      const essais = lireEssais(params.get('monde'));
+      for (const e of ['aurore', 'vaisseau']) if (essais.has(e)) evenements.declencher(e);
+      if (essais.has('lever')) orbite.recaler(6);
+      if (essais.has('guerie')) st.cible = ciel.etat.guerison = 1;
+      // vues imposées pour les tournages : l'Afrique en plein jour, ou l'Europe la nuit
+      st.vueImposee = PHASES[essais.has('jour') ? 'jour' : essais.has('nuit') ? 'nuit' : ''] ?? null;
+      if (st.vueImposee) {
+        Object.assign(orbite.etat, st.vueImposee);
+        orbite.maj(0);
+      }
       // lien direct pour le jury (/musee/?monde=baie) : assis au milieu de la baie dès qu'elle est prête
-      st.allerBaie = essai === 'baie';
+      st.allerBaie = essais.has('baie');
       if (fenetre) fenetre.__monde = { orbite, ciel, evenements, module: this };
       // pour ?perf=1 : ce que coûte le montage sur le fil principal
       st.dureeMontage = Math.round((globalThis.performance?.now?.() ?? 0) - debut);
