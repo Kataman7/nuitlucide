@@ -108,7 +108,8 @@
 .nl-carte-salles button[disabled] { color: var(--brume); cursor: default; }
 .nl-carte-lucioles { display: flex; align-items: center; padding: 0 var(--e-3); color: var(--brume); font-size: var(--t-mention); }
 @media (max-width: 40rem) {
-  .nl-carte-toile { height: 34dvh; }
+  .nl-carte-toile { height: min(58dvh, 34rem); }
+  .nl-carte-salles { grid-template-columns: 1fr; }
 }
 /* le fondu du voyage : un noir bref, jamais un flash */
 .nl-fondu {
@@ -123,8 +124,8 @@
 
 /* ---- le didacticiel : une consigne à la fois, au-dessus du viseur, loin du coin, du cartel et des sous-titres */
 .nl-didacticiel {
-  position: fixed; left: 50%; top: calc(50% - var(--e-9)); translate: -50% 0;
-  display: flex; align-items: center; gap: var(--e-3); max-width: calc(100vw - 2 * var(--e-3));
+  position: fixed; left: 0; right: 0; top: calc(50% - var(--e-9)); margin-inline: auto;
+  display: flex; align-items: center; gap: var(--e-3); width: max-content; max-width: calc(100vw - 2 * var(--e-3));
   padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); color: var(--lune); background: var(--nuit-voile);
 }
 .nl-didacticiel[hidden] { display: none; }
@@ -133,7 +134,8 @@
   font-weight: var(--graisse-forte); color: var(--lampe); border: var(--trait) solid var(--lampe);
 }
 .nl-touche[hidden] { display: none; }
-.nl-consigne { font-size: var(--t-texte); }
+.nl-consigne { flex: 1 1 auto; min-width: 0; font-size: var(--t-texte); }
+.nl-touche, .nl-etape, .nl-passer { flex: none; }
 .nl-etape { color: var(--brume); font-size: var(--t-mention); font-variant-numeric: tabular-nums; }
 .nl-passer { min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-mention); color: var(--brume); border-color: transparent; }
 .nl-passer:hover { color: var(--lampe); border-color: transparent; }
