@@ -213,9 +213,13 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
 export function texturesDe(objet) {
   const vues = new Set();
   objet.traverse((o) => {
-    if (!o.isMesh) return;
-    const m = o.material;
-    for (const t of [m.map, m.lightMap, m.emissiveMap]) if (t) vues.add(t);
+    if (!o.isMesh && !o.isPoints && !o.isSprite) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m) continue;
+      for (const t of [m.map, m.lightMap, m.emissiveMap]) if (t) vues.add(t);
+      // les matières de shader (ciel du module monde) portent leurs textures dans leurs uniformes
+      for (const u of Object.values(m.uniforms ?? {})) if (u?.value?.isTexture) vues.add(u.value);
+    }
   });
   return [...vues];
 }

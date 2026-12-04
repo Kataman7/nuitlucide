@@ -249,3 +249,17 @@ describe('les signes de la manette', () => {
     expect(vus).toEqual([2]);
   });
 });
+
+describe('le ciel des modules', () => {
+  it('passe par le moteur quand il sait le préparer, sinon va droit dans la scène', async () => {
+    const ajouterCiel = vi.fn();
+    const { modules } = monter({ ajouterCiel });
+    let ctx = null;
+    modules.brancher({ nom: 'monde', monter: (c) => (ctx = c) });
+    modules.maj(0.016, new Set());
+    await attendre();
+    const ciel = new THREE.Group();
+    ctx.environnement.ciel(ciel);
+    expect(ajouterCiel).toHaveBeenCalledWith(ciel);
+  });
+});
