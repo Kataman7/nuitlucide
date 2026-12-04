@@ -6,6 +6,11 @@ import { dateLongue, esc, typo } from './visite.js';
 export const IMAGES_DU_SITE = [
   { titre: 'Le hall du musée, la nuit', credit: 'Image générée, direction artistique de Nuit Lucide', remarque: 'Accueil et planche de style' },
   { titre: 'La bande-annonce (vidéo de 47 secondes)', credit: 'Musique et voix générées, direction artistique de Nuit Lucide', remarque: 'Accueil ; plans filmés dans le musée et sur le site' },
+  { titre: 'La Terre de jour, vue de la baie (Blue Marble Next Generation, topographie et bathymétrie)', credit: 'Reto Stöckli, NASA Earth Observatory, modifiée par NordNordWest, domaine public', url: 'https://commons.wikimedia.org/wiki/File:Blue_Marble_Next_Generation_%2B_topography_%2B_bathymetry.jpg', remarque: 'Musée en 3D, baie d’observation ; réduite, cicatrices et nuages ajoutés à l’affichage' },
+  { titre: 'Les lumières des villes, vues de la baie (Earth’s City Lights, DMSP 1994-1995)', credit: 'Données : Marc Imhoff (NASA GSFC) et Christopher Elvidge (NOAA NGDC) ; image : Craig Mayhew et Robert Simmon (NASA GSFC), domaine public', url: 'https://commons.wikimedia.org/wiki/File:Earth%27s_City_Lights_by_DMSP,_1994-1995_(large).jpg', remarque: 'Musée en 3D, baie d’observation ; réduite, en niveaux de gris' },
+  { titre: 'La voix du croupier', credit: 'Voix générées, direction artistique de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
+  { titre: 'Les sons du casino (levier, rouleaux, jackpot, cartes, jetons)', credit: 'Sons synthétisés par l’équipe de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
+  { titre: 'Les objets 3D du casino (croupier automate, machines à sous, tables, tabouret, jetons)', credit: 'Modélisés par script Blender, direction artistique de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
 ];
 
 export const POLICES = [
@@ -34,7 +39,7 @@ export function renderCredits(musee) {
   const parOeuvre = musee.oeuvres.flatMap(lignesImagesDe);
   const lignesImages = [
     ...parOeuvre,
-    ...IMAGES_DU_SITE.map((i) => `<tr><th scope="row">${typo(i.titre)}</th><td>${typo(i.credit)}</td><td>${typo(i.remarque)}</td></tr>`),
+    ...IMAGES_DU_SITE.map((i) => `<tr><th scope="row">${typo(i.titre)}</th><td>${lien(i.url, i.credit)}</td><td>${typo(i.remarque)}</td></tr>`),
   ].join('\n');
   const sources = musee.oeuvres
     .filter((o) => o.racine)
@@ -59,7 +64,7 @@ export function renderCredits(musee) {
 <main id="contenu">
 <h1>Crédits</h1>
 <p class="chapeau">Chaque image, chaque police et chaque fait du musée a un auteur. Les voici.</p>
-<h2>Images</h2>
+<h2>Images, sons et objets 3D</h2>
 <p>${parOeuvre.length} visuels d’œuvres et de leurs racines. Les photographies sont sous licence libre&nbsp;; les objets du futur sont des images générées, puisqu’ils n’existent pas encore.</p>
 <div class="tableau" role="region" aria-label="Crédits des images" tabindex="0">
 <table class="credits">
