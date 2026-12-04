@@ -99,6 +99,8 @@ describe('rendu de la visite', () => {
     expect(html).toContain('id="salle-baie"');
     expect(html).toContain('la Terre de 2046');
     expect(html).toContain('Voir la Terre depuis la baie, dans le musée en 3D');
+    // Le mur de l'exposition se lit aussi sans 3D.
+    expect(html).toContain('<a class="bouton-second" href="/exposition">Lire le mur « Ton souvenir du futur »</a>');
   });
 
   it('mène à la page de sobriété depuis son pied de page', () => {

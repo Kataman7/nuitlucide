@@ -125,7 +125,7 @@ export const ACTIONS_SPECIALES = {
   guide: '<div id="guide" class="visite-guide"></div>',
   machine: '<p><a class="bouton-second" href="/machine">Ouvrir la machine à souvenirs</a></p>',
   labo: '<p><a class="bouton-second" href="/labo/">Entrer dans le labo</a></p>',
-  baie: '<p><a class="bouton-second" href="/musee/">Voir la Terre depuis la baie, dans le musée en 3D</a></p>',
+  baie: '<p><a class="bouton-second" href="/musee/">Voir la Terre depuis la baie, dans le musée en 3D</a> <a class="bouton-second" href="/exposition">Lire le mur « Ton souvenir du futur »</a></p>',
   casino: '<p><a class="bouton-second" href="/musee/">S’asseoir à une table, dans le musée en 3D</a> <a class="bouton-second" href="/machine">Ou tirer la machine à souvenirs ici</a></p>',
 };
 
