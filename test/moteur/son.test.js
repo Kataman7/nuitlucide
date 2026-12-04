@@ -141,6 +141,24 @@ describe('le lecteur', () => {
     expect(s.coupe).toBe(false);
   });
 
+  it('la radio passe par un filtre de haut-parleur (300 à 3 000 Hz)', async () => {
+    const contexte = fauxContexte();
+    const filtres = [];
+    contexte.createBiquadFilter = () => {
+      const f = { connect: vi.fn(), frequency: { value: 0 }, Q: { value: 0 } };
+      filtres.push(f);
+      return f;
+    };
+    const s = creerSon({ contexte, manifeste: MANIFESTE, envoyer: envoyerFaux });
+    s.dire(son('radio-1', 'radio', null, { personnage: 'radio', texte: 'Le musée fermera…' }));
+    s.maj(null);
+    await attendre();
+    expect(filtres).toHaveLength(1);
+    expect(filtres[0].type).toBe('bandpass');
+    expect(filtres[0].frequency.value).toBeCloseTo(948.7, 1);
+    expect(filtres[0].Q.value).toBeCloseTo(0.351, 3);
+  });
+
   it('un fichier introuvable est ignoré, et chargé une seule fois', async () => {
     const contexte = fauxContexte();
     const envoyer = vi.fn(async () => Promise.reject(new Error('404')));
