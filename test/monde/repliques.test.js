@@ -86,14 +86,31 @@ describe('creerVoix', () => {
     expect(creerVoix({ sons: { actif: true }, fabriquer }).jouer({ texte: 'sans fichier' })).toBe(false);
     expect(fabriquer).not.toHaveBeenCalled();
   });
-  it('passe d’abord par la file de voix unique du moteur (sons.dire), en priorité conservateur', () => {
-    const sons = { actif: true, dire: vi.fn(() => ({ pause: vi.fn() })), jouer: vi.fn() };
+  it('passe d’abord par la file de voix unique du moteur (sons.dire), en priorité conservateur', async () => {
+    const passe = Object.assign(Promise.resolve({}), { pause: vi.fn() });
+    const sons = { actif: true, dire: vi.fn(() => passe), jouer: vi.fn() };
     const v = creerVoix({ sons });
-    expect(v.jouer({ id: 'monde-baie-feux', url: 'f.mp3', texte: 'Tu vois…', duree: 7 })).toBe(true);
+    const surRefus = vi.fn();
+    expect(v.jouer({ id: 'monde-baie-feux', url: 'f.mp3', texte: 'Tu vois…', duree: 7 }, { surRefus })).toBe('file');
     expect(sons.dire).toHaveBeenCalledWith({ id: 'monde-baie-feux', url: 'f.mp3', texte: 'Tu vois…', duree: 7, volume: 1, priorite: 'conservateur' });
     expect(sons.jouer).not.toHaveBeenCalled();
+    await passe;
+    expect(surRefus).not.toHaveBeenCalled();
+    // la voix ne passe pas (réglage « aucune », file pleine) : promesse tenue avec null
+    const refus = Object.assign(Promise.resolve(null), { pause: vi.fn() });
+    sons.dire.mockReturnValueOnce(refus);
+    expect(v.jouer({ url: 'g.mp3', texte: 'x' }, { surRefus })).toBe('file');
+    await refus;
+    await Promise.resolve();
+    expect(surRefus).toHaveBeenCalledTimes(1);
+    // rien du tout rendu : refus immédiat
     sons.dire.mockReturnValueOnce(undefined);
-    expect(v.jouer({ url: 'g.mp3', texte: 'x' })).toBe(true);
+    expect(v.jouer({ url: 'h.mp3', texte: 'y' }, { surRefus })).toBe(false);
+    expect(surRefus).toHaveBeenCalledTimes(2);
+    // l'arrêt passe par pause()
+    v.jouer({ url: 'i.mp3', texte: 'z' });
+    v.arreter();
+    expect(passe.pause).toHaveBeenCalled();
   });
   it('passe par le lecteur du moteur s’il existe', () => {
     const lecteur = { pause: vi.fn() };
