@@ -129,6 +129,7 @@ export function creerModules({
   signalerMouvement = () => {},
   envoyer = null,
   compiler = null,
+  ajouterCiel = null,
   oeuvres = () => [],
   reveiller = () => false,
   sons = creerSons(fenetre),
@@ -191,8 +192,9 @@ export function creerModules({
       },
     },
     environnement: {
-      // le ciel du monde : dessiné au fond, il ne se voit que par les verrières et la vitre de la baie
-      ciel: (objet) => scene.add(objet),
+      // le ciel du monde : dessiné au fond, il ne se voit que par les verrières et la vitre de la baie ; le moteur
+      // envoie ses textures et compile ses programmes avant de l'ajouter (aucune image lente)
+      ciel: (objet) => (ajouterCiel ? ajouterCiel(objet) : scene.add(objet)),
     },
     creerCanvas: (l, h) => {
       const c = doc?.createElement?.('canvas') ?? null;

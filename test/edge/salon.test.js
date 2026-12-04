@@ -57,10 +57,12 @@ describe('salon de manette (Durable Object)', () => {
     s.webSocketMessage(tel, '{"t":"b","id":"lampe"}');
     s.webSocketMessage(tel, 'ordure');
     s.webSocketMessage(tel, '{"t":"j","x":0.456,"y":-1.5}');
-    expect(ecran.recus.slice(-3)).toEqual([
+    s.webSocketMessage(tel, '{"t":"aller","oeuvre":"trou-noir"}');
+    expect(ecran.recus.slice(-4)).toEqual([
       { t: 'o', a: 10.12, b: 180, g: 0, n: 1 },
       { t: 'b', id: 'lampe', appui: true, n: 1 },
       { t: 'j', x: 0.46, y: -1, n: 1 },
+      { t: 'aller', oeuvre: 'trou-noir', n: 1 },
     ]);
 
     s.webSocketMessage(ecran, '{"t":"v","ms":60}');

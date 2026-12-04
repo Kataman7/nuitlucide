@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aEnvoyer, direction, oeuvreVisee, pointAuBord, torchesProches } from '../../www/musee/multi/calcul.js';
+import { aEnvoyer, direction, oeuvreVisee, pointAuBord, reserveTorches, torchesProches, torchesProchesDans } from '../../www/musee/multi/calcul.js';
 import { creerTampon, melanger } from '../../www/musee/multi/lissage.js';
 
 const proche = (a, b) => expect(a).toBeCloseTo(b, 5);
@@ -42,6 +42,23 @@ describe('calculs du musée partagé', () => {
     expect(t[0].force).toBe(1);
     proche(t[0].y, 1.42);
     proche(t[0].dz, -1);
+  });
+
+  it('sans allouer, choisit les mêmes torches que torchesProches, dans des objets réutilisés', () => {
+    const autres = [10, 1, 2, 3, 4, 5, 90, 0.5].map((x, k) => ({ v: [x, 1.62, 0, k / 10, 0.1, k === 2 ? 0 : 1] }));
+    const attendu = torchesProches({ x: 0, z: 0 }, autres);
+    const reserve = reserveTorches();
+    const n = torchesProchesDans({ x: 0, z: 0 }, autres, autres.length, reserve);
+    expect(n).toBe(attendu.length);
+    for (let k = 0; k < n; k++) {
+      const { distance, ...torche } = reserve[k];
+      expect(distance).toBeGreaterThanOrEqual(0);
+      for (const cle of Object.keys(attendu[k])) proche(torche[cle], attendu[k][cle]);
+    }
+    const memes = [...reserve];
+    torchesProchesDans({ x: 0, z: 0 }, autres, 2, reserve);
+    expect(reserve.every((t, k) => t === memes[k])).toBe(true);
+    expect(torchesProchesDans({ x: 0, z: 0 }, [], 0, reserve)).toBe(0);
   });
 
   it('place le repère d’un visiteur hors champ sur le bord, dans sa direction', () => {

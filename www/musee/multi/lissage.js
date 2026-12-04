@@ -9,16 +9,21 @@ const GARDE = 20; // échantillons gardés par visiteur
 // angle le plus court de a vers b
 const ecartAngle = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-export function melanger(a, b, k) {
-  return [
-    a[0] + (b[0] - a[0]) * k,
-    a[1] + (b[1] - a[1]) * k,
-    a[2] + (b[2] - a[2]) * k,
-    a[3] + ecartAngle(a[3], b[3]) * k,
-    a[4] + (b[4] - a[4]) * k,
-    k < 0.5 ? a[5] : b[5],
-  ];
+// Écrit dans sortie (réutilisée à chaque image : aucune allocation dans la boucle de rendu).
+export function melanger(a, b, k, sortie = new Array(6)) {
+  sortie[0] = a[0] + (b[0] - a[0]) * k;
+  sortie[1] = a[1] + (b[1] - a[1]) * k;
+  sortie[2] = a[2] + (b[2] - a[2]) * k;
+  sortie[3] = a[3] + ecartAngle(a[3], b[3]) * k;
+  sortie[4] = a[4] + (b[4] - a[4]) * k;
+  sortie[5] = k < 0.5 ? a[5] : b[5];
+  return sortie;
 }
+
+const copier = (v, sortie) => {
+  for (let k = 0; k < 6; k++) sortie[k] = v[k];
+  return sortie;
+};
 
 export function creerTampon({ retard = RETARD, extrapolation = EXTRAPOLATION_MAX } = {}) {
   const points = []; // { t, v } dans l'ordre d'arrivée
@@ -34,20 +39,20 @@ export function creerTampon({ retard = RETARD, extrapolation = EXTRAPOLATION_MAX
     get dernier() {
       return points.at(-1)?.v ?? null;
     },
-    /** Position à afficher à l'instant maintenant (même horloge que ajouter). */
-    echantillon(maintenant) {
+    /** Position à afficher à l'instant maintenant (même horloge que ajouter), écrite dans sortie. */
+    echantillon(maintenant, sortie = new Array(6)) {
       if (!points.length) return null;
       const t = maintenant - retard;
-      if (points.length === 1 || t <= points[0].t) return points[0].v;
+      if (points.length === 1 || t <= points[0].t) return copier(points[0].v, sortie);
       for (let k = points.length - 1; k > 0; k--) {
         const a = points[k - 1];
         const b = points[k];
-        if (t >= a.t && t <= b.t) return melanger(a.v, b.v, (t - a.t) / (b.t - a.t));
+        if (t >= a.t && t <= b.t) return melanger(a.v, b.v, (t - a.t) / (b.t - a.t), sortie);
       }
       // au-delà du dernier point : on prolonge un peu le mouvement des deux derniers
       const a = points.at(-2);
       const b = points.at(-1);
-      return melanger(a.v, b.v, 1 + Math.min(t - b.t, extrapolation) / (b.t - a.t));
+      return melanger(a.v, b.v, 1 + Math.min(t - b.t, extrapolation) / (b.t - a.t), sortie);
     },
   };
 }

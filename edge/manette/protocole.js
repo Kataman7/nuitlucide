@@ -22,6 +22,7 @@ const CHAMPS = {
   j: { x: [-1, 1], y: [-1, 1] }, // joystick : x vers la droite, y vers le bas de l'écran du téléphone
 };
 const BOUTON = /^[a-z0-9-]{1,20}$/;
+const OEUVRE = /^[a-z0-9-]{1,80}$/;
 
 function enTexte(donnees) {
   if (typeof donnees === 'string') return donnees;
@@ -50,6 +51,8 @@ export function lireTelephone(donnees) {
   const m = objetJson(enTexte(donnees), 300);
   if (!m) return null;
   if (m.t === 'b') return typeof m.id === 'string' && BOUTON.test(m.id) ? { t: 'b', id: m.id, appui: m.appui !== false } : null;
+  // le guide (MCP) propose d'aller devant une œuvre ; l'écran demande « Y aller ? » avant de bouger
+  if (m.t === 'aller') return typeof m.oeuvre === 'string' && OEUVRE.test(m.oeuvre) ? { t: 'aller', oeuvre: m.oeuvre } : null;
   if (typeof m.t !== 'string' || !Object.hasOwn(CHAMPS, m.t)) return null;
   const propre = { t: m.t };
   for (const [cle, bornes] of Object.entries(CHAMPS[m.t])) {
