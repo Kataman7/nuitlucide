@@ -22,6 +22,7 @@ export const ACTIONS_BORNE = [
 ];
 const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
+export const INTERVALLE_MUR = 60;
 const FERMEE = { id: 'monde-borne-fermee', texte: 'L’exposition ouvre dans un instant. Le conservateur range encore les cartels.' };
 const TRANSCODEUR = '/vendor/three/addons/libs/basis/';
 
@@ -283,12 +284,15 @@ export function creerModuleMonde({
     return st.panneau;
   }
 
+  // le mur se redessine seulement si la liste a changé (la toile repart au GPU à chaque dessin)
   function rafraichirMur() {
     return chargerSouvenirs(envoyer).then((liste) => {
-      if (st && liste.length) {
-        st.souvenirsMur = liste;
-        st.mur?.afficher(liste);
-      }
+      if (!st || !liste.length) return liste;
+      const cle = liste.map((s) => s.id).join('|');
+      if (cle === st.cleMur && st.mur) return liste;
+      st.cleMur = cle;
+      st.souvenirsMur = liste;
+      st.mur?.afficher(liste);
       return liste;
     });
   }
@@ -409,6 +413,9 @@ export function creerModuleMonde({
         cible: guerison(0, TOTAL_SOUVENIRS),
         dejaVenu: false,
         bancsDits: new Set(),
+        // dans la baie, le mur relit l'exposition chaque minute : les souvenirs des autres visiteurs y arrivent
+        prochainMur: INTERVALLE_MUR,
+        cleMur: '',
         texturesDemandees: false,
         dernierEvenement: null,
         aChauffer,
@@ -472,6 +479,13 @@ export function creerModuleMonde({
       st.ciel.maj(o, ctx.camera, ev, st.temps);
       st.flaque?.maj(o);
       // la première fois dans la baie : le Soleil se lève quelques secondes plus tard
+      if (dansLaBaie(pos, st.baie)) {
+        st.prochainMur -= dt;
+        if (st.prochainMur <= 0) {
+          st.prochainMur = INTERVALLE_MUR;
+          void rafraichirMur();
+        }
+      }
       if (!st.dejaVenu && dansLaBaie(pos, st.baie)) {
         st.dejaVenu = true;
         st.orbite.recaler(8);

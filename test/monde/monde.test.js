@@ -597,3 +597,38 @@ describe('retours de Gaspard : voix, manette, carnet', () => {
     m.demonter();
   });
 });
+
+describe('le mur vivant', () => {
+  it('dans la baie, le mur relit l’exposition chaque minute et ne se redessine que si elle change', async () => {
+    const ctx = fauxCtx();
+    let souvenirs = [{ id: 'a', titre: 'A' }];
+    const envoyer = vi.fn(async (url) => {
+      if (url === '/api/souvenirs-futur') return reponse({ souvenirs });
+      return reponse({}, url === '/api/voix');
+    });
+    const m = creerModuleMonde({ feuille: null, envoyer, fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    for (let i = 0; i < 6; i++) m.surImage(0.016, ctx);
+    await attendre();
+    const afficher = vi.spyOn(m.etat.mur, 'afficher');
+    const lectures = () => envoyer.mock.calls.filter(([u]) => u === '/api/souvenirs-futur').length;
+    const avant = lectures();
+    // hors de la baie : rien
+    m.surImage(61, ctx);
+    expect(lectures()).toBe(avant);
+    ctx.camera.position.set(0, 1.62, -80);
+    m.surImage(30, ctx);
+    expect(lectures()).toBe(avant);
+    m.surImage(31, ctx);
+    expect(lectures()).toBe(avant + 1);
+    await attendre();
+    // même liste : pas de nouveau dessin
+    expect(afficher).not.toHaveBeenCalled();
+    souvenirs = [{ id: 'b', titre: 'B' }, ...souvenirs];
+    m.surImage(61, ctx);
+    await attendre();
+    expect(afficher).toHaveBeenCalledTimes(1);
+    expect(m.etat.mur.souvenirs[0].id).toBe('b');
+    m.demonter();
+  });
+});
