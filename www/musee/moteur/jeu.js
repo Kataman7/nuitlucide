@@ -39,13 +39,15 @@ export const HAUTEUR_YEUX = 1.62;
 const URL_SUCCES = '/succes.js';
 
 // ce que propose la manette du téléphone selon la situation (mêmes ids de boutons que la manette v2)
-export function contexteManette({ guidage, final, assis = false, actionsAssis = [], borne = null, invite = null }) {
+export function contexteManette({ guidage, final, module = null, assis = false, actionsAssis = [], borne = null, invite = null }) {
   if (guidage?.ouverte) return { mode: 'question', titre: 'Le guide propose', actions: [{ id: 'a', libelle: 'Y aller', style: 'principal' }, { id: 'menu', libelle: 'Non merci' }] };
   if (final?.etape === 'plaque' || final?.etape === 'retour') return { mode: 'final', titre: '16:39', actions: [{ id: 'a', libelle: 'Continuer', style: 'principal' }] };
+  // la manette d'un module (casino, banc, borne) passe avant celle du moteur
+  if (module) return module;
   if (assis) return { mode: 'assis', titre: '', actions: [...actionsAssis.slice(0, 7), { id: 'menu', libelle: 'Se lever' }] };
   const cible = borne?.titre ?? invite?.libelle ?? null;
-  if (cible) return { mode: 'marche', titre: String(cible).slice(0, 40), actions: [{ id: 'a', libelle: borne ? 'Ouvrir' : 'Y aller', style: 'principal' }] };
-  return { mode: 'marche', titre: '', actions: [] };
+  if (cible) return { mode: 'libre', titre: String(cible).slice(0, 40), actions: [{ id: 'a', libelle: borne ? 'Ouvrir' : 'Y aller', style: 'principal' }] };
+  return { mode: 'libre', titre: '', actions: [] };
 }
 export const RAYON = 0.32;
 // fond et brouillard : --nuit-800 de la direction artistique
@@ -86,6 +88,9 @@ export function lancerJeu({
 
   const etat = creerEtat({ yaw: monde.depart.yaw });
   const pos = { x: monde.depart.x, z: monde.depart.z };
+  // un regard imposé par le jeu (téléport, lien, guide, assise) passe tout de suite à la caméra : la souris
+  // verrouillée relit la caméra à chaque image et l'écraserait sinon
+  const imposerRegard = () => orienterCamera(camera, etat);
   camera.position.set(pos.x, HAUTEUR_YEUX, pos.z);
   orienterCamera(camera, etat);
 
@@ -143,12 +148,23 @@ export function lancerJeu({
   // lien entrant /musee/#oeuvre-<id> : le visiteur arrive face à l'œuvre (hall, ou place prévue par le plan)
   const exposees = monde.oeuvres.map((o) => o.oeuvre);
   const allerA = (ancre) => {
+    // /musee/#salle-<id> : à l'entrée de la salle, tourné vers son centre
+    const salle = /^#salle-([a-z0-9-]{1,40})$/.exec(String(ancre ?? ''));
+    if (salle) {
+      const e = entreeDeSalle(salles?.plan.places.find((s) => s.id === salle[1]));
+      if (!e) return false;
+      Object.assign(pos, { x: e.x, z: e.z });
+      Object.assign(etat, { yaw: e.yaw, pitch: -0.1, vx: 0, vz: 0 });
+      imposerRegard();
+      return true;
+    }
     const places = salles ? salles.plan.exposition.flatMap((e) => e.oeuvres) : [];
     const o = oeuvreDeAncre(ancre, [...exposees, ...places]);
     if (!o) return false;
     const p = devant(o);
     Object.assign(pos, { x: p.x, z: p.z });
     Object.assign(etat, { yaw: p.yaw, pitch: p.pitch, vx: 0, vz: 0 });
+    imposerRegard();
     return true;
   };
   allerA(fenetre.location?.hash);
@@ -176,6 +192,7 @@ export function lancerJeu({
       if (!p) return false;
       Object.assign(pos, { x: p.x, z: p.z });
       Object.assign(etat, { yaw: p.yaw, pitch: 0, vx: 0, vz: 0 });
+      imposerRegard();
       return true;
     },
     nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
@@ -253,6 +270,7 @@ export function lancerJeu({
     boites: monde.boites,
     manifeste,
     signalerMouvement: () => moteur.signalerMouvement?.(),
+    orienter: imposerRegard,
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
     // le ciel d'un module : textures envoyées une par image, programmes compilés hors rendu, puis ajouté
@@ -440,7 +458,8 @@ export function lancerJeu({
     const d = e.detail;
     if (d.type === 'inclinaison') Object.assign(stick, { x: d.x, y: d.y });
     else if (d.type === 'joystick') etat.joystick = { x: d.x, y: d.y };
-    else if (d.type === 'bouton') agirManette(actionBouton(d.id) ?? (modules.assise.assis ? d.id : null), d.appui);
+    // un bouton de la manette d'un module lui revient (appui et relâché) ; sinon, le jeu
+    else if (d.type === 'bouton' && !modules.actionManette(d.id, d.appui)) agirManette(actionBouton(d.id) ?? (modules.assise.assis ? d.id : null), d.appui);
     else if (d.type === 'aller') guidage.proposer(d.oeuvre);
     else if (d.type === 'sensibilite' && Number.isFinite(d.sens)) reglages.definir('regard.manette', d.sens);
   });
@@ -550,10 +569,10 @@ export function lancerJeu({
       }
     }
     // la manette du téléphone suit le contexte (question du guide, final, assis, invite à portée, marche)
-    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
+    const cleManette = `${guidage.ouverte}|${final.etape}|${modules.versionManette}|${modules.assise.assis}|${modules.assise.actions.map((a) => a.id).join(',')}|${visee?.titre ?? ''}|${invite?.libelle ?? ''}`;
     if (cleManette !== derniereManette) {
       derniereManette = cleManette;
-      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
+      doc.dispatchEvent(new CustomEvent('manette-contexte', { detail: contexteManette({ guidage, final, module: modules.manetteModule, assis: modules.assise.assis, actionsAssis: modules.assise.actions, borne: visee, invite }) }));
     }
     images++;
     if (!pret && images > 3 && !moteur.garde.occupe() && moteur.file.longueur === 0) {
@@ -577,6 +596,7 @@ export function lancerJeu({
   const teleporter = (x, z, yaw = etat.yaw, pitch = 0) => {
     Object.assign(pos, { x, z });
     Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
+    imposerRegard();
   };
   return {
     moteur,
