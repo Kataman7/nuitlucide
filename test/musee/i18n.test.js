@@ -48,3 +48,21 @@ describe('les textes d’interface en anglais', () => {
     expect(Object.keys(DICT.en).filter((k) => !utilisees.has(k))).toEqual([]);
   });
 });
+
+describe('les pages du musée rendues par le serveur, en anglais', () => {
+  it('traduit chaque clé de la visite sans 3D, et chaque texte de page sert', async () => {
+    const { DICT_PAGES } = await import('../../www/langue.js');
+    const { chargerMusee, lireEditions } = await import('../../src/data/musee.js');
+    const { renderVisite } = await import('../../src/musee/visite.js');
+    const html = renderVisite(chargerMusee(), lireEditions());
+    const clesVisite = new Set([...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]));
+    expect(clesVisite.size).toBeGreaterThan(15);
+    for (const cle of clesVisite) {
+      expect(DICT_PAGES.fr[cle], `${cle} sans français`).toBeTruthy();
+      expect(DICT_PAGES.en[cle], `${cle} sans anglais`).toBeTruthy();
+    }
+    const machine = readFileSync(path.join(www, 'machine.html'), 'utf8');
+    const servies = new Set([...clesVisite, ...[...machine.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]), 'switch', 'guideTerminer', 'guideEtape']);
+    expect(Object.keys(DICT_PAGES.en).filter((k) => !servies.has(k))).toEqual([]);
+  });
+});
