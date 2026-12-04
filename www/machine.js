@@ -6,6 +6,7 @@ import { creerCaisse } from './jetons.js';
 import { mouvementReduit } from './lampe.js';
 import { monterCarnet } from './carnet.js';
 import { creerCarnet } from './succes.js';
+import { brancherLangue, langueDe, texte } from './langue.js';
 
 // Poids de tirage par rareté, et ce que rapporte chaque rareté (en plus du souvenir).
 export const POIDS = { commune: 6, rare: 3, 'légendaire': 1 };
@@ -200,10 +201,11 @@ export function demarrer(doc = document, options = {}) {
 
   function afficherJetons() {
     $('jetons-nombre').textContent = String(caisse.jetons);
-    $('jetons-pluriel').textContent = caisse.jetons > 1 ? 'jetons' : 'jeton';
+    const lang = langueDe(doc);
+    $('jetons-pluriel').textContent = texte(caisse.jetons > 1 ? 'jetons' : 'jeton', lang);
     const pile = $('jetons-pile');
     pile.replaceChildren(...Array.from({ length: Math.min(caisse.jetons, 12) }, () => element(doc, 'span', 'jeton')));
-    bouton.textContent = caisse.jetons > 0 ? 'Tirer, 1 jeton' : 'Il te manque un jeton';
+    bouton.textContent = texte(caisse.jetons > 0 ? 'tirer' : 'manqueJeton', lang);
     afficherReleve();
   }
 
@@ -364,11 +366,22 @@ export function demarrer(doc = document, options = {}) {
   bouton.addEventListener('click', lancer);
   // Un jeton gagné ailleurs (visite ouverte dans un autre onglet, casino) s'affiche ici aussi.
   caisse.ecouter?.(afficherJetons);
+  const libellerSon = () => {
+    const bouton = $('son');
+    bouton.textContent = texte(bouton.getAttribute('aria-pressed') === 'true' ? 'sonAllume' : 'sonCoupe', langueDe(doc));
+  };
   $('son').addEventListener('click', (e) => {
     const actif = son.basculer();
     e.currentTarget.setAttribute('aria-pressed', String(actif));
-    e.currentTarget.textContent = actif ? 'Son : allumé' : 'Son : coupé';
+    libellerSon();
   });
+  // L'interface suit la langue choisie, comme sur l'accueil ; les souvenirs restent en français.
+  doc.addEventListener('langue-changee', () => {
+    afficherJetons();
+    libellerSon();
+  });
+  brancherLangue(doc);
+  libellerSon();
 
   const pret = Promise.resolve(charger())
     .then((m) => {
