@@ -63,7 +63,7 @@ export function pageAccueil(musee, { site }) {
       ...essais,
       {
         titre: 'Brancher ton assistant sur le musée (serveur MCP)',
-        texte: 'Il cherche une œuvre, décrit une salle, raconte, prépare une visite, et peut réveiller un souvenir pour tous les visiteurs.',
+        texte: 'Il cherche une œuvre, décrit une salle, raconte, prépare une visite, peut réveiller un souvenir pour tous les visiteurs et, avec le code que tu lui donnes, t’emmener devant une œuvre après ton accord.',
         brut: ['', ...branchement(adresse)],
       },
     ],
