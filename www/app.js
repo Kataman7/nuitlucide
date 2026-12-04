@@ -5,6 +5,7 @@
 import { creerLampe, mouvementReduit } from './lampe.js';
 import { ecouterCode } from './code.js';
 import { alea, auHasard } from './hasard.js';
+import { succes } from './succes.js';
 
 // 1) Remontée des erreurs navigateur vers le journal admin.
 const report = (payload) =>
@@ -310,6 +311,8 @@ export function demarrer(doc = document) {
   prompt.addEventListener('submit', (e) => {
     e.preventDefault();
     void intro.envoyer(prompt.elements.question.value);
+    // Le premier succès du carnet : avoir parlé à Pythie.
+    succes.debloquer('pythie');
   });
 
   doc.getElementById('passer').addEventListener('click', () => {
