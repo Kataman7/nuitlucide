@@ -51,6 +51,18 @@ describe('le contenu des salles', () => {
     for (const attendu of ['une luciole par édition', 'position [x, y, z]', 'borne « fontaine »', 'borne fontaine sans position', 'ambiance incomplète']) expect(p).toContain(attendu);
   });
 
+  it('compte une œuvre posée dans plusieurs salles en une seule passe', () => {
+    const m = copie();
+    const o = salle(m, 'climat').disposition.oeuvres[0];
+    salle(m, 'espace').disposition.oeuvres.push({ ...o });
+    salle(m, 'savoir').disposition.oeuvres.push({ ...o });
+    expect(verifierDisposition(m.salles, m.oeuvres).join('\n')).toContain('posée 3 fois');
+  });
+
+  it('rend le rapport de vérification non modifiable', () => {
+    expect(Object.isFrozen(verifierDisposition(musee.salles, musee.oeuvres))).toBe(true);
+  });
+
   it('ne demande rien quand aucune salle n’a de contenu', () => {
     const m = copie();
     for (const s of m.salles) delete s.disposition;

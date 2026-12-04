@@ -52,9 +52,11 @@ export function verifierDisposition(salles, oeuvres) {
     verifierOeuvres(s, oeuvres, p);
     verifierReste(s, p);
   }
-  const posees = disposees.flatMap((s) => (s.disposition.oeuvres ?? []).map((o) => o.id));
-  for (const id of new Set(posees)) {
-    const n = posees.filter((x) => x === id).length;
+  const compte = new Map();
+  for (const s of disposees) {
+    for (const o of s.disposition.oeuvres ?? []) compte.set(o.id, (compte.get(o.id) ?? 0) + 1);
+  }
+  for (const [id, n] of compte) {
     if (n > 1) p.push(`l’œuvre ${id} est posée ${n} fois`);
   }
   // Les lucioles, si on les place : une par édition, de 2007 à 2026, en position absolue [x, y, z].
