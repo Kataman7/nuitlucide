@@ -46,7 +46,7 @@ describe('les visites guidées dans la page', () => {
     const premiere = parcours.get('soigner-le-monde').etapes[0];
     expect({ ...premiere, transition: simple(premiere.transition) }).toEqual({ cible: `oeuvre-${soigner.etapes[0].oeuvre}`, transition: soigner.etapes[0].transition });
     // Une étape de salle vise la salle entière.
-    expect(parcours.get('visite-du-jury').etapes.at(-1).cible).toBe('salle-baie');
+    expect(parcours.get('jury').etapes.at(-1).cible).toBe('salle-baie');
   });
 });
 
