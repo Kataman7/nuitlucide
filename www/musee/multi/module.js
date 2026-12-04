@@ -11,11 +11,17 @@ import { urlVeilleur } from './veilleur.js';
 export const URL_ASSETS = '/musee/moteur/assets.js';
 export const URL_TORCHE = '/musee/moteur/torche.js';
 const importer = (url) => import(/* @vite-ignore */ url);
+// le manifeste de l'atelier où le Veilleur est arrivé (v14), lu si celui du moteur ne l'a pas encore
+export const MANIFESTE_VEILLEUR = 'https://medias.nuitlucide.fr/3d/manifeste.04fc8535f4.json';
+const lireJson = (url) => globalThis.fetch(url).then((r) => (r.ok ? r.json() : null));
 
 /** Le Veilleur de l'atelier (scène du GLB) et de quoi l'éclairer, ou null s'il n'est pas dans le manifeste. */
-export async function chargerVeilleur(ctx, imp = importer) {
-  const url = urlVeilleur(await ctx.manifeste);
-  if (!url || !ctx.renderer) return null;
+export async function chargerVeilleur(ctx, imp = importer, lire = lireJson) {
+  // pas de manifeste (téléphone, où le moteur ne charge pas les modèles de l'atelier) : les silhouettes suffisent
+  const manifeste = await ctx.manifeste;
+  if (!manifeste || !ctx.renderer) return null;
+  const url = urlVeilleur(manifeste) ?? urlVeilleur(await lire(MANIFESTE_VEILLEUR));
+  if (!url) return null;
   const [{ creerChargeurs }, { installerTorche }] = await Promise.all([imp(URL_ASSETS), imp(URL_TORCHE)]);
   const chargeurs = await creerChargeurs(ctx.renderer);
   const gltf = await chargeurs.gltf.loadAsync(url);

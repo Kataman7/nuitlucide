@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import creerModuleMulti, { DUREE_OEUVRES, URL_ASSETS, chargerVeilleur, signeDe } from '../../www/musee/multi/module.js';
+import creerModuleMulti, { DUREE_OEUVRES, MANIFESTE_VEILLEUR, URL_ASSETS, chargerVeilleur, signeDe } from '../../www/musee/multi/module.js';
 import { veilleurFactice } from './outils/veilleur-factice.js';
 import { brancherMulti } from '../../www/musee/multi/multi.js';
 
@@ -88,10 +88,19 @@ describe('le musée partagé comme module du moteur', () => {
     expect(v.modele).toBe(modele);
     v.eclairer('matière');
     expect(appels).toEqual([['chargeurs', 'rendu'], ['glb', 'https://medias.nuitlucide.fr/3d/veilleur.glb'], ['torche', 'matière', 'lampe']]);
-    // pas encore dans le manifeste, ou pas de rendu (téléphone) : on garde les silhouettes, sans rien importer
-    expect(await chargerVeilleur({ manifeste: Promise.resolve({ oeuvres: {} }), renderer: 'rendu' }, importer)).toBeNull();
-    expect(await chargerVeilleur({ manifeste, renderer: null }, importer)).toBeNull();
+    // pas de manifeste (téléphone) ou pas de rendu : on garde les silhouettes, sans rien lire ni importer
+    const lus = [];
+    const lire = async (url) => (lus.push(url), null);
+    expect(await chargerVeilleur({ manifeste: Promise.resolve(null), renderer: 'rendu' }, importer, lire)).toBeNull();
+    expect(await chargerVeilleur({ manifeste, renderer: null }, importer, lire)).toBeNull();
+    expect(lus).toEqual([]);
+    // le manifeste du moteur n'a pas encore le Veilleur : celui de l'atelier qui l'a apporté est lu
+    expect(await chargerVeilleur({ manifeste: Promise.resolve({ oeuvres: {} }), renderer: 'rendu' }, importer, lire)).toBeNull();
+    expect(lus).toEqual([MANIFESTE_VEILLEUR]);
     expect(appels).toHaveLength(3);
+    const v14 = async () => ({ personnages: { veilleur: { glb: 'https://medias.nuitlucide.fr/3d/veilleur/v14.glb' } } });
+    expect((await chargerVeilleur({ manifeste: Promise.resolve({ oeuvres: {} }), renderer: 'rendu' }, importer, v14)).modele).toBe(modele);
+    expect(appels.at(-1)).toEqual(['glb', 'https://medias.nuitlucide.fr/3d/veilleur/v14.glb']);
   });
 
   it('avec le vrai client : les silhouettes, puis le Veilleur dès qu’il est chargé (et rien après le démontage)', async () => {
