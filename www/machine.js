@@ -4,6 +4,8 @@
 // toujours : chaque tirage fait découvrir quelque chose.
 import { creerCaisse } from './jetons.js';
 import { mouvementReduit } from './lampe.js';
+import { monterCarnet } from './carnet.js';
+import { creerCarnet } from './succes.js';
 
 // Poids de tirage par rareté, et ce que rapporte chaque rareté (en plus du souvenir).
 export const POIDS = { commune: 6, rare: 3, 'légendaire': 1 };
@@ -184,6 +186,9 @@ export function demarrer(doc = document, options = {}) {
     attendre = attendreDefaut,
     son = creerSon(),
   } = options;
+  // Le carnet de visite : jackpot et album complet sont des succès.
+  const carnet = options.carnet ?? creerCarnet(undefined, { caisse, cible: doc });
+  monterCarnet(doc, carnet);
 
   const $ = (id) => doc.getElementById(id);
   const machine = $('machine');
@@ -345,7 +350,9 @@ export function demarrer(doc = document, options = {}) {
     if (legendaire) {
       machine.dataset.jackpot = '';
       son.jackpot();
+      carnet.debloquer('jackpot');
     }
+    if (caisse.album.length >= musee.oeuvres.length) carnet.debloquer('album-complet');
     afficherResultat(oeuvre, nouveau, gagne);
     afficherJetons();
     afficherAlbum();

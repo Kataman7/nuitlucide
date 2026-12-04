@@ -280,7 +280,9 @@ export function renderVisite(musee, editions = [], visites = lireVisites()) {
 <p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle">/ ${total} souvenirs réveillés</span></p>
 <p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle">/ 20 Nuits retrouvées</span></p>
 <button id="tout-eclairer" class="bouton-second" type="button">Tout éclairer</button>
+<details id="carnet" class="carnet" hidden><summary>Carnet <span id="carnet-nombre" class="compteur-nombre">0</span>&nbsp;/ <span id="carnet-total"></span></summary><ol id="carnet-liste" class="carnet-liste" tabindex="0" aria-label="Les succès du carnet"></ol></details>
 </header>
+<p id="carnet-bulle" class="carnet-bulle" aria-hidden="true" hidden></p>
 <main id="visite" class="zone-lampe visite" tabindex="-1">
 <div class="visite-intro">
 <h1>Visite sans 3D</h1>
