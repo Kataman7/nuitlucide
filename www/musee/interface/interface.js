@@ -1,7 +1,9 @@
 // L'interface du jeu : ce qui rend la visite agréable à prendre en main, en un module branché par l'API des modules
 // du moteur (jeu.brancher). Le coin en haut à droite (téléphone-manette, plan, réglages), le plan (M), le panneau
-// Réglages (Échap), le didacticiel de la première visite, la reprise de la visite, le mode photo (P), et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
+// Réglages (Échap), la carte des commandes (H), le didacticiel de la première visite, la reprise de la visite, le
+// mode photo (P), et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
 // tant que rien n'est ouvert.
+import { monterAide } from './aide.js';
 import { monterCarte, zonesDuPlan } from './carte.js';
 import { creerDidacticiel } from './didacticiel.js';
 import { monterBoutonManette } from './manette.js';
@@ -71,6 +73,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
   let canvasJeu = null;
   let photo = null;
   let lang = 'fr';
+  let aide = null;
   const ecrireVisite = () => progression?.ecrire();
   const reprendreSouris = () => {
     if (doc.body?.classList?.contains('tactile')) return;
@@ -91,7 +94,12 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     } else if ((k === 'p' || (k === 'escape' && photo?.actif)) && photo && libre) {
       e.preventDefault?.();
       photo.touche(k);
-    } else if (k === 'h' && didacticiel?.actif) didacticiel.passer();
+    } else if ((k === 'h' || k === '?') && aide && libre && !photo?.actif) {
+      // la carte des commandes remplace le didacticiel : il a tout dit
+      e.preventDefault?.();
+      didacticiel?.passer();
+      aide.ouvrir();
+    }
   };
   // le téléphone-manette : les consignes passent à ses boutons ; son curseur de sensibilité va aux réglages
   const surManette = (e) => {
@@ -136,7 +144,8 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       carte = monterCarte({ doc, conteneur: ligne, suivi, planDe, joueur, aller, stockage: local, calme: () => reglages.valeurs.mouvementReduit, lang });
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis || manette?.ouvert || photo?.actif) || Boolean(doc.querySelector(OCCUPE));
-      panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe, lang });
+      aide = monterAide({ doc, lang });
+      panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe, lang, surCommandes: () => aide.ouvrir() });
       // la photo : la scène du moteur rendue une fois de plus, et le nom de la salle sur le cartouche
       const nomDe = (id) => zonesDuPlan(planDe(), lang).find((z) => z.id === id)?.nom ?? null;
       photo = monterPhoto({
@@ -244,6 +253,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     get lang() {
       return lang;
     },
+    get aide() {
+      return aide;
+    },
     demonter() {
       desabonner();
       fenetre?.removeEventListener?.('keydown', surTouche);
@@ -252,6 +264,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       ecrireVisite();
       didacticiel?.demonter();
       photo?.demonter();
+      aide?.demonter();
       panneau?.demonter();
       carte?.demonter();
       suivi?.demonter();

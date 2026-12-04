@@ -11,6 +11,9 @@ export const VITESSE_COURSE = 4.2;
 const REGARD = 0.35;
 
 // [touche, consigne] selon le mode ; une touche nulle n'est pas affichée
+// les touches de l'interface se traduisent ; celles du téléphone et de la page (Lampe, Courir) gardent leur nom
+export const TRADUITES = new Set(['Maj', 'Plan']);
+
 export const ETAPES = [
   {
     id: 'lampe',
@@ -98,7 +101,7 @@ export function creerDidacticiel({
     const e = etapes[rang];
     if (!e) return;
     const [t, texte] = e.textes[modeCourant] ?? e.textes.clavier;
-    touche.textContent = t ? tr(lang, t) : '';
+    touche.textContent = t ? (TRADUITES.has(t) ? tr(lang, t) : t) : '';
     touche.hidden = !t;
     consigne.textContent = tr(lang, texte);
     numero.textContent = `${rang + 1}/${etapes.length}`;

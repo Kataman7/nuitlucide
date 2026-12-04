@@ -119,6 +119,15 @@
 }
 .nl-fondu.actif { opacity: 1; }
 
+/* ---- la carte des commandes : un tableau sobre, un filet par ligne */
+.nl-commandes { width: min(46rem, calc(100vw - 2 * var(--e-3))); }
+.nl-table { width: 100%; border-collapse: collapse; font-size: var(--t-mention); }
+.nl-table th, .nl-table td { padding: var(--e-2) var(--e-3) var(--e-2) 0; text-align: left; vertical-align: top; border-bottom: var(--filet); }
+.nl-table thead th { color: var(--brume); font-weight: var(--graisse-texte); }
+.nl-table tbody th { color: var(--lune); font-weight: var(--graisse-forte); }
+.nl-table td { color: var(--lune); }
+.nl-commandes-bouton { margin-right: auto; }
+
 /* ---- la reprise de la visite : une question, deux réponses */
 .nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }
 .nl-reprise-texte { margin: 0; max-width: var(--mesure); }
