@@ -65,6 +65,9 @@ function actionsBrutes(etat, a, lever, regler) {
   return { mode: 'libre' };
 }
 
+// Un repère de mesure (performance.mark « casino:… ») : la ligne ?perf=1 et les outils de mesure s'en servent.
+export const marquer = (nom) => globalThis.performance?.mark?.(`casino:${nom}`);
+
 // une respiration : rend la main au navigateur le temps d'une image
 export const souffle = () => new Promise((ok) => setTimeout(ok, 0));
 
@@ -116,6 +119,7 @@ export function creerModuleCasino({
   let c = null;
 
   async function monter(ctx) {
+    marquer('monter');
     const doc = ctx.ui?.ownerDocument ?? globalThis.document;
     const fenetre = doc?.defaultView ?? globalThis.window;
     if (style) chargerStyle(doc, style);
@@ -136,10 +140,15 @@ export function creerModuleCasino({
     await souffle();
     toiles.cartes = toileCartes(creerCanvas);
     await souffle();
-    const salle = creerSalle({ disposition: disp, salles: musee.salles, bandes, doc, creerCanvas, toiles });
+    marquer('toiles');
+    // les objets de l'atelier sont attendus (un renderer pour les lire) : pas de décor de repli à construire
+    const objetsAttendus = Boolean(chargeurObjets && ctx.renderer);
+    const salle = creerSalle({ disposition: disp, salles: musee.salles, bandes, doc, creerCanvas, toiles, avecDecor: !objetsAttendus });
+    marquer('salle');
     await souffle();
     const poseCroupier = croupierTable(disp.tables[0]);
     const croupier = creerCroupier(poseCroupier);
+    marquer('croupier');
     const groupe = new THREE.Group();
     groupe.name = 'casino-salle';
     groupe.position.set(repere.cx, 0, repere.cz);
@@ -148,10 +157,14 @@ export function creerModuleCasino({
     // textures envoyées et programmes compilés hors du rendu, par la file du moteur, AVANT que la salle
     // n'entre dans la scène : sinon la première image qui la montre compile tout d'un coup (vu : 333 ms)
     for (const tex of salle.textures) ctx.envoyer?.(tex);
+    marquer('textures-envoyees');
     await Promise.resolve(ctx.compiler?.(groupe)).catch(() => {});
     // dans le groupe de la zone casino : les portails du moteur le cachent quand la salle n'est pas en vue
     // (ce groupe est à l'origine du musée, la salle garde ses coordonnées)
     (ctx.zones?.racine?.(NOM) ?? ctx.scene).add(groupe);
+    marquer('dans-la-scene');
+    // la salle reste cachée jusqu'à l'arrivée des objets (ou du décor de repli) : jamais de rouleaux qui flottent
+    if (objetsAttendus) groupe.visible = false;
     // ce que le visiteur ne traverse pas : machines, tables, croupier, automates
     const boites = boitesSalle(disp).map((b) => ctx.collisions?.ajouter(boiteMonde(b, repere)) ?? null);
 
@@ -403,7 +416,18 @@ export function creerModuleCasino({
         ui.jeter();
       },
     };
-    c.objets = remplacerParObjets(ctx, c).catch(() => false);
+    // en cas d'échec : le décor de repli, construit maintenant, et la salle se montre quand même
+    const etatMonte = c;
+    c.objets = remplacerParObjets(ctx, c)
+      .catch(() => false)
+      .then((ok) => {
+        // démonté entre-temps : rien à montrer
+        if (c !== etatMonte) return ok;
+        if (!ok && salle.construireDecor()) void Promise.resolve(ctx.compiler?.(salle.decor)).catch(() => {});
+        groupe.visible = true;
+        ctx.signalerMouvement?.();
+        return ok;
+      });
     return c;
   }
 
@@ -415,8 +439,10 @@ export function creerModuleCasino({
     if (!entrees) return false;
     const charger = await chargeurObjets(ctx.renderer);
     const objets = await chargerObjets(entrees, charger);
+    marquer('objets-charges');
     if (c !== etat) return false;
-    const decor = etat.salle.adopterObjets(objets);
+    const decor = await etat.salle.adopterObjets(objets, souffle);
+    marquer('objets-prepares');
     const croupier = objets.croupier ? etat.croupier.adopter(objets.croupier) : null;
     if (!decor) return false;
     const attente = new THREE.Group();
@@ -426,8 +452,10 @@ export function creerModuleCasino({
       if (o.material?.map) ctx.envoyer?.(o.material.map);
     });
     await Promise.resolve(ctx.compiler?.(attente)).catch(() => {});
+    marquer('objets-compiles');
     if (c !== etat) return false;
     decor.activer();
+    marquer('objets-actifs');
     croupier?.activer();
     ctx.signalerMouvement?.();
     return true;

@@ -119,16 +119,21 @@ describe('outils des objets', () => {
 
 describe('la salle adopte les objets de l’atelier', () => {
   const salle = () => creerSalle({ disposition: disposition(), salles: MUSEE.salles, bandes: bandes(MUSEE.salles), creerCanvas: fauxCanvas });
-  it('rien sans atlas ou sans machine', () => {
-    expect(salle().adopterObjets({ machine: null, croupier: croupier() })).toBeNull();
-    expect(salle().adopterObjets({ machine: new THREE.Group() })).toBeNull();
+  it('rien sans atlas ou sans machine', async () => {
+    expect(await salle().adopterObjets({ machine: null, croupier: croupier() })).toBeNull();
+    expect(await salle().adopterObjets({ machine: new THREE.Group() })).toBeNull();
   });
-  it('prépare à part, puis échange : décor, rouleaux calés sur les fenêtres, levier, plaques', () => {
+  it('prépare à part, par étapes, puis échange : décor, rouleaux calés sur les fenêtres, levier, plaques', async () => {
     const s = salle();
     s.poserRouleau(0, 1, 1.25);
     s.eclairer(0, 1);
     const anciens = s.rouleaux;
-    const r = s.adopterObjets(OBJETS());
+    let souffles = 0;
+    const r = await s.adopterObjets(OBJETS(), async () => {
+      souffles += 1;
+    });
+    // une respiration entre chaque pièce : machines, blackjack, poker, tabourets, automates, fusion
+    expect(souffles).toBe(5);
     expect(r.groupe.parent).toBeNull();
     expect(s.decor.visible).toBe(true);
     expect(r.activer()).toBe(true);
@@ -145,10 +150,20 @@ describe('la salle adopte les objets de l’atelier', () => {
     s.poserLevier(2, -0.5);
     s.jeter();
   });
-  it('sans tables ni tabouret ni croupier, la machine suffit', () => {
+  it('sans tables ni tabouret ni croupier, la machine suffit', async () => {
     const s = salle();
-    const r = s.adopterObjets({ machine: machine() });
+    const r = await s.adopterObjets({ machine: machine() });
     expect(r.activer()).toBe(true);
+  });
+});
+
+describe('le décor de repli, construit à la demande', () => {
+  it('sans décor au départ, construit une seule fois si les objets manquent', () => {
+    const s = creerSalle({ disposition: disposition(), salles: MUSEE.salles, bandes: bandes(MUSEE.salles), creerCanvas: fauxCanvas, avecDecor: false });
+    expect(s.decor.geometry.attributes.position).toBeUndefined();
+    expect(s.construireDecor()).toBe(true);
+    expect(s.decor.geometry.attributes.position.count).toBeGreaterThan(1000);
+    expect(s.construireDecor()).toBe(false);
   });
 });
 
@@ -206,6 +221,18 @@ describe('le module charge les objets après coup', () => {
     const { c: e } = await monter({ manifesteObjets: null });
     expect(await e.objets).toBe(true);
     expect(e.salle.decor.visible).toBe(false);
+  });
+  it('la salle reste cachée jusqu’aux objets ; en cas d’échec, le décor de repli la montre', async () => {
+    const { c } = await monter();
+    expect(c.groupe.visible).toBe(false);
+    expect(c.salle.decor.geometry.attributes.position).toBeUndefined();
+    expect(await c.objets).toBe(true);
+    expect(c.groupe.visible).toBe(true);
+    // le chargeur échoue : décor de repli
+    const { c: d } = await monter({ chargeurObjets: async () => async () => { throw new Error('réseau'); } });
+    expect(await d.objets).toBe(false);
+    expect(d.groupe.visible).toBe(true);
+    expect(d.salle.decor.geometry.attributes.position.count).toBeGreaterThan(1000);
   });
   it('démonté pendant le chargement : rien n’est échangé', async () => {
     const { module, c } = await monter();

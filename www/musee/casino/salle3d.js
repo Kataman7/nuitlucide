@@ -181,12 +181,19 @@ export const toileCartes = (creerCanvas) =>
     texteAjuste(g, PLAQUE_MACHINE.texte, PLAQUE_MACHINE.x + PLAQUE_MACHINE.l / 2, PLAQUE_MACHINE.y + PLAQUE_MACHINE.h / 2, PLAQUE_MACHINE.l - 40, 96, 760);
   });
 
-export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.document, creerCanvas = canvasDoc(doc), toiles = {} } = {}) {
+export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.document, creerCanvas = canvasDoc(doc), toiles = {}, avecDecor = true } = {}) {
   const racine = new THREE.Group();
   racine.name = 'casino';
   const { machines, tables } = disposition;
 
-  // ---- décor immobile, fusionné
+  // ---- décor immobile, fusionné : les formes de repli. Quand les objets de l'atelier sont attendus, il n'est
+  // construit qu'en cas d'échec (construireDecor) : 50 ms de calcul en moins au montage.
+  const decor = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  decor.name = 'casino-decor';
+  decor.matrixAutoUpdate = false;
+  racine.add(decor);
+  function construireDecor() {
+    if (decor.geometry.attributes.position) return false;
   const formes = [];
   for (const m of machines) {
     for (const f of formesMachine()) formes.push(poser(f, m.x, m.z));
@@ -206,10 +213,12 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
       if (i > 0) for (const f of formesBuste(TENUES_AUTOMATES[i - 1])) formes.push(poser(f, p.tabouret.x, p.tabouret.z, p.angle + Math.PI, -0.12));
     });
   }
-  const decor = new THREE.Mesh(fusionner(formes), new THREE.MeshBasicMaterial({ vertexColors: true }));
-  decor.name = 'casino-decor';
-  decor.matrixAutoUpdate = false;
-  racine.add(decor);
+  decor.geometry.dispose();
+  decor.geometry = fusionner(formes);
+  decor.visible = true;
+  return true;
+  }
+  if (avecDecor) construireDecor();
 
   // ---- lampes au-dessus des tables et sabot du croupier : ils restent avec les objets de l'atelier
   const accessoires = [];
@@ -395,7 +404,8 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
 
   // Les objets de l'atelier : construits à part (rien n'est encore affiché), puis activer() les échange
   // avec les formes de repli une fois leurs programmes compilés. Rend null s'il manque l'essentiel.
-  function adopterObjets(objets) {
+  // souffle() rend la main au navigateur entre deux pièces : la préparation ne fige jamais une image entière.
+  async function adopterObjets(objets, souffle = async () => {}) {
     const atlas = atlasDe(Object.values(objets).filter(Boolean));
     if (!atlas || !objets.machine) return null;
     const mat = materiauCuit(atlas);
@@ -431,13 +441,15 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     if (objets.table_blackjack) {
       const b = boiteFeutre(objets.table_blackjack);
       const dz = b ? TABLE.centreZ - b.min.z : 0;
-      const g = geometrieDe(objets.table_blackjack);
+      await souffle();
+    const g = geometrieDe(objets.table_blackjack);
       const f = feutreDe(objets.table_blackjack, 'blackjack');
       for (const t of tables) {
         statiques.push(placer(g, t.x, t.z + dz));
         if (f) feutresGLB.push(placer(f, t.x, t.z + dz));
       }
     }
+    await souffle();
     if (objets.table_poker && disposition.poker) {
       const b = boiteFeutre(objets.table_poker);
       const c = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3();
@@ -447,6 +459,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
       if (f) feutresGLB.push(placer(f, t.x - c.x, t.z - c.z));
     }
     // tabourets : machines, places du blackjack, place du visiteur au poker (les automates sont debout)
+    await souffle();
     if (objets.tabouret) {
       const g = geometrieDe(objets.tabouret);
       const sieges = [...machines.map((m) => assiseMachine(m).tabouret), ...tables.flatMap((t) => placesTable(t).map((p) => p.tabouret))];
@@ -454,10 +467,12 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
       for (const p of sieges) statiques.push(placer(g, p.x, p.z));
     }
     // les automates du poker : le croupier de l'atelier, debout, tourné vers la table
+    await souffle();
     if (objets.croupier && disposition.poker) {
       const g = geometrieDe(objets.croupier);
       for (const p of placesPoker(disposition.poker).slice(1)) statiques.push(placer(g, p.tabouret.x, p.tabouret.z, p.angle + Math.PI));
     }
+    await souffle();
     const decorObjets = new THREE.Mesh(mergeGeometries(statiques, false), mat);
     decorObjets.name = 'casino-objets-decor';
     decorObjets.matrixAutoUpdate = false;
@@ -509,6 +524,7 @@ export function creerSalle({ disposition, salles = [], bandes, doc = globalThis.
     feutres,
     textures,
     adopterObjets,
+    construireDecor,
     get rouleaux() {
       return rouleaux;
     },
