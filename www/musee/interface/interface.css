@@ -60,7 +60,7 @@
 /* ---- plan et réglages : deux petites plaques côte à côte */
 .nl-coin-ligne { display: flex; gap: var(--e-2); pointer-events: none; }
 .nl-coin-ligne > * { pointer-events: auto; }
-.nl-plan-bouton, .nl-reglages-bouton {
+.nl-plan-bouton, .nl-reglages-bouton, .nl-photo-bouton {
   min-height: var(--cible); padding: var(--e-2) var(--e-4);
   font-size: var(--t-mention); font-weight: var(--graisse-forte); color: var(--lune); background: var(--nuit-voile);
 }
@@ -108,7 +108,8 @@
 .nl-carte-salles button[disabled] { color: var(--brume); cursor: default; }
 .nl-carte-lucioles { display: flex; align-items: center; padding: 0 var(--e-3); color: var(--brume); font-size: var(--t-mention); }
 @media (max-width: 40rem) {
-  .nl-carte-toile { height: 34dvh; }
+  .nl-carte-toile { height: min(58dvh, 34rem); }
+  .nl-carte-salles { grid-template-columns: 1fr; }
 }
 /* le fondu du voyage : un noir bref, jamais un flash */
 .nl-fondu {
@@ -121,10 +122,10 @@
 .nl-reprise { width: min(32rem, calc(100vw - 2 * var(--e-3))); }
 .nl-reprise-texte { margin: 0; max-width: var(--mesure); }
 
-/* ---- le didacticiel : une consigne à la fois, au-dessus des sous-titres */
+/* ---- le didacticiel : une consigne à la fois, au-dessus du viseur, loin du coin, du cartel et des sous-titres */
 .nl-didacticiel {
-  position: fixed; left: 50%; bottom: calc(max(var(--e-6), env(safe-area-inset-bottom)) + var(--e-7)); translate: -50% 0;
-  display: flex; align-items: center; gap: var(--e-3); max-width: calc(100vw - 2 * var(--e-3));
+  position: fixed; left: 0; right: 0; top: calc(50% - var(--e-9)); margin-inline: auto;
+  display: flex; align-items: center; gap: var(--e-3); width: max-content; max-width: calc(100vw - 2 * var(--e-3));
   padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); color: var(--lune); background: var(--nuit-voile);
 }
 .nl-didacticiel[hidden] { display: none; }
@@ -133,11 +134,32 @@
   font-weight: var(--graisse-forte); color: var(--lampe); border: var(--trait) solid var(--lampe);
 }
 .nl-touche[hidden] { display: none; }
-.nl-consigne { font-size: var(--t-texte); }
+.nl-consigne { flex: 1 1 auto; min-width: 0; font-size: var(--t-texte); }
+.nl-touche, .nl-etape, .nl-passer { flex: none; }
 .nl-etape { color: var(--brume); font-size: var(--t-mention); font-variant-numeric: tabular-nums; }
 .nl-passer { min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-mention); color: var(--brume); border-color: transparent; }
 .nl-passer:hover { color: var(--lampe); border-color: transparent; }
-.tactile .nl-didacticiel { bottom: auto; top: calc(max(var(--e-3), env(safe-area-inset-top)) + var(--e-9)); }
+
+/* ---- le mode photo : l'interface s'efface, un cadre aux tiers, une barre d'aide en bas */
+body.nl-photo .hud, body.nl-photo .calque-modules, body.nl-photo .guidage, body.nl-photo .sous-titre { visibility: hidden; }
+.nl-photo-cadre { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+.nl-photo-cadre[hidden] { display: none; }
+.nl-photo-tiers { position: absolute; inset: var(--e-6); border: var(--trait) solid var(--brume); opacity: 0.5; }
+.nl-photo-tiers::before, .nl-photo-tiers::after { content: ''; position: absolute; border-color: var(--brume); border-style: solid; border-width: 0; }
+.nl-photo-tiers::before { inset: 0 33.333%; border-left-width: var(--trait); border-right-width: var(--trait); }
+.nl-photo-tiers::after { inset: 33.333% 0; border-top-width: var(--trait); border-bottom-width: var(--trait); }
+.nl-photo-barre {
+  position: absolute; left: 50%; bottom: max(var(--e-4), env(safe-area-inset-bottom)); translate: -50% 0;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--e-2) var(--e-3);
+  width: max-content; max-width: calc(100vw - 2 * var(--e-3)); padding: var(--e-2) var(--e-3);
+  color: var(--lune); background: var(--nuit-voile); pointer-events: auto;
+}
+.nl-photo-aide { font-size: var(--t-mention); }
+.nl-photo-barre .bouton, .nl-photo-barre .bouton-second { min-height: var(--cible); }
+.nl-photo-apercu { width: min(56rem, calc(100vw - 2 * var(--e-3))); }
+.nl-photo-vue { display: grid; place-items: center; background: var(--nuit-900); }
+.nl-photo-image { display: block; max-width: 100%; max-height: 62dvh; width: auto; height: auto; }
+.nl-photo-apercu [aria-disabled='true'] { color: var(--brume); background: transparent; border-color: var(--nuit-500); pointer-events: none; }
 
 /* ---- la lecture, réglée par le visiteur : le texte grandit avec la racine (tout est en rem) */
 html[data-texte='grand'] { font-size: 112.5%; }

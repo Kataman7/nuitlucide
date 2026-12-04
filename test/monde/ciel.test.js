@@ -215,6 +215,10 @@ describe('creerCiel', () => {
     expect(u.uRetourne.value).toBe(1);
     expect(u.uCicatricesTexture.value).toBe(1);
     expect(ciel.dome.material.uniforms.uAvecCarte.value).toBe(1);
+    // le panorama du ciel peut être retourné indépendamment de la Terre (KTX2 à côté d'images ordinaires)
+    ciel.textures({ jour, masques, ciel: panorama, retourne: false, retourneCiel: true });
+    expect(ciel.dome.material.uniforms.uRetourne.value).toBe(1);
+    expect(u.uRetourne.value).toBe(0);
     ciel.textures({ jour });
     expect(u.uJour.value).toBe(jour);
     // la Terre KTX2 de l'atelier : l'alpha est l'eau, et ses lumières sont déjà nettoyées

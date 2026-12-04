@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { HAUTEUR_YEUX } from '../../www/musee/multi/silhouettes.js';
 import { veilleurFactice } from './outils/veilleur-factice.js';
-import { BALANCEMENT, PALETTE, ampleur, couleurVisiteur, creerVeilleurs, foyerDuVeilleur, piecesDuVeilleur, urlVeilleur } from '../../www/musee/multi/veilleur.js';
+import { BALANCEMENT, PALETTE, ampleur, couleurVisiteur, creerVeilleurs, foyerDuVeilleur, piecesDuVeilleur, poseGeste, urlVeilleur } from '../../www/musee/multi/veilleur.js';
 
 const vue = (i, x, z, lacet = 0, tangage = 0) => ({ i, v: [x, HAUTEUR_YEUX, z, lacet, tangage, 1], eclat: 1 });
 const matrice = (mesh, k) => {
@@ -125,6 +125,34 @@ describe('le Veilleur de l’atelier pour les autres visiteurs', () => {
     v.maj([eteinte], 1, 50);
     expect(new THREE.Vector3().setFromMatrixScale(matrice(faisceau, 0)).x).toBe(0);
     expect(new THREE.Vector3().setFromMatrixScale(matrice(verre, 0)).x).toBe(0);
+    v.liberer();
+  });
+
+  it('mime les signes avec le bras gauche : salut, regarde ici, bravo, suis-moi', () => {
+    const v = creerVeilleurs(THREE, piecesDuVeilleur(THREE, veilleurFactice()));
+    const bras = v.groupe.getObjectByName('veilleur-bras-gauche');
+    // la main au bout du bras (0,6 m sous l'épaule), dans le monde ; le visiteur regarde vers -z
+    const main = () => new THREE.Vector3(0, -0.6, 0).applyMatrix4(matrice(bras, 0));
+    const epaule = () => position(bras, 0);
+    const avecSigne = (signe) => ({ ...vue(4, 0, 0), signe });
+    const poses = {};
+    for (const signe of ['salut', 'regarde', 'bravo', 'suivre', null]) {
+      v.maj([avecSigne(signe)], 1, 1000);
+      poses[signe] = { haut: main().y - epaule().y, avant: epaule().z - main().z };
+    }
+    expect(poses.salut.haut).toBeGreaterThan(0.4); // la main au-dessus de la tête
+    expect(poses.bravo.haut).toBeGreaterThan(0.5);
+    expect(Math.abs(poses.regarde.haut)).toBeLessThan(0.1); // le bras à l'horizontale…
+    expect(poses.regarde.avant).toBeGreaterThan(0.55); // …tendu devant
+    expect(poses.suivre.avant).toBeGreaterThan(0.4);
+    expect(poses.null.haut).toBeCloseTo(-0.6, 2); // sans signe, le bras pend
+    // « salut » : la main va et vient
+    const xs = [0, 60, 120, 180, 240].map((t) => {
+      v.maj([avecSigne('salut')], 1, 2000 + t);
+      return main().x;
+    });
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.15);
+    expect(poseGeste(new THREE.Matrix4(), 'inconnu', 0, new THREE.Matrix4())).toBeNull();
     v.liberer();
   });
 

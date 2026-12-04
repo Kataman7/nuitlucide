@@ -9,7 +9,7 @@ const MENTION = 'Des souvenirs imaginés pour le musée, composés à partir de 
 const rapportes = (n) => (n > 0 ? `${n} souvenir${n > 1 ? 's' : ''} rapporté${n > 1 ? 's' : ''} par les visiteurs.` : 'Le mur attend son premier visiteur : voici les cartels d’ouverture.');
 const vers = (s) => `Souvenir du futur, vers ${s.annee}`;
 
-export function pageMur({ titre, intro }, { souvenirs, depots }) {
+export function pageMur({ titre, intro }, { souvenirs, depots }, site = 'https://nuitlucide.fr') {
   const cartels = souvenirs.map((s) => `<li><article class="cartel cartel-futur" data-etat="reveille" aria-labelledby="mur-${esc(s.id)}">
 <h3 id="mur-${esc(s.id)}" class="cartel-titre">${typo(s.titre)}</h3>
 <p class="cartel-qui">${typo(s.qui)}</p>
@@ -24,7 +24,7 @@ export function pageMur({ titre, intro }, { souvenirs, depots }) {
 <h2>Le mur de la nuit</h2>
 <ol class="visite-oeuvres">
 ${cartels}
-</ol>`);
+</ol>`, { url: `${site}/exposition`, description: `${MENTION} ${rapportes(depots)}` });
 }
 
 export function texteMur({ titre }, { souvenirs, depots }, site) {

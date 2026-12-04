@@ -115,7 +115,7 @@ export function pageParcours(p) {
 <p><a class="bouton" href="/musee/?visite=${esc(p.code)}">Suivre la visite dans le musée 3D</a></p>
 <ol>
 ${etapes}
-</ol>`);
+</ol>`, { url: p.lien, description: `Une visite du musée en ${p.etapes.length} étapes : ${p.etapes.slice(0, 3).map((e) => e.titre).join(', ')}${p.etapes.length > 3 ? '…' : '.'}` });
 }
 
 function texteParcours(p, site) {

@@ -12,6 +12,7 @@ import { lireSouvenirFutur } from '../../src/data/souvenir-futur.js';
 import { MODELE } from '../../src/mcp/assistant.js';
 import { accorder, cartelAcceptable, cartelDeSecours, composer, consigne, creerExposition, creerRedacteur, REFUS_EXPOSITION, routesExposition } from '../../src/mcp/exposition.js';
 import { displayWidth } from '../../src/render/terminal.js';
+import { pageMur } from '../../src/render/exposition.js';
 
 const donnees = lireSouvenirFutur();
 const toutes = () => {
@@ -237,5 +238,17 @@ describe('le mur hors de la 3D', () => {
     routesExposition(vide, { exposition: creerExposition({ fichier: null, rediger: secours }), visiteurDe: () => 'x' });
     const r = await request(vide).get('/exposition').set('Accept', 'text/html').set('User-Agent', 'Mozilla/5.0');
     expect(r.text).toContain('premier visiteur');
+  });
+});
+
+describe('la carte de partage du mur', () => {
+  it('donne un titre, un résumé et l’image du musée quand le lien est partagé', () => {
+    const html = pageMur({ titre: 'Ton "souvenir"', intro: 'Choisis.' }, { souvenirs: [], depots: 0 }, 'https://musee.test');
+    expect(html).toContain('<meta property="og:title" content="Ton &quot;souvenir&quot;">');
+    expect(html).toContain('<meta property="og:url" content="https://musee.test/exposition">');
+    expect(html).toContain('<meta property="og:image" content="https://musee.test/assets/hall-musee.webp">');
+    expect(html).toMatch(/<meta name="description" content="Des souvenirs imaginés[^"]+">/);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+    expect(pageMur({ titre: 'T', intro: 'I' }, { souvenirs: [], depots: 2 })).toContain('content="https://nuitlucide.fr/exposition"');
   });
 });

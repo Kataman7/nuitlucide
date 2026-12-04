@@ -5,7 +5,7 @@ import { HAUTEUR_LAMPE, aEnvoyer, direction, oeuvreVisee, pointAuBord, reserveTo
 import { monterCalque } from './calque.js';
 import { creerEtincelles } from './etincelles.js';
 import { creerTampon } from './lissage.js';
-import { lirePosition } from './protocole.js';
+import { EMOTES, lirePosition } from './protocole.js';
 import { creerRepere, pointVise } from './repere.js';
 import { ouvrirReseau } from './reseau.js';
 import { MAX_AUTRES, creerSilhouettes } from './silhouettes.js';
@@ -28,7 +28,10 @@ export const netteteNom = (distance, pres = 4, loin = 16) => Math.max(0, Math.mi
 // Qui fait un signe s'illumine : 2,2 fois plus brillant, puis retour en 1 s.
 export const eclatSigne = (signe, t) => (signe ? 1 + 1.2 * Math.max(0, 1 - (t - signe.depuis) / 1000) : 1);
 
-// Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée.
+// Visiteurs simulés pour ?multi=N : ils marchent en rond autour du départ, lampe allumée, et chacun fait son
+// signe 2,5 s toutes les 9 s, en décalé (on voit ainsi les gestes des Veilleurs sans être plusieurs).
+export const CYCLE_SIGNE_SIMULE = 9;
+export const DUREE_SIGNE_SIMULE = 2.5;
 const CENTRE_SIMULATION = { x: 0, z: 2 };
 const NOMS_SIMULES = Array.from({ length: 12 }, (_, k) => `Simulée ${k + 2}`);
 /** Écrit n visiteurs simulés dans vues (réutilisées), rend leur nombre. */
@@ -40,7 +43,7 @@ export function simulerDans(vues, n, t, centre = CENTRE_SIMULATION) {
     const vue = vues[k];
     vue.i = k + 2;
     vue.nom = NOMS_SIMULES[k];
-    vue.signe = null;
+    vue.signe = (t + k * 0.83) % CYCLE_SIGNE_SIMULE < DUREE_SIGNE_SIMULE ? EMOTES[k % EMOTES.length] : null;
     vue.eclat = 1;
     const v = vue.v;
     v[0] = centre.x + Math.cos(a) * r;

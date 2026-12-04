@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chargerMusee, lireEditions } from '../../src/data/musee.js';
 import { renderVisite } from '../../src/musee/visite.js';
-import { monterCarnet, suivreVisite, texteSucces } from '../../www/carnet.js';
+import { libelleSucces, monterCarnet, suivreVisite, texteSucces } from '../../www/carnet.js';
 import { creerCaisse } from '../../www/jetons.js';
 import { creerCarnet, SUCCES } from '../../www/succes.js';
 
@@ -49,11 +49,24 @@ describe('le panneau du carnet', () => {
     expect($('carnet-nombre').textContent).toBe('1');
     expect(document.querySelector('.carnet-succes[data-acquis]').textContent).toContain('Jackpot');
     expect($('carnet-bulle').hidden).toBe(false);
-    expect($('carnet-bulle').textContent).toBe('Succès : Jackpot, +2 jetons.');
-    expect($('annonce').textContent).toBe('Succès : Jackpot, +2 jetons.');
+    expect($('carnet-bulle').textContent).toBe('Succès\u00a0: Jackpot, +2 jetons.');
+    expect($('annonce').textContent).toBe('Succès\u00a0: Jackpot, +2 jetons.');
     effacer();
     expect($('carnet-bulle').hidden).toBe(true);
-    expect(texteSucces({ titre: 'X', jetons: 1 })).toBe('Succès : X, +1 jeton.');
+    expect(texteSucces({ titre: 'X', jetons: 1 })).toBe('Succès\u00a0: X, +1 jeton.');
+  });
+
+  it('parle anglais quand l’interface est en anglais, et suit la bascule', () => {
+    const { carnet } = monter();
+    monterCarnet(document, carnet, { planifier: () => {} });
+    document.documentElement.lang = 'en';
+    document.dispatchEvent(new CustomEvent('langue-changee', { detail: { lang: 'en' } }));
+    expect($('carnet-liste').textContent).toContain('A question for Pythia');
+    carnet.debloquer('jackpot');
+    expect($('carnet-bulle').textContent).toBe('Achievement: Jackpot!, +2 tokens.');
+    expect(texteSucces({ id: 'pythie', jetons: 1 }, 'en')).toBe('Achievement: A question for Pythia, +1 token.');
+    expect(libelleSucces({ titre: 'T', description: 'D' }, 'en')).toEqual({ titre: 'T', description: 'D' });
+    document.documentElement.lang = 'fr';
   });
 
   it('se monte aussi sur une page sans panneau, et se démonte', () => {

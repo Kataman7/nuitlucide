@@ -47,17 +47,29 @@ export function bornes(zones) {
   return b;
 }
 
-// Le musée est long du sud au nord : le plan le couche, le nord à droite et l'est en bas (un quart de tour, sans
-// miroir). Sur la toile, u = -z vers la droite, v = x vers le bas.
+// Le musée est long du sud au nord. Sur une toile large (ordinateur), le plan est couché : le nord à droite et l'est
+// en bas (un quart de tour, sans miroir), u = -z vers la droite, v = x vers le bas. Sur une toile haute (téléphone
+// en portrait), le nord est en haut : u = x, v = z.
 export function cadrer(b, largeur, hauteur, marge = MARGE) {
-  const lu = b.z1 - b.z0;
-  const lv = b.x1 - b.x0;
+  const couche = largeur >= hauteur;
+  const lu = couche ? b.z1 - b.z0 : b.x1 - b.x0;
+  const lv = couche ? b.x1 - b.x0 : b.z1 - b.z0;
   const s = Math.max(0.01, Math.min((largeur - 2 * marge) / lu, (hauteur - 2 * marge) / lv));
-  return { s, ox: (largeur - lu * s) / 2 + b.z1 * s, oy: (hauteur - lv * s) / 2 - b.x0 * s };
+  if (!couche) return { couche, s, ox: (largeur - lu * s) / 2 - b.x0 * s, oy: (hauteur - lv * s) / 2 - b.z0 * s };
+  return { couche, s, ox: (largeur - lu * s) / 2 + b.z1 * s, oy: (hauteur - lv * s) / 2 - b.x0 * s };
 }
 
-export const versEcran = (c, x, z) => [c.ox - z * c.s, c.oy + x * c.s];
-export const versMonde = (c, u, v) => [(v - c.oy) / c.s, (c.ox - u) / c.s];
+export const versEcran = (c, x, z) => (c.couche ? [c.ox - z * c.s, c.oy + x * c.s] : [c.ox + x * c.s, c.oy + z * c.s]);
+export const versMonde = (c, u, v) => (c.couche ? [(v - c.oy) / c.s, (c.ox - u) / c.s] : [(u - c.ox) / c.s, (v - c.oy) / c.s]);
+
+// une zone du monde → son rectangle sur la toile [x, y, largeur, hauteur]
+export function rectEcran(c, z) {
+  if (c.couche) return [c.ox - z.z1 * c.s, c.oy + z.x0 * c.s, (z.z1 - z.z0) * c.s, (z.x1 - z.x0) * c.s];
+  return [c.ox + z.x0 * c.s, c.oy + z.z0 * c.s, (z.x1 - z.x0) * c.s, (z.z1 - z.z0) * c.s];
+}
+
+// le regard (-sin cap, -cos cap) dans le monde, en angle sur la toile
+export const angleEcran = (c, cap) => (c.couche ? -cap : Math.atan2(-Math.cos(cap), -Math.sin(cap)));
 
 export function lireLucioles(stockage) {
   try {
@@ -99,16 +111,13 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
   c2d.fillStyle = k.fond;
   c2d.fillRect(0, 0, largeur, hauteur);
   const cadre = cadrer(bornes(zones), largeur, hauteur);
-  const { s, ox, oy } = cadre;
+  const { s } = cadre;
   const taille = Math.max(10, Math.min(13, s * 1.6));
   c2d.textBaseline = 'middle';
   c2d.textAlign = 'center';
   for (const z of zones) {
     const vue = visitees.has(z.id);
-    const x = ox - z.z1 * s;
-    const y = oy + z.x0 * s;
-    const l = (z.z1 - z.z0) * s;
-    const h = (z.x1 - z.x0) * s;
+    const [x, y, l, h] = rectEcran(cadre, z);
     c2d.fillStyle = vue ? k.salle : k.sombre;
     c2d.fillRect(x, y, l, h);
     c2d.lineWidth = z.id === zone ? 2 : 1;
@@ -137,8 +146,7 @@ export function dessinerPlan(c2d, { largeur, hauteur, dpr = 1, zones, visitees, 
   // le visiteur : un point de lumière et le cône de sa lampe
   if (joueur) {
     const [px, py] = versEcran(cadre, joueur.x, joueur.z);
-    // le regard (-sin cap, -cos cap) dans le monde devient l'angle -cap sur la toile couchée
-    const a = -joueur.cap;
+    const a = angleEcran(cadre, joueur.cap);
     c2d.globalAlpha = 0.35;
     c2d.fillStyle = k.lampe;
     c2d.beginPath();
@@ -172,6 +180,7 @@ export function monterCarte({
   bouton.type = 'button';
   bouton.className = 'nl-plan-bouton';
   bouton.textContent = 'Plan';
+  if (!tactile) bouton.title = 'Plan du musée (M)';
   bouton.setAttribute('aria-haspopup', 'dialog');
   bouton.setAttribute('aria-keyshortcuts', 'M');
   conteneur.append(bouton);

@@ -109,12 +109,20 @@ export function creerVoix({ sons = null, fabriquer = (url) => new globalThis.Aud
     courante = null;
   };
   return {
-    jouer(r) {
+    // rend « file » quand la file du moteur s'en charge (elle affiche alors son propre sous-titre, synchronisé) ;
+    // surRefus est appelé si la voix n'y passe pas (réglage « aucune », file pleine)
+    jouer(r, { surRefus = () => {} } = {}) {
       arreter();
       if (!r?.url || !sons?.actif) return false;
       if (typeof sons.dire === 'function') {
-        courante = sons.dire({ id: r.id, url: r.url, texte: r.texte, duree: r.duree ?? null, volume: r.volume ?? 1, priorite: 'conservateur' }) ?? null;
-        return true;
+        const p = sons.dire({ id: r.id, url: r.url, texte: r.texte, duree: r.duree ?? null, volume: r.volume ?? 1, priorite: 'conservateur' });
+        courante = p ?? null;
+        if (!p) {
+          surRefus();
+          return false;
+        }
+        Promise.resolve(p).then((x) => x === null && surRefus(), () => surRefus());
+        return 'file';
       }
       if (typeof sons.jouer === 'function') {
         courante = sons.jouer(r.url, { volume: r.volume ?? 1 }) ?? null;

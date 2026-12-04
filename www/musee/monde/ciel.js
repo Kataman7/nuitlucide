@@ -205,7 +205,7 @@ function creerTerre() {
     uCicatricesTexture: { value: 0 },
     uNuagesTexture: { value: 0 },
     uAlphaEau: { value: 0 },
-    uSeuilLumieres: { value: new THREE.Vector2(0.48, 0.92) },
+    uSeuilLumieres: { value: new THREE.Vector2(0.38, 0.9) },
     uAurore: { value: 0 },
     uSoleil: { value: new THREE.Vector3(0, 0, -1) },
     uGuerison: { value: 0.3 },
@@ -513,7 +513,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       return groupe;
     },
     // les textures de l'atelier (KTX2) : la Terre de 2046, ses masques, le panorama du ciel
-    textures({ jour = null, masques = null, ciel = null, retourne = false, cicatrices = false, nuages = false, alphaEau = false, seuilLumieres = [0.48, 0.92] } = {}) {
+    textures({ jour = null, masques = null, ciel = null, retourne = false, retourneCiel = retourne, cicatrices = false, nuages = false, alphaEau = false, seuilLumieres = [0.38, 0.9] } = {}) {
       if (jour && masques) {
         ut.uJour.value = jour;
         ut.uMasques.value = masques;
@@ -527,7 +527,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       if (ciel) {
         uDome.uCarte.value = ciel;
         uDome.uAvecCarte.value = 1;
-        uDome.uRetourne.value = retourne ? 1 : 0;
+        uDome.uRetourne.value = retourneCiel ? 1 : 0;
       }
     },
     // les cartes de la Terre manquent : la variante procédurale (une compilation de plus, rare)
