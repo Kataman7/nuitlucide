@@ -147,12 +147,15 @@ export function creerModules({
   oeuvres = () => [],
   reveiller = () => false,
   reglages = null,
+  dire = null,
   aller = null,
   planActuel = () => null,
   reveil = null,
   sons = creerSons(fenetre),
   surErreur = () => {},
 }) {
+  // une voix d'un module (croupier, bancs) passe par la file du musée : une seule voix à la fois
+  sons.dire = (arg, options = {}) => (dire ? dire(arg, options) : null);
   const interactions = creerInteractions();
   const signes = new Set();
   const assise = creerAssise({ pos, etat, surChangement: () => signalerMouvement() });

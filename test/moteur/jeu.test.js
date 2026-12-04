@@ -630,6 +630,13 @@ describe('lancerJeu : le son', () => {
     clavier(fenetre, 'keydown', 'KeyF');
     await attendre();
     expect(audio.joues.length).toBeGreaterThanOrEqual(2);
+    // une voix de module passe par la file du musée ; le réglage « Voix : aucune » la refuse
+    const croupier = jeu.modules.sons.dire('/croupier.mp3', { priorite: 'croupier' });
+    expect(typeof croupier.pause).toBe('function');
+    croupier.pause();
+    jeu.reglages.definir('voix', 'aucune');
+    await expect(jeu.modules.sons.dire('/croupier.mp3')).resolves.toBeNull();
+    jeu.reglages.definir('volume', 0.5);
     bouton.click();
     expect(bouton.textContent).toBe('Activer le son');
     expect(jeu.modules.sons.actif).toBe(false);
