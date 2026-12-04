@@ -149,6 +149,17 @@ describe('creerCiel', () => {
     expect(ciel.cargo.visible).toBe(false);
   });
 
+  it('compile la Terre réelle par défaut, et passe une fois à la variante procédurale si les cartes manquent', () => {
+    const ciel = creerCiel({ etoiles: 10 });
+    expect(ciel.terre.material.defines?.TERRE_PROCEDURALE).toBeUndefined();
+    expect(ciel.terre.material.fragmentShader).toContain('#ifndef TERRE_PROCEDURALE');
+    const version = ciel.terre.material.version;
+    expect(ciel.procedural()).toBe(true);
+    expect(ciel.terre.material.defines.TERRE_PROCEDURALE).toBe('');
+    expect(ciel.terre.material.version).toBeGreaterThan(version);
+    expect(ciel.procedural()).toBe(false);
+  });
+
   it('cache la Terre quand la baie n’est pas en vue', () => {
     const ciel = creerCiel({ etoiles: 10 });
     ciel.etat.terreVisible = false;

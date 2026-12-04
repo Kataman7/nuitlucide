@@ -228,15 +228,21 @@ function creerTerre() {
         vec3 p = normalize(vLocal);
         float l = dot(n, uSoleil);
         vec3 albedo; float lumieres, nuages, cicatrice = 0.0, terre;
-        if (uAvecTextures > 0.5) {
+        // deux variantes compilées : la Terre réelle (textures), ou le repli procédural (TERRE_PROCEDURALE) si
+        // les cartes manquent ; le pilote ne compile ainsi que le code qui sert
+        #ifndef TERRE_PROCEDURALE
+        {
           vec2 uv = vec2(vUv.x, mix(vUv.y, 1.0 - vUv.y, uRetourne));
           albedo = texture2D(uJour, uv).rgb;
           vec4 mq = texture2D(uMasques, uv);
           // A = terre ferme (pas l'eau : un alpha prémultiplié par le navigateur effacerait les villes)
           // R = lumières de nuit, seuillées : on ne garde que les villes, pas le voile des continents
           lumieres = smoothstep(0.24, 0.85, mq.r); terre = mq.a; cicatrice = mq.b * uCicatricesTexture;
-          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
-        } else {
+          // sans carte des nuages : des bandes étirées d'est en ouest, comme les vrais systèmes nuageux
+          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.6, 0.86, fbm(p * vec3(6.0, 15.0, 6.0) + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.7;
+        }
+        #else
+        {
           // repli procédural, en attendant les textures : continents, banquise, déserts, forêts
           float f = fbm(p * 1.7 + 3.1);
           terre = smoothstep(0.5, 0.53, f);
@@ -254,6 +260,7 @@ function creerTerre() {
           if (terre > 0.0 && l < 0.04) lumieres = terre * smoothstep(0.62, 0.7, fbm(p * 9.0 + 4.0)) * smoothstep(0.7, 0.78, fbm(p * 90.0)) * (1.0 - smoothstep(0.8, 0.9, lat));
           nuages = smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
         }
+        #endif
         // les cicatrices des grands feux, qui se referment : la forêt repousse depuis leurs bords
         float zone = 0.0;
         for (int i = 0; i < ${CICATRICES.length}; i++) {
@@ -264,8 +271,9 @@ function creerTerre() {
         float seuil = mix(0.42, 0.86, uGuerison);
         float brule = max(cicatrice * (1.0 - uGuerison * 0.7), zone * smoothstep(seuil, seuil + 0.04, motif)) * terre;
         float repousse = zone * smoothstep(seuil - 0.14, seuil, motif) * (1.0 - brule) * terre;
-        albedo = mix(albedo, albedo * vec3(0.42, 0.34, 0.28) + vec3(0.03, 0.02, 0.015), brule);
-        albedo = mix(albedo, vec3(0.16, 0.32, 0.1), repousse * 0.6);
+        // brûlis brun-gris, lisible de loin ; la forêt jeune, plus claire que l'ancienne
+        albedo = mix(albedo, vec3(0.27, 0.19, 0.13), brule * 0.85);
+        albedo = mix(albedo, vec3(0.2, 0.38, 0.1), repousse * 0.6);
         // la Grande Muraille verte, sous le Sahara (12 à 17° N, de Dakar à Djibouti) : elle verdit avec la guérison
         float lon = degrees(atan(-p.z, p.x)); float latd = degrees(asin(clamp(p.y, -1.0, 1.0)));
         float sahel = smoothstep(10.0, 13.0, latd) * (1.0 - smoothstep(16.0, 19.0, latd)) * smoothstep(-18.0, -14.0, lon) * (1.0 - smoothstep(40.0, 44.0, lon));
@@ -547,6 +555,14 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
         uDome.uAvecCarte.value = 1;
         uDome.uRetourne.value = retourne ? 1 : 0;
       }
+    },
+    // les cartes de la Terre manquent : la variante procédurale (une compilation de plus, rare)
+    procedural() {
+      if (terre.material.defines?.TERRE_PROCEDURALE !== undefined) return false;
+      terre.material.defines = { ...terre.material.defines, TERRE_PROCEDURALE: '' };
+      terre.material.needsUpdate = true;
+      ut.uAvecTextures.value = 0;
+      return true;
     },
     // taille des points selon la densité de pixels du rendu
     pixels(ratio) {
