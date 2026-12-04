@@ -1,0 +1,509 @@
+{
+ "releveLe": "2026-12-03T22:57:26.165Z",
+ "resultats": [
+  {
+   "id": "drepanocytose-une-visite-2033",
+   "source": "https://www.nobelprize.org/prizes/chemistry/2020/press-release/",
+   "statut": 200,
+   "titrePage": "Press release: The Nobel Prize in Chemistry 2020 - NobelPrize.org",
+   "preuves": [
+    {
+     "texte": "Charpentier",
+     "trouvee": true
+    },
+    {
+     "texte": "Doudna",
+     "trouvee": true
+    },
+    {
+     "texte": "genetic scissors",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "moto-dix-jours-2030",
+   "source": "https://en.wikipedia.org/wiki/RVSV-ZEBOV_vaccine",
+   "statut": 200,
+   "titrePage": "rVSV-ZEBOV vaccine - Wikipedia",
+   "preuves": [
+    {
+     "texte": "National Microbiology Laboratory",
+     "trouvee": true
+    },
+    {
+     "texte": "Guinea",
+     "trouvee": true
+    },
+    {
+     "texte": "2019",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "atelier-vaccins-2031",
+   "source": "https://www.nobelprize.org/prizes/medicine/2023/press-release/",
+   "statut": 200,
+   "titrePage": "Press release: The Nobel Prize in Physiology or Medicine 2023 - NobelPrize.org",
+   "preuves": [
+    {
+     "texte": "Karikó",
+     "trouvee": true
+    },
+    {
+     "texte": "Weissman",
+     "trouvee": true
+    },
+    {
+     "texte": "mRNA",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "remedes-maladies-rares-2036",
+   "source": "https://www.nobelprize.org/prizes/chemistry/2024/press-release/",
+   "statut": 200,
+   "titrePage": "Press release: The Nobel Prize in Chemistry 2024 - NobelPrize.org",
+   "preuves": [
+    {
+     "texte": "Hassabis",
+     "trouvee": true
+    },
+    {
+     "texte": "Jumper",
+     "trouvee": true
+    },
+    {
+     "texte": "AlphaFold2",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "moustiquaire-musee-2041",
+   "source": "https://www.who.int/news/item/06-10-2021-who-recommends-groundbreaking-malaria-vaccine-for-children-at-risk",
+   "statut": 200,
+   "titrePage": "WHO recommends groundbreaking malaria vaccine for children at risk",
+   "preuves": [
+    {
+     "texte": "Ghana",
+     "trouvee": true
+    },
+    {
+     "texte": "Kenya",
+     "trouvee": true
+    },
+    {
+     "texte": "Malawi",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "courbe-redescend-2033",
+   "source": "https://unfccc.int/process-and-meetings/the-paris-agreement",
+   "statut": 200,
+   "titrePage": "",
+   "preuves": [
+    {
+     "texte": "Paris Agreement",
+     "trouvee": false
+    },
+    {
+     "texte": "196",
+     "trouvee": false
+    },
+    {
+     "texte": "2015",
+     "trouvee": false
+    }
+   ],
+   "verdict": "non-lue"
+  },
+  {
+   "id": "batterie-sel-2030",
+   "source": "https://www.nobelprize.org/prizes/chemistry/2019/press-release/",
+   "statut": 200,
+   "titrePage": "Press release: The Nobel Prize in Chemistry 2019 - NobelPrize.org",
+   "preuves": [
+    {
+     "texte": "Goodenough",
+     "trouvee": true
+    },
+    {
+     "texte": "Whittingham",
+     "trouvee": true
+    },
+    {
+     "texte": "Yoshino",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "panneau-imprime-2032",
+   "source": "https://www.iea.org/reports/world-energy-outlook-2020",
+   "statut": 200,
+   "titrePage": "World Energy Outlook 2020 - IEA",
+   "preuves": [
+    {
+     "texte": "solar",
+     "trouvee": true
+    },
+    {
+     "texte": "electricity",
+     "trouvee": true
+    },
+    {
+     "texte": "2020",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ampoule-fusion-2044",
+   "source": "https://www.energy.gov/articles/doe-national-laboratory-makes-history-achieving-fusion-ignition",
+   "statut": 200,
+   "titrePage": "DOE National Laboratory Makes History by Achieving Fusion Ignition | Department of Energy",
+   "preuves": [
+    {
+     "texte": "National Ignition Facility",
+     "trouvee": true
+    },
+    {
+     "texte": "Lawrence Livermore",
+     "trouvee": true
+    },
+    {
+     "texte": "ignition",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ozone-arctique-2045",
+   "source": "https://wmo.int/news/media-centre/ozone-layer-recovery-track-helping-avoid-global-warming-05degc",
+   "statut": 200,
+   "titrePage": "Ozone layer recovery is on track, helping avoid global warming by 0.5°C",
+   "preuves": [
+    {
+     "texte": "ozone",
+     "trouvee": true
+    },
+    {
+     "texte": "Montreal Protocol",
+     "trouvee": true
+    },
+    {
+     "texte": "recovery",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "triangle-ecoute-2039",
+   "source": "https://www.ligo.caltech.edu/news/ligo20160211",
+   "statut": 200,
+   "titrePage": "News | Gravitational Waves Detected 100 Years After Einstein's Prediction | LIGO Lab | Caltech",
+   "preuves": [
+    {
+     "texte": "gravitational waves",
+     "trouvee": true
+    },
+    {
+     "texte": "LIGO",
+     "trouvee": true
+    },
+    {
+     "texte": "Virgo",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "film-trou-noir-2036",
+   "source": "https://www.eso.org/public/news/eso1907/",
+   "statut": 200,
+   "titrePage": "Astronomers Capture First Image of a Black Hole | ESO",
+   "preuves": [
+    {
+     "texte": "Event Horizon Telescope",
+     "trouvee": true
+    },
+    {
+     "texte": "black hole",
+     "trouvee": true
+    },
+    {
+     "texte": "2019",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ailes-grottes-mars-2042",
+   "source": "https://science.nasa.gov/mission/mars-2020-perseverance/ingenuity-mars-helicopter/",
+   "statut": 200,
+   "titrePage": "Ingenuity Mars Helicopter - NASA Science",
+   "preuves": [
+    {
+     "texte": "Ingenuity",
+     "trouvee": true
+    },
+    {
+     "texte": "Mars",
+     "trouvee": true
+    },
+    {
+     "texte": "2021",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ciel-autre-terre-2045",
+   "source": "https://science.nasa.gov/mission/webb/",
+   "statut": 200,
+   "titrePage": "James Webb Space Telescope - NASA Science",
+   "preuves": [
+    {
+     "texte": "James Webb",
+     "trouvee": true
+    },
+    {
+     "texte": "NASA/ESA/CSA",
+     "trouvee": true
+    },
+    {
+     "texte": "2021",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "catalogue-cailloux-2040",
+   "source": "https://www.nasa.gov/news-release/nasa-confirms-dart-mission-impact-changed-asteroids-motion-in-space/",
+   "statut": 200,
+   "titrePage": "NASA Confirms DART Mission Impact Changed Asteroid’s Motion in Space - NASA",
+   "preuves": [
+    {
+     "texte": "DART",
+     "trouvee": true
+    },
+    {
+     "texte": "asteroid",
+     "trouvee": true
+    },
+    {
+     "texte": "Johns Hopkins",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "bouton-lire-autrement-2031",
+   "source": "https://www.w3.org/TR/WCAG20/",
+   "statut": 200,
+   "titrePage": "Web Content Accessibility Guidelines (WCAG) 2.0",
+   "preuves": [
+    {
+     "texte": "Web Content Accessibility Guidelines",
+     "trouvee": true
+    },
+    {
+     "texte": "W3C",
+     "trouvee": true
+    },
+    {
+     "texte": "2008",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "langues-sans-ecriture-2035",
+   "source": "https://en.wikipedia.org/wiki/Wikidata",
+   "statut": 200,
+   "titrePage": "Wikidata - Wikipedia",
+   "preuves": [
+    {
+     "texte": "Wikidata",
+     "trouvee": true
+    },
+    {
+     "texte": "Wikimedia Deutschland",
+     "trouvee": true
+    },
+    {
+     "texte": "2012",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ordinateur-trente-ans-2029",
+   "source": "https://en.wikipedia.org/wiki/Raspberry_Pi",
+   "statut": 200,
+   "titrePage": "Raspberry Pi - Wikipedia",
+   "preuves": [
+    {
+     "texte": "Raspberry Pi Foundation",
+     "trouvee": true
+    },
+    {
+     "texte": "Eben Upton",
+     "trouvee": true
+    },
+    {
+     "texte": "2012",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "grand-changement-serrures-2034",
+   "source": "https://letsencrypt.org/2015/12/03/entering-public-beta.html",
+   "statut": 200,
+   "titrePage": "Entering Public Beta - Let's Encrypt",
+   "preuves": [
+    {
+     "texte": "public beta",
+     "trouvee": true
+    },
+    {
+     "texte": "Internet Security Research Group",
+     "trouvee": true
+    },
+    {
+     "texte": "2015",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "code-services-publics-2028",
+   "source": "https://www.softwareheritage.org/faq/",
+   "statut": 200,
+   "titrePage": "FAQ - Software Heritage",
+   "preuves": [
+    {
+     "texte": "Software Heritage",
+     "trouvee": true
+    },
+    {
+     "texte": "Inria",
+     "trouvee": true
+    },
+    {
+     "texte": "Unesco",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "capsule-pretee-2036",
+   "source": "https://en.wikipedia.org/wiki/2010_Copiap%C3%B3_mining_accident",
+   "statut": 200,
+   "titrePage": "2010 Copiapó mining accident - Wikipedia",
+   "preuves": [
+    {
+     "texte": "33",
+     "trouvee": true
+    },
+    {
+     "texte": "San José",
+     "trouvee": true
+    },
+    {
+     "texte": "NASA",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ligne-electrique-iles-2038",
+   "source": "https://aroundtheworld.solarimpulse.com/adventure",
+   "statut": 403,
+   "titrePage": "",
+   "preuves": [
+    {
+     "texte": "Piccard",
+     "trouvee": false
+    },
+    {
+     "texte": "Borschberg",
+     "trouvee": false
+    },
+    {
+     "texte": "Solar Impulse",
+     "trouvee": false
+    }
+   ],
+   "verdict": "non-lue"
+  },
+  {
+   "id": "registre-mains-tendues-2033",
+   "source": "https://en.wikipedia.org/wiki/Tham_Luang_cave_rescue",
+   "statut": 200,
+   "titrePage": "Tham Luang cave rescue - Wikipedia",
+   "preuves": [
+    {
+     "texte": "Chiang Rai",
+     "trouvee": true
+    },
+    {
+     "texte": "divers",
+     "trouvee": true
+    },
+    {
+     "texte": "2018",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  },
+  {
+   "id": "ecole-charpentiers-2032",
+   "source": "https://fr.wikipedia.org/wiki/R%C3%A9ouverture_de_Notre-Dame_de_Paris",
+   "statut": 200,
+   "titrePage": "Réouverture de Notre-Dame de Paris — Wikipédia",
+   "preuves": [
+    {
+     "texte": "Notre-Dame",
+     "trouvee": true
+    },
+    {
+     "texte": "réouverture",
+     "trouvee": true
+    },
+    {
+     "texte": "2024",
+     "trouvee": true
+    }
+   ],
+   "verdict": "confirmee"
+  }
+ ]
+}
