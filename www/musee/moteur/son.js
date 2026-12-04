@@ -114,6 +114,15 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
     const g = contexte.createGain();
     g.gain.value = gain;
     let sortie = g;
+    // la radio du musée passe par un haut-parleur : bande de 300 à 3 000 Hz
+    if (son.personnage === 'radio' && contexte.createBiquadFilter) {
+      const f = contexte.createBiquadFilter();
+      Object.assign(f, { type: 'bandpass' });
+      f.frequency.value = Math.sqrt(300 * 3000);
+      f.Q.value = Math.sqrt(300 * 3000) / (3000 - 300);
+      g.connect(f);
+      sortie = f;
+    }
     if (position && son.spatial) {
       const p = contexte.createPanner();
       Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1.5, rolloffFactor: 1.2 });
