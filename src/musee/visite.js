@@ -57,9 +57,9 @@ export function renderRacine(r) {
   const quand = dateLongue(r.date) || String(r.annee);
   const credit = r.credit ? ` Visuel&nbsp;: ${typo(r.credit)}.` : '';
   return `<div class="cartel-racine">
-${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="racine-mot">Ses racines</span> ${typo(r.titre)}, ${typo(quand)}</p>
+${visuel(r, 'oeuvre-visuel racine-visuel')}<p class="racine-titre"><span class="racine-mot" data-i18n="sesRacines">Ses racines</span> ${typo(r.titre)}, ${typo(quand)}</p>
 <p class="racine-qui">${typo(r.qui)}. ${typo(r.resume)}</p>
-<details class="racine-histoire"><summary>L’histoire vraie</summary><p>${typo(r.texte)}</p></details>
+<details class="racine-histoire"><summary data-i18n="histoireVraie">L’histoire vraie</summary><p>${typo(r.texte)}</p></details>
 <p class="cartel-mentions">${source(r)}${credit}</p>
 </div>`;
 }
@@ -69,7 +69,7 @@ export const AVERTISSEMENT_FALC = 'C’est un souvenir du futur. Il n’est pas 
 export function renderFalc(o) {
   if (!o.falc) return '';
   const debut = o.type === 'futur' ? `<p>${typo(AVERTISSEMENT_FALC)}</p>\n` : '';
-  return `<details class="cartel-falc"><summary>Lecture facile</summary>
+  return `<details class="cartel-falc"><summary data-i18n="lectureFacile">Lecture facile</summary>
 ${debut}<p>${typo(o.falc)}</p>
 </details>
 `;
@@ -231,13 +231,13 @@ export function renderVisitesGuidees(visites, musee) {
     return `<li><details class="visite-guidee" data-visite="${esc(v.id)}">
 <summary><span class="visite-guidee-titre">${typo(v.titre)}</span> · ${v.etapes.length} œuvres</summary>
 <p>${typo(v.chapeau)}</p>
-<button type="button" class="bouton" data-suivre="${esc(v.id)}" hidden>Suivre cette visite</button>
+<button type="button" class="bouton" data-suivre="${esc(v.id)}" data-i18n="suivreVisite" hidden>Suivre cette visite</button>
 <ol class="visite-etapes">${etapes}</ol>
 </details></li>`;
   }).join('\n');
   return `<section class="visites-guidees" aria-labelledby="titre-visites">
-<h2 id="titre-visites">Suivre une visite guidée</h2>
-<p>Le gardien t’emmène d’œuvre en œuvre. Choisis un parcours&nbsp;; ses boutons, ou les flèches gauche et droite, font avancer.</p>
+<h2 id="titre-visites" data-i18n="visitesTitre">Suivre une visite guidée</h2>
+<p data-i18n="visitesChapeau">Le gardien t’emmène d’œuvre en œuvre. Choisis un parcours&nbsp;; ses boutons, ou les flèches gauche et droite, font avancer.</p>
 <ul class="visites-liste">
 ${parcours}
 </ul>
@@ -248,9 +248,9 @@ export const BANDEAU_VISITE = `<div id="guide-visite" class="guide-visite" role=
 <p id="guide-visite-titre" class="guide-visite-titre"></p>
 <p id="guide-visite-transition" class="guide-visite-transition" aria-live="polite"></p>
 <div class="guide-visite-commandes">
-<button id="guide-precedente" class="bouton-second" type="button">Précédente</button>
-<button id="guide-suivante" class="bouton" type="button">Suivante</button>
-<button id="guide-quitter" class="bouton-second" type="button">Quitter</button>
+<button id="guide-precedente" class="bouton-second" type="button" data-i18n="guidePrecedente">Précédente</button>
+<button id="guide-suivante" class="bouton" type="button" data-i18n="guideSuivante">Suivante</button>
+<button id="guide-quitter" class="bouton-second" type="button" data-i18n="guideQuitter">Quitter</button>
 </div>
 </div>`;
 
@@ -274,19 +274,20 @@ export function renderVisite(musee, editions = [], visites = lireVisites()) {
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="page-visite">
-<a class="skip" href="#visite">Aller aux salles</a>
+<a class="skip" href="#visite" data-i18n="allerSalles">Aller aux salles</a>
 <header class="visite-entete">
 <a class="marque" href="/">Nuit Lucide</a>
-<p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle">/ ${total} souvenirs réveillés</span></p>
-<p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle">/ 20 Nuits retrouvées</span></p>
-<button id="tout-eclairer" class="bouton-second" type="button">Tout éclairer</button>
+<p class="compteur visite-compteur" aria-live="polite"><span id="compteur-nombre" class="compteur-nombre">0</span><span class="compteur-libelle" data-i18n="souvenirsReveilles" data-total="${total}">/ ${total} souvenirs réveillés</span></p>
+<p class="compteur visite-nuits"><span id="nuits-nombre" class="compteur-nombre nuits-nombre">0</span><span class="compteur-libelle" data-i18n="nuitsRetrouvees">/ 20 Nuits retrouvées</span></p>
+<button id="tout-eclairer" class="bouton-second" type="button" data-i18n="toutEclairer">Tout éclairer</button>
 </header>
 <main id="visite" class="zone-lampe visite" tabindex="-1">
 <div class="visite-intro">
-<h1>Visite sans 3D</h1>
-<p class="chapeau">Le même musée, en texte. Ta lampe suit le pointeur, le doigt ou la touche Tab&nbsp;: une œuvre qui reste une seconde et demie dans la lumière se réveille.</p>
-<p>Nous sommes en 2046. Les ${total} souvenirs du musée sont des réussites de 2026 à 2046&nbsp;; ${racines} d’entre eux gardent leurs racines, une réussite bien réelle d’aujourd’hui, datée et sourcée, que tu peux vérifier.</p>
-<p class="visite-indice">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année. Quatre curiosités dorment aussi dans les salles&nbsp;: une cuvette, une mule, un serpent et un troll.</p>
+<h1 data-i18n="visite">Visite sans 3D</h1>
+<p class="chapeau" data-i18n="chapeauVisite">Le même musée, en texte. Ta lampe suit le pointeur, le doigt ou la touche Tab&nbsp;: une œuvre qui reste une seconde et demie dans la lumière se réveille.</p>
+<p data-i18n="en2046" data-total="${total}" data-racines="${racines}">Nous sommes en 2046. Les ${total} souvenirs du musée sont des réussites de 2026 à 2046&nbsp;; ${racines} d’entre eux gardent leurs racines, une réussite bien réelle d’aujourd’hui, datée et sourcée, que tu peux vérifier.</p>
+<p class="visite-indice" data-i18n="indiceLucioles">Vingt lucioles se cachent dans le noir, une par Nuit de l’Info depuis 2007. La lampe les révèle, la touche Tab aussi. Chacune ouvre la carte de son année. Quatre curiosités dorment aussi dans les salles&nbsp;: une cuvette, une mule, un serpent et un troll.</p>
+<p class="visite-note-langue" data-i18n="noteLangue" data-lang-seule="en" hidden>Les cartels du musée sont écrits en français.</p>
 <nav class="visite-plan" aria-label="Plan du musée"><ol>${plan}</ol></nav>
 ${renderVisitesGuidees(visites, musee)}
 </div>
@@ -294,7 +295,7 @@ ${FINAL}
 ${corps}
 </main>
 <footer class="visite-pied">
-<a href="/">Accueil</a> · <a href="/musee/">Le musée en 3D</a> · <a href="/jury">Pour le jury</a> · <a href="/sobriete">Sobriété</a> · <a href="/credits">Crédits</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>
+<a href="/" data-i18n="accueil">Accueil</a> · <a href="/musee/" data-i18n="musee3d">Le musée en 3D</a> · <a href="/jury" data-i18n="jury">Pour le jury</a> · <a href="/sobriete" data-i18n="sobriete">Sobriété</a> · <a href="/credits" data-i18n="credits">Crédits</a> · <a href="/mentions-legales" data-i18n="legal">Mentions légales</a> · <a href="/confidentialite" data-i18n="privacy">Confidentialité</a> · <button id="langue" class="lien-bouton" type="button" lang="en">English</button>
 </footer>
 ${BANDEAU_VISITE}
 <p id="annonce" class="visuellement-cache" aria-live="polite"></p>

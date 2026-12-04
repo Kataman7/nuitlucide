@@ -33,9 +33,9 @@ describe('rendu de la visite', () => {
     expect(film).toContain('data-reveil="film-trou-noir-2036"');
     expect(film).toContain('cartel-futur');
     expect(film).toContain('Souvenir du futur, vers 2036');
-    expect(film).toContain('<span class="racine-mot">Ses racines</span> La première image d’un trou noir, 10 avril 2019');
+    expect(film).toContain('<span class="racine-mot" data-i18n="sesRacines">Ses racines</span> La première image d’un trou noir, 10 avril 2019');
     expect(film).toContain('href="https://www.eso.org/public/news/eso1907/"');
-    expect(film).toContain('<summary>L’histoire vraie</summary>');
+    expect(film).toContain('<summary data-i18n="histoireVraie">L’histoire vraie</summary>');
     expect(film).toContain('src="/assets/oeuvres/trou-noir-2019-800.webp"');
     expect(film).toContain('Event Horizon Telescope Collaboration, CC BY 4.0');
     // Pas de repère (aside) dans un cartel : axe le refuse, et 24 repères du même nom égareraient le lecteur d'écran.
@@ -54,7 +54,7 @@ describe('rendu de la visite', () => {
 
   it('propose la lecture facile à déplier, qui rappelle d’abord que le souvenir est imaginé', () => {
     const html = renderFalc({ type: 'futur', falc: 'Une tuile. Elle boit la mer.' });
-    expect(html).toContain('<details class="cartel-falc"><summary>Lecture facile</summary>');
+    expect(html).toContain('<details class="cartel-falc"><summary data-i18n="lectureFacile">Lecture facile</summary>');
     expect(html).toContain('C’est un souvenir du futur. Il n’est pas encore arrivé.');
     expect(html).toContain('<p>Une tuile. Elle boit la mer.</p>');
     expect(renderFalc({ type: 'reelle', falc: 'A. B.' })).not.toContain('souvenir du futur');
@@ -102,7 +102,7 @@ describe('rendu de la visite', () => {
   });
 
   it('mène à la page de sobriété depuis son pied de page', () => {
-    expect(renderVisite(musee, editions)).toContain('<a href="/sobriete">Sobriété</a>');
+    expect(renderVisite(musee, editions)).toContain('<a href="/sobriete" data-i18n="sobriete">Sobriété</a>');
   });
 
   it('ouvre la salle de jeu des souvenirs, avec la machine à portée de main', () => {

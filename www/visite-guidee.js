@@ -3,6 +3,8 @@
 // gardien : il dit sa phrase, amène l'œuvre à l'écran et braque la lampe dessus. Le focus
 // reste sur les boutons : Entrée, Entrée, Entrée suffit à faire la visite au clavier.
 
+import { langueDe, texte } from './langue.js';
+
 export const DELAI_LAMPE = 450;
 
 // { id → { titre, etapes: [{ oeuvre, transition }] } }, lu dans les <details data-visite>.
@@ -39,13 +41,20 @@ export function creerVisiteGuidee(doc = document, { lampe = null, reduit = false
     }, reduit ? 0 : DELAI_LAMPE);
   }
 
+  // Les libellés suivent la langue de l'interface ; la phrase du gardien reste en français.
+  function libeller() {
+    const { etapes } = courant;
+    const lang = langueDe(doc);
+    titre.textContent = texte('guideEtape', lang, { titre: courant.titre, n: i + 1, total: etapes.length });
+    suivante.textContent = texte(i === etapes.length - 1 ? 'guideTerminer' : 'guideSuivante', lang);
+  }
+
   function montrer() {
     const { etapes } = courant;
     const e = etapes[i];
-    titre.textContent = `${courant.titre} · ${i + 1} sur ${etapes.length}`;
     transition.textContent = e.transition;
     precedente.disabled = i === 0;
-    suivante.textContent = i === etapes.length - 1 ? 'Terminer' : 'Suivante';
+    libeller();
     const cartel = doc.getElementById(`oeuvre-${e.oeuvre}`);
     cartel?.scrollIntoView?.({ block: 'start', behavior: reduit ? 'auto' : 'smooth' });
     eclairer(cartel);
@@ -93,6 +102,7 @@ export function creerVisiteGuidee(doc = document, { lampe = null, reduit = false
   precedente.addEventListener('click', () => avancer(-1));
   suivante.addEventListener('click', () => avancer(1));
   doc.getElementById('guide-quitter').addEventListener('click', () => terminer());
+  doc.addEventListener('langue-changee', () => { if (courant) libeller(); });
   doc.addEventListener('keydown', (e) => {
     if (!courant || champDeSaisie(e.target)) return;
     if (e.key === 'ArrowRight') avancer(1);

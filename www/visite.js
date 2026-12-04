@@ -6,6 +6,7 @@ import { creerCaisse, ecouterReveils } from './jetons.js';
 import { creerLucioles } from './lucioles.js';
 import { ecouterCode } from './code.js';
 import { creerVisiteGuidee } from './visite-guidee.js';
+import { brancherLangue } from './langue.js';
 
 // Signale le réveil au compteur collectif du musée (sans bloquer la visite).
 export const signaler = (id, envoi = globalThis.fetch) =>
@@ -21,6 +22,8 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
   lucioles = creerLucioles(doc, { surFinal: () => lampe.toutEclairer(), surTrouvee: (annee) => caisse.luciole(annee) });
   // Chaque souvenir réveillé pour la première fois rapporte un jeton pour la machine.
   ecouterReveils(main, caisse);
+  // La langue de l'interface : la même préférence que sur l'accueil.
+  brancherLangue(doc);
   const nombre = doc.getElementById('compteur-nombre');
   const annonce = doc.getElementById('annonce');
   let reveilles = 0;
