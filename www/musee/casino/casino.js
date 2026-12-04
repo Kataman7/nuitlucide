@@ -39,6 +39,11 @@ export function actionsManette(etat) {
   const a = (id, libelle) => ({ id, libelle: libelle.slice(0, 24) });
   const lever = a('lever', 'Se lever');
   const regler = [a('miser-moins', 'Miser −'), a('miser-plus', 'Miser +')];
+  const c = actionsBrutes(etat, a, lever, regler);
+  return c.titre ? { ...c, titre: c.titre.slice(0, 40) } : c;
+}
+
+function actionsBrutes(etat, a, lever, regler) {
   if (etat.type === 'machine') {
     return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a('jouer', `Lancer, ${pluriel(etat.mise, 'jeton')}`), lever] };
   }
