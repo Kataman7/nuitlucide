@@ -732,6 +732,31 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
   border-left: var(--trait-focus) solid var(--lampe);
   color: var(--lune);
 }
+/* Les visites guidées : à lire dépliées sans script, à suivre pas à pas avec. */
+.visites-guidees { margin-top: var(--e-6); max-width: var(--largeur-cartel); }
+.visites-guidees h2 { font-size: var(--t-titre-3); }
+.visites-liste { list-style: none; padding: 0; margin: 0; }
+.visite-guidee { border-top: var(--filet); }
+.visite-guidee > summary { min-height: var(--cible); display: flex; align-items: center; gap: var(--e-2); cursor: pointer; color: var(--lampe); }
+.visite-guidee-titre { font-family: var(--police-titre); font-weight: var(--graisse-forte); }
+.visite-etapes { padding-left: var(--e-5); }
+.visite-etapes li { margin-bottom: var(--e-3); }
+.visite-transition { margin: 0; color: var(--brume); }
+.guide-visite {
+  position: fixed;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--e-3) var(--marge);
+  background: var(--nuit-900);
+  border-top: var(--trait-focus) solid var(--lampe);
+}
+.guide-visite-titre { margin: 0; font-size: var(--t-mention); color: var(--brume); font-variant-numeric: tabular-nums; }
+.guide-visite-transition { margin: var(--e-1) 0 var(--e-3); color: var(--lune); max-width: var(--mesure); }
+.guide-visite-commandes { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.guide-visite-commandes button { min-height: var(--cible); padding: 0 var(--e-4); }
+.page-visite[data-visite-guidee] main { padding-bottom: var(--e-9); }
 .visite-indice::before {
   content: '';
   display: inline-block;

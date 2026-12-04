@@ -119,6 +119,8 @@ export function creerModuleCasino({
     const places = placesTable(disp.tables[0]);
     const monde = (p) => versMonde(p, repere);
     let assis = null;
+    // vrai pendant qu'on déplace le visiteur d'une place à l'autre de la table (le serveur a choisi)
+    let changeDePlace = false;
     const table = creerJeuTable({
       salle,
       places,
@@ -134,8 +136,15 @@ export function creerModuleCasino({
       creerSolo: (place) => creerTableSolo({ place }),
       creerReseau: reseau && WS ? () => creerTableReseau({ table: 1, WS }) : null,
       // le serveur donne une autre place que celle choisie : le visiteur y est déplacé
+      // Le moteur relève d'abord le visiteur (et appelle surQuitter) : ce changement-là ne doit rien fermer.
       quandPlace: (place) => {
-        if (assis?.type === 'table' && assis.i !== place && places[place]) prendre(places[place], { type: 'table', i: place });
+        if (assis?.type !== 'table' || assis.i === place || !places[place]) return;
+        changeDePlace = true;
+        try {
+          prendre(places[place], { type: 'table', i: place });
+        } finally {
+          changeDePlace = false;
+        }
       },
     });
 
@@ -182,7 +191,7 @@ export function creerModuleCasino({
     }
 
     function lever() {
-      if (!assis) return;
+      if (!assis || changeDePlace) return;
       if (assis.type === 'machine') {
         machines.eclairer(assis.i, false);
         machines.lever();

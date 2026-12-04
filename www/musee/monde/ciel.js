@@ -2,7 +2,7 @@
 // (aurore polaire, cargo qui passe, station voisine). Tout se dessine « au fond » : le groupe suit la caméra,
 // chaque sommet est poussé au plan lointain (z = w) et chaque matière lit la profondeur sans l'écrire.
 // Résultat : le ciel ne coûte que les pixels vus par une ouverture (verrière du hall, vitre de la baie).
-// Ordre de peinture (renderOrder) : dôme, étoiles, Soleil, station voisine, Terre, aurore, atmosphère, cargo.
+// Ordre de peinture (renderOrder) : dôme, étoiles, Soleil, station voisine, Terre (et son aurore), atmosphère, cargo.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { directionTerre, enveloppe, ELEVATION_TERRE, RAYON_TERRE } from './orbite.js';
@@ -13,7 +13,7 @@ export const RAYON_TERRE_M = DISTANCE_TERRE * Math.sin(RAYON_TERRE);
 const DISTANCE_SOLEIL = 56;
 const RAYON_ETOILES = 60;
 const RAYON_DOME = 62;
-export const ORDRE = { dome: 1000, etoiles: 1001, soleil: 1002, voisine: 1003, terre: 1004, aurore: 1005, atmosphere: 1006, cargo: 1007 };
+export const ORDRE = { dome: 1000, etoiles: 1001, soleil: 1002, voisine: 1003, terre: 1004, atmosphere: 1006, cargo: 1007 };
 
 // sommet « au fond » : position du monde, puis profondeur maximale
 const AU_FOND = /* glsl */ `gl_Position.z = gl_Position.w;`;
@@ -204,6 +204,7 @@ function creerTerre() {
     uRetourne: { value: 0 },
     uCicatricesTexture: { value: 0 },
     uNuagesTexture: { value: 0 },
+    uAurore: { value: 0 },
     uSoleil: { value: new THREE.Vector3(0, 0, -1) },
     uGuerison: { value: 0.3 },
     uTemps: { value: 0 },
@@ -219,7 +220,7 @@ function creerTerre() {
         vVue = normalize(cameraPosition - pm.xyz);
         gl_Position = projectionMatrix * viewMatrix * pm; ${AU_FOND}
       }`,
-    fragmentShader: /* glsl */ `uniform sampler2D uJour, uMasques; uniform float uAvecTextures, uRetourne, uCicatricesTexture, uNuagesTexture, uGuerison, uTemps;
+    fragmentShader: /* glsl */ `uniform sampler2D uJour, uMasques; uniform float uAvecTextures, uRetourne, uCicatricesTexture, uNuagesTexture, uGuerison, uTemps, uAurore;
       uniform vec3 uSoleil; uniform vec4 uCicatrices[${CICATRICES.length}];
       varying vec3 vN; varying vec3 vLocal; varying vec2 vUv; varying vec3 vVue;
       ${BRUIT}
@@ -228,15 +229,22 @@ function creerTerre() {
         vec3 p = normalize(vLocal);
         float l = dot(n, uSoleil);
         vec3 albedo; float lumieres, nuages, cicatrice = 0.0, terre;
-        if (uAvecTextures > 0.5) {
+        // deux variantes compilées : la Terre réelle (textures), ou le repli procédural (TERRE_PROCEDURALE) si
+        // les cartes manquent ; le pilote ne compile ainsi que le code qui sert
+        #ifndef TERRE_PROCEDURALE
+        {
           vec2 uv = vec2(vUv.x, mix(vUv.y, 1.0 - vUv.y, uRetourne));
           albedo = texture2D(uJour, uv).rgb;
           vec4 mq = texture2D(uMasques, uv);
           // A = terre ferme (pas l'eau : un alpha prémultiplié par le navigateur effacerait les villes)
           // R = lumières de nuit, seuillées : on ne garde que les villes, pas le voile des continents
-          lumieres = smoothstep(0.24, 0.85, mq.r); terre = mq.a; cicatrice = mq.b * uCicatricesTexture;
-          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
-        } else {
+          // au-delà du cercle polaire, la carte DMSP montre la glace, pas des villes
+          lumieres = smoothstep(0.3, 0.85, mq.r) * (1.0 - smoothstep(0.9, 0.94, abs(p.y))); terre = mq.a; cicatrice = mq.b * uCicatricesTexture;
+          // sans carte des nuages : des bandes étirées d'est en ouest, comme les vrais systèmes nuageux
+          nuages = uNuagesTexture > 0.5 ? texture2D(uMasques, uv + vec2(uTemps * 0.0004, 0.0)).g : smoothstep(0.6, 0.86, fbm(p * vec3(6.0, 15.0, 6.0) + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.7;
+        }
+        #else
+        {
           // repli procédural, en attendant les textures : continents, banquise, déserts, forêts
           float f = fbm(p * 1.7 + 3.1);
           terre = smoothstep(0.5, 0.53, f);
@@ -254,6 +262,7 @@ function creerTerre() {
           if (terre > 0.0 && l < 0.04) lumieres = terre * smoothstep(0.62, 0.7, fbm(p * 9.0 + 4.0)) * smoothstep(0.7, 0.78, fbm(p * 90.0)) * (1.0 - smoothstep(0.8, 0.9, lat));
           nuages = smoothstep(0.56, 0.8, fbm(p * 5.5 + vec3(uTemps * 0.004, 0.0, 0.0))) * 0.85;
         }
+        #endif
         // les cicatrices des grands feux, qui se referment : la forêt repousse depuis leurs bords
         float zone = 0.0;
         for (int i = 0; i < ${CICATRICES.length}; i++) {
@@ -264,8 +273,9 @@ function creerTerre() {
         float seuil = mix(0.42, 0.86, uGuerison);
         float brule = max(cicatrice * (1.0 - uGuerison * 0.7), zone * smoothstep(seuil, seuil + 0.04, motif)) * terre;
         float repousse = zone * smoothstep(seuil - 0.14, seuil, motif) * (1.0 - brule) * terre;
-        albedo = mix(albedo, albedo * vec3(0.42, 0.34, 0.28) + vec3(0.03, 0.02, 0.015), brule);
-        albedo = mix(albedo, vec3(0.16, 0.32, 0.1), repousse * 0.6);
+        // brûlis brun-gris, lisible de loin ; la forêt jeune, plus claire que l'ancienne
+        albedo = mix(albedo, vec3(0.27, 0.19, 0.13), brule * 0.85);
+        albedo = mix(albedo, vec3(0.2, 0.38, 0.1), repousse * 0.6);
         // la Grande Muraille verte, sous le Sahara (12 à 17° N, de Dakar à Djibouti) : elle verdit avec la guérison
         float lon = degrees(atan(-p.z, p.x)); float latd = degrees(asin(clamp(p.y, -1.0, 1.0)));
         float sahel = smoothstep(10.0, 13.0, latd) * (1.0 - smoothstep(16.0, 19.0, latd)) * smoothstep(-18.0, -14.0, lon) * (1.0 - smoothstep(40.0, 44.0, lon));
@@ -282,6 +292,14 @@ function creerTerre() {
         // les lumières des villes, la nuit : sobres, chaudes et fines
         float nuit = 1.0 - smoothstep(-0.12, 0.04, l);
         c += vec3(1.0, 0.76, 0.45) * lumieres * nuit * (1.0 - nuages * 0.75) * 0.75;
+        // l'aurore (événement rare) : un ovale autour des pôles (62 à 76°), côté nuit, en rideaux qui ondulent
+        if (uAurore > 0.0) {
+          float la = abs(p.y);
+          float ovale = smoothstep(0.895, 0.915, la) * (1.0 - smoothstep(0.93, 0.955, la));
+          float lo = atan(p.z, p.x);
+          float rideau = smoothstep(0.35, 0.8, bruit(p * 14.0 + vec3(uTemps * 0.06, 0.0, uTemps * 0.04))) * (0.6 + 0.4 * sin(lo * 37.0 + sin(lo * 4.0 + uTemps * 0.2) * 3.0));
+          c += vec3(0.42, 0.92, 0.68) * ovale * rideau * nuit * uAurore * 0.45;
+        }
         // voile bleu au bord du disque, côté jour
         float fres = pow(1.0 - max(dot(n, vVue), 0.0), 3.0);
         c = mix(c, vec3(0.3, 0.52, 1.0) * clamp(l + 0.25, 0.0, 1.0) * 1.3, fres * 0.65);
@@ -325,41 +343,6 @@ function creerAtmosphere() {
       }`,
   });
   return fond(new THREE.Mesh(new THREE.SphereGeometry(RAYON_TERRE_M * 1.03, 64, 48), m), ORDRE.atmosphere, 'atmosphere');
-}
-
-// l'aurore : deux ovales de rideaux au-dessus des pôles (latitude 70°), visibles côté nuit seulement
-function geometrieAurore(r) {
-  const ovale = (signe) => {
-    const lat = 70 * DEG;
-    const bas = r * Math.cos(lat);
-    const g = new THREE.CylinderGeometry(bas * 1.06, bas, r * Math.sin(lat) * 0.06, 96, 1, true);
-    g.translate(0, r * Math.sin(lat) * 1.03, 0);
-    if (signe < 0) g.rotateX(Math.PI);
-    return g;
-  };
-  return mergeGeometries([ovale(1), ovale(-1)]);
-}
-
-function creerAurore() {
-  const m = matiereFond({
-    additive: true,
-    side: THREE.DoubleSide,
-    uniforms: { uForce: { value: 0 }, uTemps: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 0, -1) } },
-    vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN;
-      void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normalize(position)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${AU_FOND} }`,
-    fragmentShader: /* glsl */ `uniform float uForce, uTemps; uniform vec3 uSoleil; varying vec2 vUv; varying vec3 vN;
-      void main() {
-        float x = vUv.x * 40.0;
-        float rideau = 0.55 + 0.45 * sin(x + sin(x * 0.37 + uTemps * 0.21) * 2.4 + uTemps * 0.13);
-        rideau *= 0.6 + 0.4 * sin(x * 3.1 - uTemps * 0.4);
-        float haut = vUv.y;
-        vec3 c = mix(vec3(0.5, 0.89, 0.71), vec3(0.75, 0.32, 0.36), smoothstep(0.55, 1.0, haut));
-        float nuit = 1.0 - smoothstep(-0.1, 0.15, dot(vN, uSoleil));
-        gl_FragColor = vec4(c * rideau * (1.0 - haut) * nuit * uForce * 0.9, 1.0);
-        ${SORTIE}
-      }`,
-  });
-  return fond(new THREE.Mesh(geometrieAurore(RAYON_TERRE_M), m), ORDRE.aurore, 'aurore');
 }
 
 // la station voisine : un anneau qui tourne pour sa gravité, ses hublots allumés côté nuit
@@ -430,8 +413,6 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
   const axe = new THREE.Group();
   axe.quaternion.copy(orientationTerre());
   const terre = creerTerre();
-  const aurore = creerAurore();
-  terre.add(aurore);
   axe.add(terre);
   pivotTerre.add(axe);
   const atmosphere = creerAtmosphere();
@@ -450,7 +431,6 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
 
   const ut = terre.material.uniforms;
   const ua = atmosphere.material.uniforms;
-  const uAurore = aurore.material.uniforms;
   const uCargo = cargo.material.uniforms;
   const uVoisine = voisine.material.uniforms;
   const uDome = dome.material.uniforms;
@@ -468,7 +448,6 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
     groupe,
     terre,
     atmosphere,
-    aurore,
     cargo,
     voisine,
     soleil,
@@ -513,10 +492,7 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
       // événements
       const nom = evenement?.nom;
       const force = evenement ? enveloppe(evenement.progres) : 0;
-      aurore.visible = (nom === 'aurore' && etat.terreVisible) || chauffe;
-      uAurore.uForce.value = nom === 'aurore' ? force : 0;
-      uAurore.uTemps.value = temps;
-      uAurore.uSoleil.value.copy(soleilMonde);
+      ut.uAurore.value = nom === 'aurore' ? force : 0;
       cargo.visible = nom === 'vaisseau' || chauffe;
       uCargo.uForce.value = 0;
       if (nom === 'vaisseau') {
@@ -547,6 +523,14 @@ export function creerCiel({ etoiles = 2400, voisine: direction = { azimut: 34, e
         uDome.uAvecCarte.value = 1;
         uDome.uRetourne.value = retourne ? 1 : 0;
       }
+    },
+    // les cartes de la Terre manquent : la variante procédurale (une compilation de plus, rare)
+    procedural() {
+      if (terre.material.defines?.TERRE_PROCEDURALE !== undefined) return false;
+      terre.material.defines = { ...terre.material.defines, TERRE_PROCEDURALE: '' };
+      terre.material.needsUpdate = true;
+      ut.uAvecTextures.value = 0;
+      return true;
     },
     // taille des points selon la densité de pixels du rendu
     pixels(ratio) {

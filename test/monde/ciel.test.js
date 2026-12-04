@@ -86,7 +86,7 @@ describe('creerCiel', () => {
       expect(o.frustumCulled).toBe(false);
       expect(o.material.vertexShader).toContain('gl_Position.z = gl_Position.w;');
     });
-    expect(vus.sort()).toEqual(['monde:atmosphere', 'monde:aurore', 'monde:cargo', 'monde:dome', 'monde:etoiles', 'monde:soleil', 'monde:terre', 'monde:voisine']);
+    expect(vus.sort()).toEqual(['monde:atmosphere', 'monde:cargo', 'monde:dome', 'monde:etoiles', 'monde:soleil', 'monde:terre', 'monde:voisine']);
     expect(ciel.dome.renderOrder).toBe(ORDRE.dome);
     expect(ciel.terre.renderOrder).toBeGreaterThan(ciel.soleil.renderOrder);
     expect(ciel.atmosphere.renderOrder).toBeGreaterThan(ciel.terre.renderOrder);
@@ -137,16 +137,25 @@ describe('creerCiel', () => {
     for (let i = 0; i < 2; i++) {
       ciel.maj(o, camera());
       expect(ciel.terre.parent.parent.visible).toBe(true);
-      expect(ciel.aurore.visible).toBe(true);
       expect(ciel.cargo.visible).toBe(true);
       expect(ciel.cargo.material.uniforms.uForce.value).toBe(0);
-      expect(ciel.aurore.material.uniforms.uForce.value).toBe(0);
+      expect(ciel.terre.material.uniforms.uAurore.value).toBe(0);
     }
     ciel.maj(o, camera());
     expect(ciel.etat.chauffe).toBe(0);
     expect(ciel.terre.parent.parent.visible).toBe(false);
-    expect(ciel.aurore.visible).toBe(false);
     expect(ciel.cargo.visible).toBe(false);
+  });
+
+  it('compile la Terre réelle par défaut, et passe une fois à la variante procédurale si les cartes manquent', () => {
+    const ciel = creerCiel({ etoiles: 10 });
+    expect(ciel.terre.material.defines?.TERRE_PROCEDURALE).toBeUndefined();
+    expect(ciel.terre.material.fragmentShader).toContain('#ifndef TERRE_PROCEDURALE');
+    const version = ciel.terre.material.version;
+    expect(ciel.procedural()).toBe(true);
+    expect(ciel.terre.material.defines.TERRE_PROCEDURALE).toBe('');
+    expect(ciel.terre.material.version).toBeGreaterThan(version);
+    expect(ciel.procedural()).toBe(false);
   });
 
   it('cache la Terre quand la baie n’est pas en vue', () => {
@@ -162,14 +171,15 @@ describe('creerCiel', () => {
     const cam = camera();
     const o = creerOrbite().etat;
     ciel.maj(o, cam, null);
-    expect(ciel.aurore.visible).toBe(false);
+    expect(ciel.terre.material.uniforms.uAurore.value).toBe(0);
     expect(ciel.cargo.visible).toBe(false);
     ciel.maj(o, cam, { nom: 'aurore', progres: 0.5 }, 10);
-    expect(ciel.aurore.visible).toBe(true);
-    expect(ciel.aurore.material.uniforms.uForce.value).toBe(1);
+    // l'aurore est peinte sur la Terre elle-même, côté nuit
+    expect(ciel.terre.material.uniforms.uAurore.value).toBe(1);
+    expect(ciel.terre.material.fragmentShader).toContain('uAurore');
     ciel.maj(o, cam, { nom: 'vaisseau', progres: 0.02 }, 10);
     expect(ciel.cargo.visible).toBe(true);
-    expect(ciel.aurore.visible).toBe(false);
+    expect(ciel.terre.material.uniforms.uAurore.value).toBe(0);
     const debut = ciel.cargo.position.clone();
     ciel.maj(o, cam, { nom: 'vaisseau', progres: 0.98 }, 11);
     // il traverse d'ouest en est, au-dessus du limbe

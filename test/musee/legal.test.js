@@ -68,14 +68,14 @@ describe('mentions légales et confidentialité', () => {
 
   it('décrivent chaque traitement réel du site, avec sa durée', () => {
     const noms = TRAITEMENTS.map((t) => t[0]).join(' ');
-    for (const mot of ['audience', 'Journal', 'guide', 'anti-robots', 'Visites composées', 'Musée partagé', 'souvenirs', 'labo', 'Manette']) expect(noms).toContain(mot);
+    for (const mot of ['audience', 'Journal', 'guide', 'anti-robots', 'Visites composées', 'Musée partagé', 'souvenirs', 'labo', 'Manette', 'Ton souvenir du futur']) expect(noms).toContain(mot);
     expect(renderConfidentialite(site)).toContain('challenges.cloudflare.com');
     for (const t of TRAITEMENTS) expect(t).toHaveLength(5);
     const html = renderConfidentialite(site);
     expect(html).toContain('395 jours');
     expect(html).toContain('Aucun cookie');
     expect(html).toContain('Anthropic');
-    expect(html).toContain('3 décembre 2026');
+    expect(html).toContain('4 décembre 2026');
   });
 
   it('sont servies par le site, en HTML revalidé', async () => {

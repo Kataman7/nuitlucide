@@ -32,6 +32,8 @@
 .labo-rejeu { background: var(--nuit-700); padding: var(--e-5); margin-top: var(--e-4); }
 .labo-comparaison strong { display: block; font-family: var(--police-titre); font-size: var(--t-chapeau); }
 .labo-comparaison small { display: block; color: var(--brume); font-size: var(--t-mention); }
+.labo-racines small { display: block; color: var(--brume); font-size: var(--t-mention); }
+.labo-racines tr:not([data-verdict="confirmee"]) td:nth-child(3) { color: var(--lampe); }
 .labo-comparaison tr[data-change] td:last-child strong { color: var(--lampe); }
 .labo-avis { color: var(--brume); }
 

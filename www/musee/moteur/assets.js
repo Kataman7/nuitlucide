@@ -142,7 +142,7 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
   const manifeste = donne ?? (await lireManifeste(url, envoyer));
   if (!manifeste) return null;
   const chargeurs = await creerChargeurs(moteur.renderer, importer);
-  const etat = { salles: [], oeuvres: [], echecs: 0, version: manifeste.version ?? null, mesures: [], ajournees: [] };
+  const etat = { salles: [], oeuvres: [], echecs: 0, version: manifeste.version ?? null, mesures: [], ajournees: [], socles: 0 };
   const demandees = new Set();
   const poserSalle = async (id, groupe, options) => {
     const entree = manifeste.salles?.[id];
@@ -196,17 +196,63 @@ export async function brancherAssets({ moteur, torche, monde, salles = () => nul
       return false;
     }
   };
+  // le socle mouluré de l'atelier, chargé une fois (géométrie, matière de la lampe, texture envoyée)
+  let socle = null;
+  const chargerSocle = () => {
+    socle ??= chargerMaillage(chargeurs, manifeste.socle.glb)
+      .then(async (m) => {
+        if (!m) return null;
+        const materiau = installerTorche(new THREE.MeshLambertMaterial({ map: m.material?.map ?? null, color: 0xffffff }), torche, { brillance: BRILLANCES.socle });
+        m.material?.dispose?.();
+        if (materiau.map) await envoyerTextures(moteur, [materiau.map]);
+        // la transformation du nœud (échelle de la quantification meshopt) suit chaque instance
+        m.updateWorldMatrix(true, false);
+        return { geometrie: m.geometry, materiau, base: m.matrixWorld.clone() };
+      })
+      .catch(() => null);
+    return socle;
+  };
+  const poserSocles = async (zone) => {
+    const s = await chargerSocle();
+    const r = s && instancierSocles(zone.groupe, s.geometrie, s.materiau, s.base);
+    if (!r) return;
+    await moteur.garde.compiler(r.inst).catch(() => {});
+    zone.groupe.add(r.inst);
+    for (const o of r.socles) o.visible = false;
+    etat.socles += r.socles.length;
+  };
   const approcher = async (zone) => {
-    if (!zone || demandees.has(zone.id)) return;
+    // une salle pas encore construite sera revue à l'image suivante
+    if (!zone || demandees.has(zone.id) || zone.construite === false) return;
     demandees.add(zone.id);
     if (zone.id !== 'hall') await poserSalle(zone.id, zone.groupe, { socles: false, portes: (zone.rect?.portesFond ?? []).map((p) => p.vers) });
     for (const oe of salles()?.oeuvres ?? []) if (zone.groupe.getObjectById(oe.groupe.id)) await poserOeuvre(oe);
+    if (zone.id !== 'hall' && manifeste.socle?.glb) await poserSocles(zone);
   };
   // le hall, ses socles cuits et ses œuvres
   demandees.add('hall');
   await poserSalle('hall', monde.racine, { socles: true });
   for (const oe of monde.oeuvres) await poserOeuvre(oe);
   return { approcher, etat, manifeste };
+}
+
+// les socles d'une salle en un seul appel de dessin : le socle mouluré de l'atelier, posé là où sont les boîtes
+// procédurales (même pied : centre du dessous) ; rend { inst, socles } ou null s'il n'y en a pas
+export function instancierSocles(groupe, geometrie, materiau, base = new THREE.Matrix4()) {
+  const socles = [];
+  groupe.traverse((o) => {
+    if (o.isMesh && o.userData.socle && o.visible) socles.push(o);
+  });
+  if (!socles.length) return null;
+  groupe.updateMatrixWorld(true);
+  const inverse = groupe.matrixWorld.clone().invert();
+  const inst = new THREE.InstancedMesh(geometrie, materiau, socles.length);
+  inst.name = 'socles-atelier';
+  const m = new THREE.Matrix4();
+  socles.forEach((s, i) => inst.setMatrixAt(i, m.multiplyMatrices(inverse, s.matrixWorld).multiply(base)));
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingSphere();
+  return { inst, socles };
 }
 
 // textures d'un objet (albedo, lightmaps, oubli), chacune une fois
