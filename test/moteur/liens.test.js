@@ -62,10 +62,10 @@ describe('les liens de la 3D avec le reste du musée', () => {
     expect(placeDevant({ x: 0, z: 0 }, 3).z).toBe(3);
   });
 
-  it('lit salles, œuvres et éditions d’un coup', async () => {
-    const corps = { salles: [{ id: 'hall' }], oeuvres: [{ id: 'a' }], editions: [{ annee: 2007 }] };
+  it('lit salles, œuvres, éditions et visites d’un coup', async () => {
+    const corps = { salles: [{ id: 'hall' }], oeuvres: [{ id: 'a' }], editions: [{ annee: 2007 }], visites: [{ id: 'jury' }] };
     await expect(chargerMusee(async () => ({ ok: true, json: async () => corps }))).resolves.toEqual(corps);
-    await expect(chargerMusee(async () => ({ ok: true, json: async () => ({ salles: 'x' }) }))).resolves.toEqual({ salles: [], oeuvres: [], editions: [] });
+    await expect(chargerMusee(async () => ({ ok: true, json: async () => ({ salles: 'x' }) }))).resolves.toEqual({ salles: [], oeuvres: [], editions: [], visites: [] });
   });
 
   it('une borne de lien mène à sa page, une borne du guide ouvre le guide', async () => {

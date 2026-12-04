@@ -24,7 +24,7 @@ import { construireMusee, OEUVRES } from './hall.js';
 import { agirBorne, attribuerPhares, brancherJetons, chargerMusee, fusionnerFiches, oeuvreDeAncre } from './liens.js';
 import { creerLucioles3D } from './lucioles3d.js';
 import { creerFinal, HEURE_FINALE, monterPanneauFinal } from './final.js';
-import { chargerVisite, codeVisite, creerGuidage, monterBandeau } from './guidage.js';
+import { chargerVisite, codeVisite, creerGuidage, entreeDeSalle, monterBandeau, parcoursDepuis } from './guidage.js';
 import { creerModules } from './modules.js';
 import { chargerVoix, creerDeclencheurs, creerSon } from './son.js';
 import { creerMoteur } from './moteur.js';
@@ -168,6 +168,16 @@ export function lancerJeu({
       return allerA(`#oeuvre-${id}`);
     },
     titreDe: (id) => ficheParId.get(id)?.titre ?? exposees.find((o) => o.id === id)?.titre ?? null,
+    // une étape de salle : à l'entrée, tourné vers son centre
+    allerSalle: (id) => {
+      modules.assise.rendre();
+      const p = entreeDeSalle(salles?.plan.places.find((s) => s.id === id));
+      if (!p) return false;
+      Object.assign(pos, { x: p.x, z: p.z });
+      Object.assign(etat, { yaw: p.yaw, pitch: 0, vx: 0, vz: 0 });
+      return true;
+    },
+    nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
   });
   // le musée complet : fiches à jour, salles depuis salles.json, construites par la file (les plus proches d'abord)
   // envoi d'une texture au GPU par la file (au plus un envoi lourd par image)
@@ -210,6 +220,11 @@ export function lancerJeu({
     // /musee/?visite=CODE : la visite composée commence par sa première étape (proposée, pas imposée)
     const code = codeVisite(params);
     if (code) void chargerVisite(code, fenetre.fetch?.bind(fenetre)).then((v) => v && guidage.demarrerVisite(v));
+    // /musee/?parcours=<id> : une visite thématique du musée, la phrase du gardien avant chaque œuvre
+    else if (params.get('parcours')) {
+      const parcours = parcoursDepuis(m.visites, params.get('parcours'));
+      if (parcours) guidage.demarrerVisite(parcours);
+    }
     return n;
   });
 
