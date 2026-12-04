@@ -2,6 +2,8 @@
 // À la visite suivante, « Reprendre ta visite ? » ramène à la même place avec ses souvenirs ; les lucioles, elles,
 // sont déjà gardées par le moteur (nl-lucioles). Écrit au plus toutes les 5 s, et quand on quitte la page.
 
+import { tr } from './textes.js';
+
 export const CLE = 'nl-visite';
 export const VERSION = 1;
 // une visite de plus d'une semaine ne se reprend plus
@@ -90,22 +92,27 @@ export function creerProgression({ stockage = globalThis.localStorage, suivi, ma
 }
 
 // la question posée au retour : une plaque modale, deux réponses, « Reprendre » en premier
-export function monterReprise({ doc = globalThis.document, visite, nomDe = (id) => id, surReprendre, surNouvelle } = {}) {
+export function monterReprise({ doc = globalThis.document, visite, nomDe = (id) => id, surReprendre, surNouvelle, lang = 'fr' } = {}) {
+  const T = (phrase, v) => tr(lang, phrase, v);
   const d = doc.createElement('dialog');
   d.className = 'nl-dialogue nl-reprise';
   d.setAttribute('aria-labelledby', 'nl-reprise-titre');
   d.setAttribute('aria-describedby', 'nl-reprise-texte');
   d.setAttribute('aria-modal', 'true');
-  d.innerHTML = `<h2 id="nl-reprise-titre" class="nl-titre">Reprendre ta visite ?</h2>
+  if (lang === 'en') d.lang = 'en';
+  d.innerHTML = `<h2 id="nl-reprise-titre" class="nl-titre">${T('Reprendre ta visite ?')}</h2>
     <p id="nl-reprise-texte" class="nl-reprise-texte"></p>
     <p class="nl-actions">
-      <button type="button" class="bouton-second" data-nouvelle>Nouvelle visite</button>
-      <button type="button" class="bouton" data-reprendre autofocus>Reprendre</button>
+      <button type="button" class="bouton-second" data-nouvelle>${T('Nouvelle visite')}</button>
+      <button type="button" class="bouton" data-reprendre autofocus>${T('Reprendre')}</button>
     </p>`;
   const n = visite.reveillees.length;
-  const ou = visite.zone ? `Tu étais dans « ${nomDe(visite.zone)} »` : 'Ta visite t’attend';
-  d.querySelector('.nl-reprise-texte').textContent =
-    `${ou}, avec ${n} souvenir${n > 1 ? 's' : ''} réveillé${n > 1 ? 's' : ''}. Les lucioles retrouvées restent trouvées.`;
+  const debut = visite.zone ? T('Tu étais dans « {ou} »', { ou: nomDe(visite.zone) }) : T('Ta visite t’attend');
+  const phrase =
+    n > 1
+      ? '{debut}, avec {n} souvenirs réveillés. Les lucioles retrouvées restent trouvées.'
+      : '{debut}, avec {n} souvenir réveillé. Les lucioles retrouvées restent trouvées.';
+  d.querySelector('.nl-reprise-texte').textContent = T(phrase, { debut, n });
   doc.body.append(d);
   let repondu = false;
   const repondre = (fn) => {

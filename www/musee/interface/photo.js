@@ -2,6 +2,8 @@
 // la lampe, puis une image PNG avec un petit cartouche « Nuit Lucide · 2046 », à télécharger. Tout se passe dans le
 // navigateur : rien n'est envoyé.
 
+import { tr } from './textes.js';
+
 export const TITRE = 'Nuit Lucide · 2046';
 
 // le cartouche, en bas à gauche, à l'échelle de l'image
@@ -94,13 +96,15 @@ export function monterPhoto({
   tactile = Boolean(doc?.body?.classList?.contains('tactile')),
   canvasJeu = doc?.querySelector?.('#scene'),
   URLImpl = globalThis.URL,
+  lang = 'fr',
 } = {}) {
   if (!conteneur) return null;
+  const T = (phrase, v) => tr(lang, phrase, v);
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-photo-bouton';
-  bouton.textContent = 'Photo';
-  if (!tactile) bouton.title = 'Photo souvenir (P)';
+  bouton.textContent = T('Photo');
+  if (!tactile) bouton.title = T('Photo souvenir (P)');
   bouton.setAttribute('aria-keyshortcuts', 'P');
   conteneur.append(bouton);
 
@@ -109,26 +113,28 @@ export function monterPhoto({
   cadre.className = 'nl-photo-cadre';
   cadre.hidden = true;
   cadre.innerHTML = `<div class="nl-photo-tiers" aria-hidden="true"></div>
-    <div class="nl-photo-barre" role="group" aria-label="Mode photo">
+    <div class="nl-photo-barre" role="group" aria-label="${T('Mode photo')}">
       <span class="nl-photo-aide" role="status" aria-live="polite"></span>
-      <button type="button" class="bouton" data-prendre>Prendre la photo</button>
-      <button type="button" class="bouton-second" data-sortir>Sortir</button>
+      <button type="button" class="bouton" data-prendre>${T('Prendre la photo')}</button>
+      <button type="button" class="bouton-second" data-sortir>${T('Sortir')}</button>
     </div>`;
+  if (lang === 'en') cadre.lang = 'en';
   cadre.querySelector('.nl-photo-aide').textContent = tactile
-    ? 'Cadre ton souvenir à la lampe.'
-    : 'Cadre ton souvenir à la lampe. P : prendre la photo · Échap : sortir.';
+    ? T('Cadre ton souvenir à la lampe.')
+    : T('Cadre ton souvenir à la lampe. P : prendre la photo · Échap : sortir.');
   doc.body.append(cadre);
 
   const apercu = doc.createElement('dialog');
   apercu.className = 'nl-dialogue nl-photo-apercu';
   apercu.setAttribute('aria-labelledby', 'nl-photo-titre');
   apercu.setAttribute('aria-modal', 'true');
-  apercu.innerHTML = `<h2 id="nl-photo-titre" class="nl-titre">Ton souvenir</h2>
+  if (lang === 'en') apercu.lang = 'en';
+  apercu.innerHTML = `<h2 id="nl-photo-titre" class="nl-titre">${T('Ton souvenir')}</h2>
     <div class="nl-photo-vue"></div>
     <p class="nl-actions">
-      <button type="button" class="bouton-second" data-encore>Une autre</button>
-      <button type="button" class="bouton-second" data-retour>Retour au musée</button>
-      <a class="bouton" data-telecharger aria-disabled="true">Préparation…</a>
+      <button type="button" class="bouton-second" data-encore>${T('Une autre')}</button>
+      <button type="button" class="bouton-second" data-retour>${T('Retour au musée')}</button>
+      <a class="bouton" data-telecharger aria-disabled="true">${T('Préparation…')}</a>
     </p>`;
   doc.body.append(apercu);
   const vue = apercu.querySelector('.nl-photo-vue');
@@ -149,7 +155,7 @@ export function monterPhoto({
     url = null;
     lien.removeAttribute('href');
     lien.setAttribute('aria-disabled', 'true');
-    lien.textContent = 'Préparation…';
+    lien.textContent = T('Préparation…');
   };
   const entrer = () => {
     if (actif) return false;
@@ -177,7 +183,7 @@ export function monterPhoto({
     liberer();
     toile.className = 'nl-photo-image';
     toile.setAttribute('role', 'img');
-    toile.setAttribute('aria-label', `Photo souvenir${nom ? ` : ${nom}` : ''}, avec le cartouche ${TITRE}`);
+    toile.setAttribute('aria-label', nom ? T('Photo souvenir : {nom}, avec le cartouche {titre}', { nom, titre: TITRE }) : T('Photo souvenir, avec le cartouche {titre}', { titre: TITRE }));
     vue.replaceChildren(toile);
     if (doc.pointerLockElement) doc.exitPointerLock?.();
     if (typeof apercu.showModal === 'function') apercu.showModal();
@@ -186,13 +192,13 @@ export function monterPhoto({
   const pret = (blob, nom) => {
     url = blob ? (URLImpl?.createObjectURL?.(blob) ?? null) : null;
     if (!url) {
-      lien.textContent = 'Photo indisponible';
+      lien.textContent = T('Photo indisponible');
       return false;
     }
     lien.href = url;
     lien.download = nomFichier(nom);
     lien.removeAttribute('aria-disabled');
-    lien.textContent = 'Télécharger';
+    lien.textContent = T('Télécharger');
     return true;
   };
   // déclencher : rendu, cartouche, aperçu, PNG ; rend une promesse (vrai quand le PNG est prêt à télécharger)
