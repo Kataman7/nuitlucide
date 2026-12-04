@@ -188,10 +188,11 @@ export function creerModuleMonde({
     tenir(true);
   }
 
+  // une réplique : la file de voix du moteur l'affiche elle-même ; sinon (son coupé, voix refusée) notre sous-titre
   function dire(r) {
     if (!r || !st) return;
-    st.sousTitre.montrer(r);
-    st.voix.jouer(r);
+    const montrer = () => st?.sousTitre.montrer(r);
+    if (st.voix.jouer(r, { surRefus: montrer }) !== 'file') montrer();
   }
 
   function asseoir(ctx, banc) {

@@ -707,3 +707,36 @@ describe('la Voie lactée de l’atelier', () => {
     }
   });
 });
+
+describe('un seul sous-titre', () => {
+  it('quand la file de voix du moteur prend la réplique, elle l’affiche ; sinon notre sous-titre', async () => {
+    const ctx = fauxCtx();
+    let reponse = {};
+    ctx.sons = { actif: true, dire: vi.fn(() => Object.assign(Promise.resolve(reponse), { pause: vi.fn() })) };
+    // les répliques de la baie avec leur voix, comme les sert /api/voix
+    const voix = { sons: ['revelation', 'feux', 'cotes'].map((k) => ({ id: `monde-baie-${k}`, declencheur: { type: 'assise', cle: 'baie' }, texte: k, url: `${k}.mp3` })) };
+    const base = fauxFetch();
+    const envoyer = vi.fn(async (url, o) => (url === '/api/voix' ? reponse_(voix) : base(url, o)));
+    const reponse_ = (corps) => ({ ok: true, status: 200, json: async () => corps });
+    const m = creerModuleMonde({ feuille: null, envoyer, fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    await attendre();
+    await attendre();
+    ctx.interactions.liste.get('monde:banc:baie-1').action();
+    await attendre();
+    expect(ctx.sons.dire).toHaveBeenCalledTimes(1);
+    expect(m.etat.sousTitre.element.hidden).toBe(true);
+    ctx.assise.rendre();
+    // la file refuse (réglage « aucune voix ») : notre sous-titre prend le relais
+    reponse = null;
+    ctx.interactions.liste.get('monde:banc:baie-2').action();
+    await attendre();
+    expect(m.etat.sousTitre.element.hidden).toBe(false);
+    ctx.assise.rendre();
+    // son coupé : notre sous-titre tout de suite
+    ctx.sons.actif = false;
+    ctx.interactions.liste.get('monde:banc:baie-3').action();
+    expect(m.etat.sousTitre.element.hidden).toBe(false);
+    m.demonter();
+  });
+});
