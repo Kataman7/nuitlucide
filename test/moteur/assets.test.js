@@ -334,6 +334,16 @@ describe('le branchement des assets de l’atelier', () => {
     expect([...idsAvecObjet({ oeuvres: { x: objetA } })]).toEqual(['x']);
   });
 
+  it('trouve aussi les textures des matières de shader, des points et des multi-matières', () => {
+    const t1 = new THREE.Texture();
+    const t2 = new THREE.Texture();
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.ShaderMaterial({ uniforms: { uCarte: { value: t1 }, uNombre: { value: 3 } } })));
+    g.add(new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: t2 })));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(), [new THREE.MeshBasicMaterial({ map: t1 }), null]));
+    expect(texturesDe(g)).toEqual([t1, t2]);
+  });
+
   it('trouve les textures d’un objet, une fois chacune', () => {
     const t = new THREE.Texture();
     const g = new THREE.Group();

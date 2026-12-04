@@ -1,0 +1,41 @@
+/* Casino des souvenirs : le panneau posé sur la scène quand on est assis. Jetons de /styles.css. */
+.casino-panneau {
+  position: fixed; right: var(--e-5); bottom: var(--e-5);
+  width: min(25rem, calc(100% - 2 * var(--e-5)));
+  max-height: calc(100% - 2 * var(--e-6)); overflow-y: auto;
+  display: grid; gap: var(--e-2); padding: var(--e-3) var(--e-4);
+  background: var(--nuit-voile); color: var(--lune);
+  border: 1px solid var(--lampe-halo); border-radius: var(--e-2);
+  font-family: var(--police-texte); font-size: var(--t-texte); line-height: var(--interligne);
+  pointer-events: auto;
+}
+.casino-panneau[hidden], .casino-resultat[hidden], .casino-sous-titres[hidden] { display: none; }
+.casino-tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); }
+.casino-titre { margin: 0; font-family: var(--police-titre); font-size: var(--t-chapeau); color: var(--lampe); }
+.casino-jetons { margin: 0 0 0 auto; color: var(--lampe-coeur); font-weight: var(--graisse-forte); }
+.casino-lever { min-height: 2.75rem; }
+.casino-message { margin: 0; color: var(--lampe); }
+.casino-message:empty { display: none; }
+.casino-menu { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.casino-action { min-height: 2.75rem; }
+.casino-action.choisi { outline: 3px solid var(--lampe); outline-offset: 2px; }
+.casino-action:focus-visible { outline: 3px solid var(--lampe); outline-offset: 2px; }
+.casino-action[disabled] { opacity: 0.55; cursor: not-allowed; }
+.casino-aide { margin: 0; color: var(--brume); font-size: var(--t-mention); }
+.casino-resultat { display: grid; gap: var(--e-1); padding-block: var(--e-2); border-block: 1px solid var(--lampe-voile); }
+.casino-resultat p, .casino-resultat h3 { margin: 0; }
+.casino-rarete { color: var(--brume); font-size: var(--t-mention); text-transform: uppercase; letter-spacing: 0.08em; }
+.casino-resultat[data-rarete^="Jackpot"] .casino-rarete { color: var(--lampe); }
+.casino-oeuvre { font-family: var(--police-titre); font-size: var(--t-chapeau); color: var(--lampe-coeur); }
+.casino-qui, .casino-source { color: var(--brume); font-size: var(--t-mention); }
+.casino-gain { color: var(--luciole); }
+.casino-lien { justify-self: start; }
+.casino-sous-titres {
+  position: fixed; left: 50%; top: var(--e-6); transform: translateX(-50%);
+  max-width: min(40rem, calc(100% - 2 * var(--marge))); margin: 0; padding: var(--e-1) var(--e-3);
+  background: var(--nuit-voile); color: var(--lampe-coeur); border-radius: var(--e-1);
+  font-family: var(--police-texte); font-size: var(--t-chapeau); text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .casino-panneau { transition: opacity var(--duree-effacement, 0.3s) ease; }
+}
