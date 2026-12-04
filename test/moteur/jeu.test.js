@@ -808,3 +808,24 @@ describe('lancerJeu : assis, la manette parle au module', () => {
     expect(recus).toHaveLength(3);
   });
 });
+
+describe('lancerJeu : regard imposé, souris verrouillée', () => {
+  it('un téléport ou une assise garde son regard malgré la souris verrouillée', () => {
+    ici.renderer = fauxRenderer();
+    const canvas = preparerPage();
+    verrou(canvas);
+    const jeu = lancerJeu({ canvas, doc: document, fenetre: fausseFenetre(), params: new URLSearchParams(), importerJetons: jetonsFactices, importerModule: async () => ({ default: null }) });
+    let now = 1000;
+    const images = (n) => {
+      for (let i = 0; i < n; i++) ici.renderer.boucle((now += 16));
+    };
+    images(3);
+    jeu.teleporter(0, 2, 1.2, 0);
+    images(5);
+    expect(jeu.etat.yaw).toBeCloseTo(1.2, 6);
+    jeu.modules.assise.prendre({ position: { x: 0, y: 1.2, z: 3 }, regard: { yaw: -0.7, pitch: -0.3 } });
+    images(5);
+    expect(jeu.etat.yaw).toBeCloseTo(-0.7, 6);
+    expect(jeu.etat.pitch).toBeCloseTo(-0.3, 6);
+  });
+});

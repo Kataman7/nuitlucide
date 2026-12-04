@@ -141,6 +141,7 @@ export function creerModules({
   boites = [],
   manifeste = null,
   signalerMouvement = () => {},
+  orienter = () => {},
   envoyer = null,
   compiler = null,
   ajouterCiel = null,
@@ -151,7 +152,15 @@ export function creerModules({
 }) {
   const interactions = creerInteractions();
   const signes = new Set();
-  const assise = creerAssise({ pos, etat, surChangement: () => signalerMouvement() });
+  // s'asseoir ou se lever change le regard : la caméra le prend tout de suite
+  const assise = creerAssise({
+    pos,
+    etat,
+    surChangement: () => {
+      orienter();
+      signalerMouvement();
+    },
+  });
   let visibles = new Set();
   const inscrits = [];
   const ctxCommun = {

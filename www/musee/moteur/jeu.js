@@ -85,6 +85,9 @@ export function lancerJeu({
 
   const etat = creerEtat({ yaw: monde.depart.yaw });
   const pos = { x: monde.depart.x, z: monde.depart.z };
+  // un regard imposé par le jeu (téléport, lien, guide, assise) passe tout de suite à la caméra : la souris
+  // verrouillée relit la caméra à chaque image et l'écraserait sinon
+  const imposerRegard = () => orienterCamera(camera, etat);
   camera.position.set(pos.x, HAUTEUR_YEUX, pos.z);
   orienterCamera(camera, etat);
 
@@ -148,6 +151,7 @@ export function lancerJeu({
     const p = devant(o);
     Object.assign(pos, { x: p.x, z: p.z });
     Object.assign(etat, { yaw: p.yaw, pitch: p.pitch, vx: 0, vz: 0 });
+    imposerRegard();
     return true;
   };
   allerA(fenetre.location?.hash);
@@ -175,6 +179,7 @@ export function lancerJeu({
       if (!p) return false;
       Object.assign(pos, { x: p.x, z: p.z });
       Object.assign(etat, { yaw: p.yaw, pitch: 0, vx: 0, vz: 0 });
+      imposerRegard();
       return true;
     },
     nomSalle: (id) => salles?.plan.places.find((s) => s.id === id)?.nom ?? id,
@@ -249,6 +254,7 @@ export function lancerJeu({
     boites: monde.boites,
     manifeste,
     signalerMouvement: () => moteur.signalerMouvement?.(),
+    orienter: imposerRegard,
     envoyer: monde.kit.envoyer ?? null,
     compiler: (o) => moteur.garde.compiler(o),
     // le ciel d'un module : textures envoyées une par image, programmes compilés hors rendu, puis ajouté
@@ -543,6 +549,7 @@ export function lancerJeu({
   const teleporter = (x, z, yaw = etat.yaw, pitch = 0) => {
     Object.assign(pos, { x, z });
     Object.assign(etat, { yaw, pitch, vx: 0, vz: 0 });
+    imposerRegard();
   };
   return {
     moteur,
