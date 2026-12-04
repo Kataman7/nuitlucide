@@ -699,6 +699,39 @@ input::placeholder, textarea::placeholder { color: var(--brume); }
 .curiosite-titre { font-size: var(--t-chapeau); margin-bottom: var(--e-2); }
 /* L'indice reste du texte courant : seule la petite luciole qui l'ouvre a la couleur réservée. */
 .visite-indice { color: var(--brume); max-width: var(--mesure); }
+
+/* Le carnet de visite : un panneau discret dans l'en-tête, et une bulle quand un succès tombe. */
+.carnet { position: relative; }
+.carnet > summary { min-height: var(--cible); display: flex; align-items: center; gap: var(--e-1); cursor: pointer; color: var(--brume); font-variant-numeric: tabular-nums; }
+.carnet-liste {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 7;
+  width: min(26rem, 90vw);
+  max-height: 70vh;
+  overflow: auto;
+  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  list-style: none;
+  background: var(--nuit-900);
+  border: var(--filet);
+}
+.carnet-succes { padding: var(--e-2) 0; border-top: var(--filet); color: var(--brume); }
+.carnet-succes strong { display: block; color: var(--lune); }
+.carnet-succes[data-acquis] strong { color: var(--lampe); }
+.carnet-bulle {
+  position: fixed;
+  z-index: 7;
+  top: var(--e-8);
+  right: var(--marge);
+  max-width: min(24rem, 90vw);
+  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  background: var(--nuit-700);
+  border-left: var(--trait-focus) solid var(--lampe);
+  color: var(--lune);
+}
 .visite-indice::before {
   content: '';
   display: inline-block;

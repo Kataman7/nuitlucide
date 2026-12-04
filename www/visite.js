@@ -5,21 +5,35 @@ import { creerLampe } from './lampe.js';
 import { creerCaisse, ecouterReveils } from './jetons.js';
 import { creerLucioles } from './lucioles.js';
 import { ecouterCode } from './code.js';
+import { monterCarnet, suivreVisite } from './carnet.js';
+import { creerCarnet } from './succes.js';
 
 // Signale le réveil au compteur collectif du musée (sans bloquer la visite).
 export const signaler = (id, envoi = globalThis.fetch) =>
   envoi?.('/api/souvenirs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })
     .catch(() => {});
 
-export function brancherVisite(doc = document, { envoyer = signaler, chargerGuide = () => import('./assistant.js'), caisse = creerCaisse() } = {}) {
+export function brancherVisite(doc = document, { envoyer = signaler, chargerGuide = () => import('./assistant.js'), caisse = creerCaisse(), carnet = creerCarnet(undefined, { caisse, cible: doc }) } = {}) {
   const main = doc.getElementById('visite');
   let lucioles = null;
   const lampe = creerLampe(main, { rayon: 220, surDeplacement: (x, y, allumee) => lucioles?.eclairer(x, y, allumee) });
   // Les 20 Nuits réunies : il est 16:39, tout le musée s'allume.
   // Chaque luciole retrouvée pour la première fois rapporte aussi un jeton.
-  lucioles = creerLucioles(doc, { surFinal: () => lampe.toutEclairer(), surTrouvee: (annee) => caisse.luciole(annee) });
+  lucioles = creerLucioles(doc, {
+    surFinal: () => {
+      lampe.toutEclairer();
+      carnet.debloquer('vingt-nuits');
+    },
+    surTrouvee: (annee) => {
+      caisse.luciole(annee);
+      carnet.debloquer('premiere-luciole');
+    },
+  });
   // Chaque souvenir réveillé pour la première fois rapporte un jeton pour la machine.
   ecouterReveils(main, caisse);
+  // Le carnet de visite : ses succès, son panneau dans l'en-tête et sa bulle.
+  suivreVisite(doc, carnet, caisse);
+  monterCarnet(doc, carnet);
   const nombre = doc.getElementById('compteur-nombre');
   const annonce = doc.getElementById('annonce');
   let reveilles = 0;
@@ -49,7 +63,7 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
     ? chargerGuide().then((m) => m.monterAssistant(guide)).catch(() => { guide.textContent = 'Le guide dort. Reviens dans un instant.'; })
     : Promise.resolve();
 
-  return { lampe, lucioles, guideMonte, caisse, get reveilles() { return reveilles; } };
+  return { lampe, lucioles, guideMonte, caisse, carnet, get reveilles() { return reveilles; } };
 }
 
 if (globalThis.document?.body?.classList.contains('page-visite')) brancherVisite();
