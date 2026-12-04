@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { AIDE, creerModuleCasino, NOM, orientation } from '../../www/musee/casino/casino.js';
+import { AIDE, creerModuleCasino, debloquerPar, importerSucces, NOM, orientation, URL_SUCCES } from '../../www/musee/casino/casino.js';
 import { chargerStyle, creerInterface, pluriel, URL_STYLE } from '../../www/musee/casino/interface.js';
 import { courseLevier, DUREE_JACKPOT, eclatJackpot, ECLAT } from '../../www/musee/casino/jeuMachines.js';
 import { gagnerDans, ligneEtat, miserDans, valeurPile } from '../../www/musee/casino/jeuTable.js';
@@ -203,6 +203,16 @@ describe('la table de blackjack', () => {
 });
 
 describe('le carnet de succès', () => {
+  it('débloque par le carnet chargé à la demande ; sans carnet, rend false sans erreur', async () => {
+    const debloques = [];
+    const carnet = { succes: { debloquer: (id) => debloques.push(id) > 0 } };
+    expect(await debloquerPar(async (url) => (url === URL_SUCCES ? carnet : null))('blackjack')).toBe(true);
+    expect(debloques).toEqual(['blackjack']);
+    expect(await debloquerPar(async () => ({}))('jackpot')).toBe(false);
+    expect(await debloquerPar(() => { throw new Error('absent'); })('jackpot')).toBe(false);
+    // le vrai chargeur : le carnet n'existe pas pour les tests, l'échec est silencieux
+    expect(await debloquerPar(importerSucces)('jackpot')).toBe(false);
+  });
   it('sans carnet (fichier absent), débloquer ne casse rien ; debout, un succès n’est pas annoncé', async () => {
     const { ctx, c } = await monter({ debloquer: undefined });
     c.asseoirMachine(0);

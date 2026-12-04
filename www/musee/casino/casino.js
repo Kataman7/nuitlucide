@@ -51,9 +51,13 @@ const demanderGuideDefaut = (question) =>
 const chargerMuseeDefaut = () => fetch('/api/musee').then((r) => (r.ok ? r.json() : { oeuvres: [], salles: [] }));
 // le carnet de visite du musée (www/succes.js) : un succès débloqué rapporte des jetons, une seule fois
 export const URL_SUCCES = '/succes.js';
-const debloquerDefaut = (id) =>
-  import(/* @vite-ignore */ URL_SUCCES)
-    .then((m) => m.succes?.debloquer?.(id) ?? false)
+// charge un module du site par son adresse (chargé par le navigateur, pas par un outil de build)
+export const importerSucces = (url) => import(/* @vite-ignore */ url);
+// débloque un succès par le carnet chargé à la demande ; sans carnet, ne fait rien et rend false
+export const debloquerPar = (importer) => (id) =>
+  Promise.resolve()
+    .then(() => importer(URL_SUCCES))
+    .then((m) => m?.succes?.debloquer?.(id) ?? false)
     .catch(() => false);
 
 // les chargeurs GLB du moteur (meshopt, KTX2), créés à la demande (adresse en variable : chargée par le navigateur)
@@ -74,7 +78,7 @@ export function creerModuleCasino({
   style = URL_STYLE,
   // les objets de l'atelier 3D : un chargeur (renderer) => (url) => gltf, ou null pour garder les formes de repli
   chargeurObjets = chargeurMoteur,
-  debloquer = debloquerDefaut,
+  debloquer = debloquerPar(importerSucces),
   manifesteObjets = MANIFESTE_OBJETS,
 } = {}) {
   let c = null;
