@@ -7,7 +7,7 @@ import path from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { executer, FICHIER_RELEVE, lireReleve } from '../../src/labo/relever.js';
+import { executer, FICHIER_RELECTURES, FICHIER_RELEVE, lireReleve } from '../../src/labo/relever.js';
 import { routeurLabo } from '../../src/labo/routes.js';
 import { bilanSources, juger, lirePage, PREUVES, racinesDe, relever, texteDePage, titreDePage } from '../../src/labo/sources.js';
 import { chargerMusee } from '../../src/mcp/musee.js';
@@ -108,5 +108,46 @@ describe('les sources au labo', () => {
     expect(r.text).toContain('0 racines sur 1 confirmées');
     expect(r.text.replace(/\s+/g, ' ')).toContain('Racine a : page refusée au robot, à lire à la main');
     expect(r.text).toContain('/api/labo/sources');
+  });
+
+  it('disent au terminal et en JSON ce qu’une relecture au navigateur a vu', async () => {
+    const relue = express();
+    relue.use(routeurLabo({
+      musee: { oeuvres: [oeuvre('a', 'https://s.test/a')] },
+      releve: { releveLe: null, resultats: [{ id: 'a', source: 'https://s.test/a', verdict: 'non-lue', statut: 403, preuves: [] }] },
+      relectures: [{ id: 'a', source: 'https://s.test/a', le: '2026-12-04', verdict: 'confirmee', preuves: [], note: 'La page porte les deux noms.' }],
+    }));
+    const json = await request(relue).get('/api/labo/sources');
+    expect(json.body).toMatchObject({ relues: 1, racines: [{ verdict: 'non-lue', relecture: { verdict: 'confirmee' } }] });
+    const texte = (await request(relue).get('/labo').set('User-Agent', 'curl/8.4.0')).text.replace(/\s+/g, ' ');
+    expect(texte).toContain('relue au navigateur le 4 décembre : confirmée. La page porte les deux noms.');
+  });
+});
+
+describe('les pages relues au navigateur', () => {
+  const musee = chargerMusee();
+  const bilan = () => bilanSources(musee.oeuvres, lireReleve(), lireReleve(FICHIER_RELECTURES));
+
+  it('gardent le verdict du robot et ajoutent la relecture, datée et expliquée', () => {
+    const relues = bilan().racines.filter((r) => r.relecture);
+    expect(bilan().relues).toBe(relues.length);
+    for (const r of relues) {
+      expect(r.verdict).toBe('non-lue');
+      expect(r.relecture.le).toMatch(/^\d{4}-\d\d-\d\d$/);
+      expect(r.relecture.note.length).toBeGreaterThan(20);
+      expect(r.relecture.preuves.length).toBeGreaterThan(1);
+    }
+    expect(bilan().phrase).toContain('relues au navigateur');
+  });
+
+  it('ne s’appliquent ni à une autre adresse ni à une page que le robot a lue', () => {
+    const [o] = racinesDe(musee.oeuvres);
+    const releve = { resultats: [{ id: o.id, source: o.racine.source, verdict: 'confirmee', statut: 200, preuves: [] }] };
+    const vue = { id: o.id, source: o.racine.source, le: '2026-12-04', verdict: 'confirmee' };
+    expect(bilanSources([o], releve, [vue]).racines[0].relecture).toBeUndefined();
+    const fermee = { resultats: [{ ...releve.resultats[0], verdict: 'non-lue' }] };
+    expect(bilanSources([o], fermee, [{ ...vue, source: 'https://ailleurs.test/' }]).relues).toBe(0);
+    expect(bilanSources([o], fermee, [vue]).racines[0].relecture).toEqual({ le: '2026-12-04', verdict: 'confirmee', preuves: [], note: '' });
+    expect(bilanSources([o], fermee, null).relues).toBe(0);
   });
 });
