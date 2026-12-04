@@ -90,7 +90,7 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
   const busAmbiance = contexte.createGain();
   busAmbiance.connect(maitre);
   const file = creerFileVoix();
-  const st = { coupe: false, ambiance: null, cleAmbiance: null };
+  const st = { coupe: false, volume: 1, ambiance: null, cleAmbiance: null };
 
   const charger = (url) => {
     if (!tampons.has(url)) {
@@ -153,8 +153,14 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
     },
     couper(v = true) {
       st.coupe = v;
-      maitre.gain.setTargetAtTime(v ? 0 : 1, contexte.currentTime, 0.05);
+      maitre.gain.setTargetAtTime(v ? 0 : st.volume, contexte.currentTime, 0.05);
       return v;
+    },
+    // le volume général (réglages), de 0 à 1
+    volume(v) {
+      st.volume = Math.max(0, Math.min(1, Number(v) || 0));
+      if (!st.coupe) maitre.gain.setTargetAtTime(st.volume, contexte.currentTime, 0.05);
+      return st.volume;
     },
     basculer() {
       return !lecteur.couper(!st.coupe);

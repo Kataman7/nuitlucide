@@ -134,6 +134,11 @@ describe('le lecteur', () => {
     s.maj(null);
     await attendre();
     expect(panneau).toHaveBeenCalled();
+    // le volume des réglages, borné ; couper puis rendre le son retrouve ce volume
+    expect(s.volume(2)).toBe(1);
+    expect(s.volume(0.4)).toBe(0.4);
+    expect(s.volume('x')).toBe(0);
+    s.volume(0.4);
     // couper : plus d'effets ; basculer rend le son
     s.couper();
     expect(s.coupe).toBe(true);
