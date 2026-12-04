@@ -222,6 +222,8 @@ describe('creerCiel', () => {
     expect(u.uAlphaEau.value).toBe(1);
     expect(u.uSeuilLumieres.value.toArray()).toEqual([0.04, 0.6]);
     expect(ciel.terre.material.fragmentShader).toContain('mix(mq.a, 1.0 - mq.a, uAlphaEau)');
+    // les lumières des villes ne s'allument que sur la terre ferme
+    expect(ciel.terre.material.fragmentShader).toMatch(/lumieres = smoothstep\(uSeuilLumieres\.x, uSeuilLumieres\.y, mq\.r\) \* terre/);
     ciel.pixels(1.5);
     expect(ciel.etoiles.material.uniforms.uPixel.value).toBe(1.5);
     ciel.jeter();
