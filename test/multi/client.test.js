@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { monterCalque } from '../../www/musee/multi/calque.js';
-import { ARRIERE_PLAN_MS, SUCCES_COMMUN, ajouterJetonCaisse, brancherMulti, debloquerSuccesCarnet, eclatSigne, netteteNom, simulerAutres } from '../../www/musee/multi/multi.js';
+import { ARRIERE_PLAN_MS, SUCCES_COMMUN, ajouterJetonCaisse, brancherMulti, debloquerSuccesCarnet, eclatSigne, netteteNom, simulerAutres, simulerDans } from '../../www/musee/multi/multi.js';
 import { PROFIL, creerSilhouettes, geometrieLuciole, materiauLueur } from '../../www/musee/multi/silhouettes.js';
 
 afterEach(() => {
@@ -248,6 +248,12 @@ describe('brancherMulti', () => {
     multi.arreter();
     expect(fenetre.cancelAnimationFrame).toHaveBeenCalled();
     expect(simulerAutres(3, 0)).toHaveLength(3);
+    // chacun son signe, 2,5 s toutes les 9 s, en décalé
+    const vues = Array.from({ length: 4 }, () => ({ v: new Array(6) }));
+    simulerDans(vues, 4, 0);
+    expect(vues.map((x) => x.signe)).toEqual(['salut', 'regarde', 'bravo', 'suivre']);
+    simulerDans(vues, 4, 8);
+    expect(vues.map((x) => x.signe)).toEqual([null, null, 'bravo', 'suivre']);
     expect([2, 4, 10, 16, 30].map((d) => netteteNom(d))).toEqual([1, 1, 0.5, 0, 0]);
     expect([eclatSigne(null, 0), eclatSigne({ depuis: 0 }, 0), eclatSigne({ depuis: 0 }, 500), eclatSigne({ depuis: 0 }, 2000)]).toEqual([1, 2.2, 1.6, 1]);
   });
