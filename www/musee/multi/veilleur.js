@@ -38,6 +38,23 @@ export function foyerDuVeilleur(THREE, racine) {
   };
 }
 
+// Le GLB de l'atelier est quantifié (KHR_mesh_quantization) : positions en entiers, échelle portée par le nœud.
+// On repasse position et normale en flottants avant d'y cuire la matrice, sinon les mètres retombent en entiers.
+export function enFlottants(THREE, geometrie) {
+  for (const nom of ['position', 'normal']) {
+    const a = geometrie.getAttribute(nom);
+    if (!a || a.array instanceof Float32Array) continue;
+    const f = new Float32Array(a.count * 3);
+    for (let k = 0; k < a.count; k++) {
+      f[k * 3] = a.getX(k);
+      f[k * 3 + 1] = a.getY(k);
+      f[k * 3 + 2] = a.getZ(k);
+    }
+    geometrie.setAttribute(nom, new THREE.BufferAttribute(f, 3));
+  }
+  return geometrie;
+}
+
 /**
  * Découpe la scène du GLB en pièces : { membre, geometrie (dans le repère de son articulation), materiau, pivot
  * (articulation dans le repère du personnage) }. Un maillage hors des MEMBRES appartient au corps.
@@ -54,7 +71,7 @@ export function piecesDuVeilleur(THREE, racine) {
     const versArticulation = articulation.matrixWorld.clone().invert().multiply(o.matrixWorld);
     pieces.push({
       membre: articulation === racine ? 'corps' : articulation.name,
-      geometrie: o.geometry.clone().applyMatrix4(versArticulation),
+      geometrie: enFlottants(THREE, o.geometry.clone()).applyMatrix4(versArticulation),
       materiau: Array.isArray(o.material) ? o.material[0] : o.material,
       pivot: new THREE.Matrix4().multiplyMatrices(versRacine, articulation.matrixWorld),
     });

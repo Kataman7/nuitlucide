@@ -31,6 +31,26 @@ describe('le Veilleur de l’atelier pour les autres visiteurs', () => {
     expect(pieces[0].materiau.name).toBe('teinte');
   });
 
+  it('garde ses dimensions quand le modèle est quantifié (positions en entiers, échelle sur le nœud)', () => {
+    const racine = new THREE.Group();
+    const jambe = new THREE.Group();
+    jambe.name = 'jambe-gauche';
+    jambe.position.set(-0.1, 0.8, 0);
+    // une jambe de 0,8 m : des entiers de -8 000 à 0, et l'échelle 1/10 000 sur le nœud du maillage
+    const geometrie = new THREE.BufferGeometry();
+    geometrie.setAttribute('position', new THREE.BufferAttribute(new Int16Array([0, 0, 0, 1000, -8000, 0, 0, -8000, 1000]), 3));
+    geometrie.setAttribute('normal', new THREE.BufferAttribute(new Int8Array([0, 0, 127, 0, 0, 127, 0, 0, 127]), 3, true));
+    const maillage = new THREE.Mesh(geometrie, new THREE.MeshStandardMaterial({ name: 'fixe' }));
+    maillage.scale.setScalar(0.0001);
+    jambe.add(maillage);
+    racine.add(jambe);
+    const [piece] = piecesDuVeilleur(THREE, racine);
+    piece.geometrie.computeBoundingBox();
+    const taille = piece.geometrie.boundingBox.getSize(new THREE.Vector3());
+    expect([taille.x, taille.y, taille.z].map((n) => Number(n.toFixed(3)))).toEqual([0.1, 0.8, 0.1]);
+    expect(piece.geometrie.getAttribute('normal').getZ(0)).toBeCloseTo(1, 2);
+  });
+
   it('dessine tous les visiteurs en une dizaine d’instances, teintés chacun de sa couleur, et éclairés par la lampe', () => {
     const eclaires = [];
     const v = creerVeilleurs(THREE, piecesDuVeilleur(THREE, veilleurFactice()), { eclairer: (m) => eclaires.push(m.name) });
