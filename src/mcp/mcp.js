@@ -12,8 +12,10 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
+import { pageBranchement, texteBranchement } from '../render/branchement.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
 import { texteMur } from '../render/exposition.js';
+import { isTerminalClient, sendText } from '../render/negotiate.js';
 import { accorder, composer, creerExposition, REFUS_EXPOSITION, routesExposition } from './exposition.js';
 import { chargerMusee, normaliser } from './musee.js';
 import { adresseRelais, creerPilote, REFUS_PILOTE } from './pilote.js';
@@ -397,6 +399,12 @@ export function mountMcp(app, { logger, musee = chargerMusee({ logger }), souven
     }
   });
   const nonAutorise = (_req, res) => erreur(res, 405, 'Méthode non autorisée : utilise POST /mcp');
-  app.get('/mcp', nonAutorise);
+  // Un humain qui ouvre l'adresse apprend à s'y brancher. Un client MCP, lui, annonce
+  // text/event-stream quand il demande un flux : ce serveur sans état n'en offre pas.
+  app.get('/mcp', (req, res) => {
+    if (!req.headers['user-agent'] || String(req.headers.accept ?? '').includes('text/event-stream')) return nonAutorise(req, res);
+    if (isTerminalClient(req)) return sendText(res, texteBranchement(adresse));
+    return res.set('Vary', 'Accept, User-Agent').type('html').send(pageBranchement(adresse));
+  });
   app.delete('/mcp', nonAutorise);
 }
