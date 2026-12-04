@@ -54,21 +54,62 @@ export function creerTirage(n, alea = (k) => crypto.getRandomValues(new Uint32Ar
   };
 }
 
-// la file des voix : une seule à la fois ; rend la voix à jouer maintenant, ou null
+// les priorités des voix (la plus forte passe d'abord) ; « essentielles » ne garde que le réveil des œuvres et les
+// grands moments (accueil, final)
+export const PRIORITES = ['reveil', 'evenement', 'conservateur', 'croupier', 'radio', 'chuchotement'];
+const ESSENTIELLES = new Set(['reveil', 'evenement']);
+const ATTENTE_MAX = 3;
+
+// la priorité d'une voix de voix.json d'après son déclencheur
+export function prioriteDe(son) {
+  const type = son?.declencheur?.type;
+  if (type === 'oeuvre') return 'reveil';
+  if (type === 'evenement') return ['entree-avec-son', 'final-1639', 'code-1639', 'tous-reveilles'].includes(son.declencheur.cle) ? 'evenement' : 'conservateur';
+  if (type === 'radio') return 'radio';
+  if (type === 'endormie') return 'chuchotement';
+  if (type === 'croupier') return 'croupier';
+  return 'conservateur';
+}
+
+export function voixPermise(priorite, niveau = 'toutes') {
+  if (niveau === 'aucune') return false;
+  return niveau !== 'essentielles' || ESSENTIELLES.has(priorite);
+}
+
+// la file des voix : une seule à la fois, la plus prioritaire d'abord ; 3 en attente au plus (la moins prioritaire
+// tombe) ; un chuchotement ne fait jamais la queue derrière une autre voix
 export function creerFileVoix() {
-  const attente = [];
+  let attente = [];
   let courante = null;
+  const rang = (v) => {
+    const r = PRIORITES.indexOf(v.priorite);
+    return r < 0 ? PRIORITES.length : r;
+  };
   return {
     ajouter(v) {
+      if (v.priorite === 'chuchotement' && (courante || attente.length)) return false;
       attente.push(v);
+      attente.sort((a, b) => rang(a) - rang(b));
+      if (attente.length > ATTENTE_MAX) attente = attente.slice(0, ATTENTE_MAX);
+      return attente.includes(v);
+    },
+    retirer(v) {
+      const n = attente.length;
+      attente = attente.filter((x) => x !== v);
+      return attente.length < n;
     },
     // à appeler à chaque instant t (s) : termine la voix finie, commence la suivante
     suivante(t) {
       if (courante && t >= courante.fin) courante = null;
       if (courante || attente.length === 0) return null;
       const v = attente.shift();
-      courante = { ...v, fin: t + (v.son.duree ?? 3) };
+      courante = v;
+      v.fin = t + (v.son.duree ?? 3);
       return courante;
+    },
+    // la voix en cours se termine maintenant (arrêtée par son module)
+    finir() {
+      courante = null;
     },
     get courante() {
       return courante;
@@ -90,7 +131,7 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
   const busAmbiance = contexte.createGain();
   busAmbiance.connect(maitre);
   const file = creerFileVoix();
-  const st = { coupe: false, volume: 1, ambiance: null, cleAmbiance: null };
+  const st = { coupe: false, volume: 1, ambiance: null, cleAmbiance: null, niveau: 'toutes' };
 
   const charger = (url) => {
     if (!tampons.has(url)) {
@@ -166,10 +207,41 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
       return !lecteur.couper(!st.coupe);
     },
     // une voix (avec son sous-titre) : dans la file, jamais par-dessus une autre
+    // le réglage « Voix » : toutes, essentielles ou aucune
+    niveau(v) {
+      if (['toutes', 'essentielles', 'aucune'].includes(v)) st.niveau = v;
+      return st.niveau;
+    },
     dire(son, options = {}) {
       if (!son) return false;
-      file.ajouter({ son, ...options });
-      return true;
+      const priorite = options.priorite ?? prioriteDe(son);
+      if (!voixPermise(priorite, st.niveau)) return false;
+      return file.ajouter({ son, ...options, priorite });
+    },
+    // pour les modules (croupier, bancs) : dire(url | { url, texte, duree, volume, priorite }, options). Rend une
+    // promesse tenue au début de la lecture (null si la voix ne passe pas), qui a aussi pause() pour l'arrêter.
+    direExterne(arg, options = {}) {
+      const son = typeof arg === 'string' ? { url: arg, ...options } : { ...arg, ...options };
+      let item = null;
+      let demarrer = null;
+      const debut = new Promise((ok) => {
+        demarrer = ok;
+      });
+      const priorite = son.priorite ?? 'conservateur';
+      if (son.url && voixPermise(priorite, st.niveau)) {
+        item = { son: { texte: son.texte ?? null, volume: son.volume ?? 1, url: son.url, duree: son.duree ?? null }, priorite, demarrer };
+        if (!file.ajouter(item)) item = null;
+      }
+      if (!item) demarrer(null);
+      debut.pause = () => {
+        if (!item) return;
+        if (!file.retirer(item) && file.courante === item) {
+          item.lecture?.source?.stop?.();
+          file.finir();
+        }
+        demarrer(null);
+      };
+      return debut;
     },
     direCle(cle, options = {}) {
       const liste = index.get(cle);
@@ -219,7 +291,12 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
       }
       const v = file.suivante(horloge());
       if (v) {
-        void jouer(v.son, { position: v.position ?? null });
+        void jouer(v.son, { position: v.position ?? null }).then((lecture) => {
+          v.lecture = lecture;
+          // une voix sans durée connue (module) : celle du fichier décodé
+          if (lecture && !v.son.duree && lecture.source?.buffer?.duration) v.fin = horloge() + lecture.source.buffer.duration;
+          v.demarrer?.(lecture);
+        });
         montrerSousTitre(v.son.texte);
         busAmbiance.gain.setTargetAtTime(BAISSE_VOIX, contexte.currentTime, 0.2);
       } else if (!file.occupee) {
@@ -237,7 +314,8 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
 
 // Quand jouer quoi (bible sonore) : salle (première entrée, et son ambiance), réveil d'une œuvre (sa voix, placée,
 // et le carillon), dix réveils, tous, lucioles, final, lampe, pas, premiers pas, relance, radio, chuchotements.
-export const REGLES = { pasMarche: 0.55, pasCourse: 0.9, premiersPas: 3, relance: 60, radio: [240, 360], chuchote: [20, 40], porteeChuchote: 8 };
+// des temps de repos : la radio toutes les 5 à 8 minutes, des chuchotements rares, la relance après 90 s sans réveil
+export const REGLES = { pasMarche: 0.55, pasCourse: 0.9, premiersPas: 3, relance: 90, radio: [300, 480], chuchote: [45, 90], porteeChuchote: 6 };
 
 export function creerDeclencheurs(lecteur, { alea = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n, regles = REGLES } = {}) {
   const st = { salles: new Set(), reveils: 0, pas: 0, variante: 0, marche: 0, premiersPas: false, sansReveil: 0, radio: 0, prochainChuchote: new Map(), lucioles: 0, temps: 0 };

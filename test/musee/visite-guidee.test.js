@@ -32,7 +32,7 @@ describe('les visites guidées dans la page', () => {
   it('se lisent sans script : chaque étape dit la phrase du gardien puis mène à l’œuvre', () => {
     const html = renderVisitesGuidees(visites, musee);
     expect(html).toContain('<h2 id="titre-visites" data-i18n="visitesTitre">Suivre une visite guidée</h2>');
-    expect(html).toContain('<span class="visite-guidee-titre">Soigner le monde</span> · 8 œuvres');
+    expect(html).toContain('<span class="visite-guidee-titre">Soigner le monde</span> · 8 étapes');
     expect(html).toContain(`href="#oeuvre-${soigner.etapes[0].oeuvre}"`);
     expect(html).toContain('data-suivre="soigner-le-monde" data-i18n="suivreVisite" hidden');
     expect(renderVisitesGuidees([], musee)).toBe('');
@@ -44,7 +44,9 @@ describe('les visites guidées dans la page', () => {
     const parcours = lireParcours(document);
     expect([...parcours.keys()]).toEqual(visites.map((v) => v.id));
     const premiere = parcours.get('soigner-le-monde').etapes[0];
-    expect({ ...premiere, transition: simple(premiere.transition) }).toEqual(soigner.etapes[0]);
+    expect({ ...premiere, transition: simple(premiere.transition) }).toEqual({ cible: `oeuvre-${soigner.etapes[0].oeuvre}`, transition: soigner.etapes[0].transition });
+    // Une étape de salle vise la salle entière.
+    expect(parcours.get('jury').etapes.at(-1).cible).toBe('salle-baie');
   });
 });
 

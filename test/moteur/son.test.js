@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BAISSE_VOIX, chargerVoix, choisirParId, creerDeclencheurs, creerFileVoix, creerSon, creerTirage, indexerSons, REGLES } from '../../www/musee/moteur/son.js';
+import { BAISSE_VOIX, chargerVoix, choisirParId, creerDeclencheurs, creerFileVoix, creerSon, creerTirage, indexerSons, prioriteDe, REGLES, voixPermise } from '../../www/musee/moteur/son.js';
 
 const son = (id, type, cle, extra = {}) => ({ id, declencheur: cle ? { type, cle } : { type }, url: `/a/${id}.mp3`, duree: 2, volume: 0.8, spatial: false, texte: null, ...extra });
 const MANIFESTE = {
@@ -248,7 +248,7 @@ describe('quand jouer quoi', () => {
     expect(l.direCle.mock.calls.filter(([c]) => c === 'evenement:premiers-pas')).toHaveLength(1);
   });
 
-  it('relance après une minute sans réveil, radio toutes les 4 à 6 minutes, chuchotements des œuvres proches', () => {
+  it('relance après un long moment sans réveil, radio toutes les 5 à 8 minutes, chuchotements rares des œuvres proches', () => {
     const l = fauxLecteur();
     const d = creerDeclencheurs(l, { alea: () => 0 });
     for (let i = 0; i < REGLES.relance; i++) d.attendre(1);
@@ -269,7 +269,7 @@ describe('quand jouer quoi', () => {
     expect(chuchotes()[0][1]).toEqual({ position: proche.centre });
     d.attendre(1, [proche]);
     expect(chuchotes()).toHaveLength(1);
-    for (let i = 0; i < 20; i++) d.attendre(1, [proche]);
+    for (let i = 0; i < REGLES.chuchote[0]; i++) d.attendre(1, [proche]);
     expect(chuchotes()).toHaveLength(2);
     expect(chuchotes()[1][0]).toBe(chuchotes()[0][0]);
   });
@@ -279,5 +279,77 @@ describe('quand jouer quoi', () => {
     const d = creerDeclencheurs(l);
     for (let i = 0; i < 400; i++) d.attendre(1, [{ id: 'a', centre: {}, distance: 1 }]);
     expect(l.dire).not.toHaveBeenCalled();
+  });
+});
+
+describe('une voix à la fois, par priorité', () => {
+  const voix = (priorite, duree = 2) => ({ son: { duree, texte: priorite }, priorite });
+
+  it('la plus prioritaire d’abord, trois en attente au plus, pas de chuchotement en file', () => {
+    const f = creerFileVoix();
+    const radio = voix('radio');
+    expect(f.ajouter(radio)).toBe(true);
+    expect(f.ajouter(voix('chuchotement'))).toBe(false);
+    f.ajouter(voix('conservateur'));
+    f.ajouter(voix('reveil'));
+    expect(f.ajouter(voix('croupier'))).toBe(true);
+    // la radio, la moins prioritaire, est tombée
+    expect(f.retirer(radio)).toBe(false);
+    expect(f.suivante(0).priorite).toBe('reveil');
+    expect(f.suivante(1)).toBeNull();
+    f.finir();
+    expect(f.suivante(1).priorite).toBe('conservateur');
+    expect(f.ajouter({ son: {}, priorite: 'inconnue' })).toBe(true);
+  });
+
+  it('range les voix de voix.json et suit le réglage « Voix »', () => {
+    expect(prioriteDe({ declencheur: { type: 'oeuvre', cle: 'x' } })).toBe('reveil');
+    expect(prioriteDe({ declencheur: { type: 'evenement', cle: 'final-1639' } })).toBe('evenement');
+    expect(prioriteDe({ declencheur: { type: 'evenement', cle: 'relance' } })).toBe('conservateur');
+    expect(prioriteDe({ declencheur: { type: 'radio' } })).toBe('radio');
+    expect(prioriteDe({ declencheur: { type: 'endormie' } })).toBe('chuchotement');
+    expect(prioriteDe({ declencheur: { type: 'croupier' } })).toBe('croupier');
+    expect(prioriteDe(null)).toBe('conservateur');
+    expect(voixPermise('radio', 'toutes')).toBe(true);
+    expect(voixPermise('radio', 'essentielles')).toBe(false);
+    expect(voixPermise('reveil', 'essentielles')).toBe(true);
+    expect(voixPermise('reveil', 'aucune')).toBe(false);
+  });
+
+  it('le lecteur filtre selon le niveau, et les modules passent par la même file', async () => {
+    const contexte = fauxContexte();
+    let t = 0;
+    const sousTitre = document.createElement('p');
+    const s = creerSon({ contexte, manifeste: MANIFESTE, sousTitre, envoyer: envoyerFaux, horloge: () => t });
+    expect(s.niveau('essentielles')).toBe('essentielles');
+    expect(s.niveau('nimporte')).toBe('essentielles');
+    expect(s.direCle('salle:sante')).toBe(false);
+    const nul = s.direExterne('/croupier.mp3', { priorite: 'croupier' });
+    await expect(nul).resolves.toBeNull();
+    nul.pause();
+    s.niveau('toutes');
+    const croupier = s.direExterne({ url: '/croupier.mp3', texte: 'Faites vos jeux.' }, { priorite: 'croupier' });
+    s.direCle('salle:sante');
+    // la salle (conservateur) passe avant le croupier
+    s.maj(null);
+    expect(sousTitre.textContent).toBe('La salle de la santé.');
+    t = 3;
+    s.maj(null);
+    expect(sousTitre.textContent).toBe('Faites vos jeux.');
+    const lecture = await croupier;
+    expect(lecture).toBeTruthy();
+    // pause : la voix s'arrête et la file se libère
+    croupier.pause();
+    expect(s.parle).toBe(false);
+    // une voix arrêtée tout de suite ne joue pas, et une voix en attente se retire de la file
+    const premiere = s.direExterne('/b.mp3');
+    const seconde = s.direExterne('/c.mp3');
+    s.maj(null);
+    premiere.pause();
+    await expect(premiere).resolves.toBeNull();
+    seconde.pause();
+    await expect(seconde).resolves.toBeNull();
+    expect(s.parle).toBe(false);
+    expect(s.direExterne({})).toBeInstanceOf(Promise);
   });
 });
