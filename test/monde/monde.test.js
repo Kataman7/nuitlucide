@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { creerBancs, creerBorneSouvenir, creerMurSouvenirs, geometrieBanc } from '../../www/musee/monde/mobilier.js';
-import { chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
+import { ACTIONS_BORNE, chargerImagesTerre, chargerTexturesMonde, chaufferHorsChamp, TEXTURES_TERRE, creerModuleMonde, envoyerTextures, poser, TOTAL_SOUVENIRS } from '../../www/musee/monde/monde.js';
 import { RAYON_TERRE } from '../../www/musee/monde/orbite.js';
 import { creerTorche } from '../../www/musee/moteur/torche.js';
 
@@ -365,6 +365,10 @@ describe('chargerTexturesMonde', () => {
     expect(t.ciel.colorSpace).toBe(THREE.SRGBColorSpace);
     expect(t.retourne).toBe(true);
     expect(t.cicatrices).toBe(true);
+    // convention de l'atelier : A = eau, G = nuages, lumières déjà nettoyées
+    expect(t.alphaEau).toBe(true);
+    expect(t.nuages).toBe(true);
+    expect(t.seuilLumieres[0]).toBeLessThan(0.1);
     const sansCiel = await chargerTexturesMonde({}, { jour: 'j.ktx2', masques: 'm.ktx2' }, async () => ({ KTX2Loader }));
     expect(sansCiel.ciel).toBeNull();
   });
@@ -514,5 +518,82 @@ describe('entrée en scène sans image figée', () => {
     const ajouter = vi.fn();
     expect(await poser({}, g, ajouter)).toBe(true);
     expect(ajouter).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('retours de Gaspard : voix, manette, carnet', () => {
+  it('le conservateur ne parle qu’une fois par banc et par visite', () => {
+    const ctx = fauxCtx();
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    const banc = ctx.interactions.liste.get('monde:banc:baie-2');
+    banc.action();
+    expect(m.etat.sousTitre.element.hidden).toBe(false);
+    ctx.assise.rendre();
+    banc.action();
+    expect(m.etat.sousTitre.element.hidden).toBe(true);
+    ctx.assise.rendre();
+    // un autre banc : une autre phrase
+    ctx.interactions.liste.get('monde:banc:baie-1').action();
+    expect(m.etat.sousTitre.element.hidden).toBe(false);
+    m.demonter();
+  });
+
+  it('assis, la manette du téléphone n’offre que « Se lever »', () => {
+    const ctx = fauxCtx();
+    ctx.manette = { contexte: vi.fn() };
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    ctx.interactions.liste.get('monde:banc:galerie-1').action();
+    const c = ctx.manette.contexte.mock.calls[0][0];
+    expect(c.mode).toBe('banc');
+    expect(c.actions).toEqual([{ id: 'se-lever', libelle: 'Se lever' }]);
+    c.surAction('autre');
+    expect(ctx.assise.rendre).not.toHaveBeenCalled();
+    c.surAction('se-lever');
+    expect(ctx.assise.rendre).toHaveBeenCalledTimes(1);
+    m.demonter();
+  });
+
+  it('à la borne, la manette parcourt les choix et choisit, en ids et libellés courts', async () => {
+    for (const a of ACTIONS_BORNE) {
+      expect(a.id).toMatch(/^[a-z0-9-]{1,20}$/);
+      expect(a.libelle.length).toBeLessThanOrEqual(24);
+    }
+    expect(ACTIONS_BORNE.length).toBeLessThanOrEqual(8);
+    const ctx = fauxCtx();
+    ctx.manette = { contexte: vi.fn() };
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5 });
+    m.monter(ctx);
+    const p = await m.ouvrirBorne();
+    const c = ctx.manette.contexte.mock.calls.at(-1)[0];
+    expect(c.mode).toBe('borne');
+    expect(c.actions).toBe(ACTIONS_BORNE);
+    expect(document.activeElement.textContent).toBe('Les océans');
+    c.surAction('choisir');
+    expect(p.parcours.rang).toBe(1);
+    c.surAction('inconnue');
+    c.surAction('retour');
+    expect(p.parcours.rang).toBe(0);
+    p.fermer();
+    c.surAction('choix-suivant');
+    m.demonter();
+  });
+
+  it('un souvenir déposé débloque le succès « souvenir-depose » du carnet', async () => {
+    const ctx = fauxCtx();
+    const debloquer = vi.fn();
+    const importer = vi.fn(async () => ({ succes: { debloquer } }));
+    const m = creerModuleMonde({ feuille: null, envoyer: fauxFetch(), fenetre: window, doc: document, alea: () => 0.5, importer });
+    m.monter(ctx);
+    const p = await m.ouvrirBorne();
+    [...p.element.querySelectorAll('button')].find((b) => b.textContent === 'Les océans').click();
+    [...p.element.querySelectorAll('button')].find((b) => b.textContent === 'Écrire mon souvenir').click();
+    await p.envoi;
+    await attendre();
+    await attendre();
+    expect(importer).toHaveBeenCalledWith('/succes.js');
+    expect(debloquer).toHaveBeenCalledWith('souvenir-depose');
+    m.demonter();
   });
 });

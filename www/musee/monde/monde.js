@@ -13,6 +13,14 @@ import { chargerRepliques, creerSousTitre, creerSuite, creerVoix, indexerRepliqu
 import { chargerChoix, chargerSouvenirs, monterBorne } from './souvenir.js';
 
 export const HAUTEUR_YEUX = 1.62;
+// la borne sur la manette du téléphone : quatre gros boutons (ids de 20 caractères au plus, libellés de 24)
+export const ACTIONS_BORNE = [
+  { id: 'choix-precedent', libelle: 'Choix précédent' },
+  { id: 'choix-suivant', libelle: 'Choix suivant' },
+  { id: 'choisir', libelle: 'Choisir', style: 'principal' },
+  { id: 'retour', libelle: 'Retour' },
+];
+const ACTION_BORNE = { 'choix-precedent': 'precedent', 'choix-suivant': 'suivant', choisir: 'valider', retour: 'retour' };
 export const TOTAL_SOUVENIRS = 40;
 const FERMEE = { id: 'monde-borne-fermee', texte: 'L’exposition ouvre dans un instant. Le conservateur range encore les cartels.' };
 const TRANSCODEUR = '/vendor/three/addons/libs/basis/';
@@ -52,7 +60,8 @@ export async function chargerTexturesMonde(renderer, entree, importer = (s) => i
   jour.colorSpace = 'srgb';
   if (ciel) ciel.colorSpace = 'srgb';
   // KTX2 : la première ligne est le nord, sans retournement
-  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices) };
+  // convention de l'atelier : A = eau (sauf alpha: 'terre'), G = nuages, R = lumières déjà nettoyées
+  return { jour, masques, ciel, retourne: true, cicatrices: Boolean(entree.cicatrices), nuages: entree.nuages !== false, alphaEau: entree.alpha !== 'terre', seuilLumieres: [0.04, 0.6] };
 }
 
 // envoie au GPU (par la file du moteur) les textures d'un objet, une seule fois chacune
@@ -164,7 +173,13 @@ export function creerModuleMonde({
         st.voix.arreter();
       },
     });
-    dire(st.suite.suivante(banc.zone === 'baie' ? 'baie' : 'galerie'));
+    // la manette du téléphone n'offre plus qu'un geste : se lever
+    ctx.manette?.contexte?.({ mode: 'banc', titre: 'Assis face à la Terre', actions: [{ id: 'se-lever', libelle: 'Se lever' }], surAction: (id) => id === 'se-lever' && ctx.assise.rendre?.() });
+    // le conservateur ne parle qu'une fois par banc et par visite
+    if (!st.bancsDits.has(banc.id)) {
+      st.bancsDits.add(banc.id);
+      dire(st.suite.suivante(banc.zone === 'baie' ? 'baie' : 'galerie'));
+    }
     return true;
   }
 
@@ -235,6 +250,13 @@ export function creerModuleMonde({
     });
     doc.exitPointerLock?.();
     dire(st.suite.suivante('souvenir-futur'));
+    // la manette du téléphone : parcourir les choix et choisir, en gros boutons
+    ctx.manette?.contexte?.({
+      mode: 'borne',
+      titre: 'Ton souvenir du futur',
+      actions: ACTIONS_BORNE,
+      surAction: (id) => st?.panneau?.action(ACTION_BORNE[id] ?? ''),
+    });
     st.panneau = monterBorne(st.calque, {
       ...st.choix,
       envoyer,
@@ -244,6 +266,11 @@ export function creerModuleMonde({
         st.souvenirsMur = [s, ...avant.filter((x) => x.id !== s.id)];
         st.mur?.afficher(st.souvenirsMur);
         dire(st.suite.suivante('souvenir-futur-merci'));
+        // le carnet de visite : « Ton souvenir au mur »
+        void Promise.resolve()
+          .then(() => (importer ?? ((u) => import(/* @vite-ignore */ u)))('/succes.js'))
+          .then((m) => m?.succes?.debloquer?.('souvenir-depose'))
+          .catch(() => {});
       },
       surFermer: () => {
         st.panneau = null;
@@ -381,6 +408,7 @@ export function creerModuleMonde({
         temps: 0,
         cible: guerison(0, TOTAL_SOUVENIRS),
         dejaVenu: false,
+        bancsDits: new Set(),
         texturesDemandees: false,
         dernierEvenement: null,
         aChauffer,
