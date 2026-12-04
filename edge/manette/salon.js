@@ -1,7 +1,7 @@
 // Un salon de manette = un Durable Object, créé près de l'écran qui l'ouvre.
 // Les sockets sont « hibernables » : entre deux messages, le salon ne coûte rien,
 // et l'état utile (rôle, numéro du téléphone, prochain numéro) voyage avec chaque socket.
-import { TELEPHONES_MAX, codeValide, debit, lireEcran, lireTelephone, tropGros } from './protocole.js';
+import { TAILLE_MAX_ECRAN, TAILLE_MAX_MESSAGE, TELEPHONES_MAX, codeValide, debit, lireEcran, lireTelephone, tropGros } from './protocole.js';
 
 const envoyer = (ws, message) => {
   try {
@@ -81,11 +81,12 @@ export class SalonManette {
   }
 
   webSocketMessage(ws, donnees) {
-    if (tropGros(donnees)) return fermer(ws, 1009, 'message trop gros');
     const qui = ws.deserializeAttachment();
+    if (tropGros(donnees, qui?.role === 'ecran' ? TAILLE_MAX_ECRAN : TAILLE_MAX_MESSAGE)) return fermer(ws, 1009, 'message trop gros');
     if (qui?.role === 'ecran') {
-      const vibration = lireEcran(donnees);
-      if (vibration) for (const tel of this.telephones()) envoyer(tel, vibration);
+      // une vibration, ou les boutons de la manette contextuelle, pour chaque téléphone du salon
+      const message = lireEcran(donnees);
+      if (message) for (const tel of this.telephones()) envoyer(tel, message);
       return undefined;
     }
     if (!this.debits.has(ws)) this.debits.set(ws, debit(undefined, this.horloge));
