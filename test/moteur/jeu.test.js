@@ -737,3 +737,22 @@ describe('lancerJeu : le carnet de visite', () => {
     await new Promise((r) => setTimeout(r, 0));
   });
 });
+
+describe('lancerJeu : les visites thématiques', () => {
+  it('/musee/?parcours=<id> mène d’œuvre en salle, avec la phrase du gardien', async () => {
+    const fenetre = fausseFenetre({ search: '?parcours=jury' });
+    const visites = [{ id: 'jury', titre: 'La visite du jury', etapes: [{ oeuvre: 'tuile-mer-2034', transition: 'La mer.' }, { salle: 'espace', transition: 'L’espace.' }] }];
+    fenetre.fetch = vi.fn(async (url) => ({ ok: true, json: async () => (String(url) === '/api/musee' ? { salles: [], oeuvres: [], editions: [], visites } : { total: 1 }) }));
+    const { jeu, fenetre: f, images } = lancer({ fenetre });
+    await jeu.fiches;
+    images(2);
+    expect(jeu.guidage.proposition).toMatchObject({ id: 'tuile-mer-2034', transition: 'La mer.' });
+    clavier(f, 'keydown', 'Enter');
+    expect(jeu.guidage.proposition).toMatchObject({ salle: 'espace' });
+    clavier(f, 'keydown', 'Enter');
+    images(1);
+    const finale = jeu.salles.plan.places.find((s) => s.id === 'espace');
+    expect(jeu.moteur.camera.position.z).toBeLessThan(finale.z1);
+    expect(jeu.moteur.camera.position.z).toBeGreaterThan(finale.z0);
+  });
+});
