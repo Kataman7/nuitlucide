@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import creerModuleMulti, { DUREE_OEUVRES, signeDe } from '../../www/musee/multi/module.js';
+import creerModuleMulti, { DUREE_OEUVRES, URL_ASSETS, chargerVeilleur, signeDe } from '../../www/musee/multi/module.js';
+import { veilleurFactice } from './outils/veilleur-factice.js';
 import { brancherMulti } from '../../www/musee/multi/multi.js';
 
 afterEach(() => {
@@ -73,6 +74,68 @@ describe('le musée partagé comme module du moteur', () => {
     expect(recu.oeuvres()).toEqual([{ n: 2 }]);
     expect(lectures).toBe(2);
     m.demonter();
+  });
+
+  it('charge le Veilleur par les chargeurs du moteur et l’éclaire par sa lampe, s’il est dans le manifeste', async () => {
+    const appels = [];
+    const modele = new THREE.Group();
+    const importer = async (url) =>
+      url === URL_ASSETS
+        ? { creerChargeurs: async (r) => (appels.push(['chargeurs', r]), { gltf: { loadAsync: async (u) => (appels.push(['glb', u]), { scene: modele }) } }) }
+        : { installerTorche: (m, t) => appels.push(['torche', m, t]) };
+    const manifeste = Promise.resolve({ personnages: { veilleur: { glb: 'https://medias.nuitlucide.fr/3d/veilleur.glb' } } });
+    const v = await chargerVeilleur({ manifeste, renderer: 'rendu', torche: 'lampe' }, importer);
+    expect(v.modele).toBe(modele);
+    v.eclairer('matière');
+    expect(appels).toEqual([['chargeurs', 'rendu'], ['glb', 'https://medias.nuitlucide.fr/3d/veilleur.glb'], ['torche', 'matière', 'lampe']]);
+    // pas encore dans le manifeste, ou pas de rendu (téléphone) : on garde les silhouettes, sans rien importer
+    expect(await chargerVeilleur({ manifeste: Promise.resolve({ oeuvres: {} }), renderer: 'rendu' }, importer)).toBeNull();
+    expect(await chargerVeilleur({ manifeste, renderer: null }, importer)).toBeNull();
+    expect(appels).toHaveLength(3);
+  });
+
+  it('avec le vrai client : les silhouettes, puis le Veilleur dès qu’il est chargé (et rien après le démontage)', async () => {
+    const reseau = () => ({ envoyer: () => true, fermer: () => {}, suspendre: () => {}, reprendre: () => {} });
+    const fenetre = { location: { search: '?multi=1' }, innerWidth: 800, innerHeight: 600, addEventListener: () => {}, removeEventListener: () => {} };
+    const monter = (veilleur) => {
+      const scene = new THREE.Scene();
+      const eclaires = [];
+      const m = creerModuleMulti({
+        brancher: (jeu) => brancherMulti(jeu, { reseau, horloge: () => 1000, ajouterJeton: () => {}, debloquerSucces: () => {} }),
+        doc: document,
+        fenetre,
+        veilleur: (ctx) => veilleur(ctx, eclaires),
+      });
+      m.monter({ scene, camera: new THREE.PerspectiveCamera(), joueur: { cap: 0, regard: 0 }, torche: { allumee: false } });
+      return { m, scene, eclaires };
+    };
+    const attendreChargement = () => new Promise((r) => setTimeout(r, 0));
+    const avecModele = async (_ctx, eclaires) => ({ modele: veilleurFactice(), eclairer: (mat) => eclaires.push(mat.name) });
+
+    const a = monter(avecModele);
+    expect(a.scene.getObjectByName('veilleur-corps')).toBeUndefined();
+    await attendreChargement();
+    expect(a.scene.getObjectByName('veilleur-corps')).toBeDefined();
+    expect(a.eclaires).toContain('teinte');
+    expect(a.scene.children.filter((o) => o.name === 'visiteurs')).toHaveLength(1); // les silhouettes sont parties
+    a.m.demonter();
+    expect(a.scene.getObjectByName('veilleur-corps')).toBeUndefined();
+
+    // modèle absent ou en échec : les silhouettes restent
+    const b = monter(async () => null);
+    const c = monter(async () => Promise.reject(new Error('réseau')));
+    await attendreChargement();
+    for (const x of [b, c]) {
+      expect(x.scene.getObjectByName('veilleur-corps')).toBeUndefined();
+      expect(x.scene.children.filter((o) => o.name === 'visiteurs')).toHaveLength(1);
+      x.m.demonter();
+    }
+
+    // démonté avant la fin du chargement : le Veilleur n'est jamais posé
+    const d = monter(avecModele);
+    d.m.demonter();
+    await attendreChargement();
+    expect(d.scene.getObjectByName('veilleur-corps')).toBeUndefined();
   });
 
   it('sans œuvres, réveil ni entrées dans le contexte, il tourne quand même', () => {

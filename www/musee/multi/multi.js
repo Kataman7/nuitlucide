@@ -9,6 +9,7 @@ import { lirePosition } from './protocole.js';
 import { creerRepere, pointVise } from './repere.js';
 import { ouvrirReseau } from './reseau.js';
 import { MAX_AUTRES, creerSilhouettes } from './silhouettes.js';
+import { creerVeilleurs, piecesDuVeilleur } from './veilleur.js';
 
 const VISEE_MS = 200;
 const DUREE_SIGNE = 2500;
@@ -68,7 +69,7 @@ export function brancherMulti(
     annuler = globalThis.clearTimeout?.bind(globalThis),
   } = {},
 ) {
-  const { THREE, scene, camera, doc = globalThis.document, fenetre = globalThis.window, etat, torche, oeuvres = [], reveil, surImage, torchesAutres, tactile = false, calme = false } = jeu;
+  const { THREE, scene, camera, doc = globalThis.document, fenetre = globalThis.window, etat, torche, oeuvres = [], reveil, surImage, torchesAutres, tactile = false, calme = false, veilleur, eclairer } = jeu;
   // ?multi=12 : 11 visiteurs simulés, sans réseau
   const demandes = Number(new URLSearchParams(fenetre?.location?.search ?? '').get('multi')) || 1;
   const simulation = Math.min(demandes, 12) - 1;
@@ -82,11 +83,27 @@ export function brancherMulti(
   const titreDe = (id) => listeOeuvres().find((o) => o.oeuvre.id === id)?.oeuvre.titre;
   const autres = new Map(); // i → { nom, tampon, signe: { e, jusqua } }
   const moi = { i: 0, nom: '', n: 1, hz: tactile ? 5 : 10, envoi: -Infinity, precedent: null, vise: null, visee: -Infinity, communs: new Set() };
-  const silhouettes = creerSilhouettes(THREE, {
+  const teintes = {
     luciole: new THREE.Color(couleurCss(doc, '--luciole', '#d3f06a')).getHex(),
     lampe: new THREE.Color(couleurCss(doc, '--lampe', '#ffd49a')).getHex(),
-  });
-  scene.add(silhouettes.groupe);
+  };
+  // les silhouettes de luciole d'abord ; le Veilleur de l'atelier les remplace dès que son modèle est chargé
+  let avatars = creerSilhouettes(THREE, teintes);
+  scene.add(avatars.groupe);
+  let arrete = false;
+  if (typeof veilleur === 'function') {
+    Promise.resolve()
+      .then(veilleur)
+      .then((modele) => {
+        const pieces = modele && !arrete ? piecesDuVeilleur(THREE, modele) : [];
+        if (!pieces.length) return;
+        const veilleurs = creerVeilleurs(THREE, pieces, { ...teintes, eclairer });
+        avatars.liberer();
+        avatars = veilleurs;
+        scene.add(avatars.groupe);
+      })
+      .catch(() => null); // pas de modèle : les silhouettes restent
+  }
   // « Regarde ici » : l'anneau se pose là où vise la lampe de celui qui fait le signe
   const repere = creerRepere(THREE, { couleur: new THREE.Color(couleurCss(doc, '--luciole', '#d3f06a')).getHex(), calme });
   scene.add(repere.objet);
@@ -101,7 +118,7 @@ export function brancherMulti(
   const montrerRegard = (v, t) => {
     const d = direction(v[3], v[4]);
     const origine = new THREE.Vector3(v[0], v[1] + HAUTEUR_LAMPE, v[2]);
-    const cibles = scene.children.filter((o) => o !== silhouettes.groupe && o !== repere.objet);
+    const cibles = scene.children.filter((o) => o !== avatars.groupe && o !== repere.objet);
     repere.montrer(pointVise(THREE, rayon, origine, new THREE.Vector3(d.x, d.y, d.z), cibles), t);
   };
   const faireSigne = (e) => {
@@ -213,7 +230,7 @@ export function brancherMulti(
     nVues = 0;
     if (simulation) nVues = simulerDans(vues, simulation, t / 1000);
     else autres.forEach(remplir);
-    silhouettes.maj(vues, nVues);
+    avatars.maj(vues, nVues, t);
     // vrai s'il y a quelque chose à animer : le moteur, qui rend à la demande, redessine alors l'image
     let anime = nVues > 0;
     if (repere.maj(t, camera)) anime = true;
@@ -301,7 +318,8 @@ export function brancherMulti(
       liaison?.fermer();
       doc.removeEventListener('visibilitychange', surVisibilite);
       annuler?.(veille);
-      silhouettes.liberer();
+      arrete = true;
+      avatars.liberer();
       repere.liberer();
       etincelles.liberer();
       calque.retirer();

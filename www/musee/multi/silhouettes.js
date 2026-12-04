@@ -64,12 +64,13 @@ export function materiauLueur(THREE, couleur, force = 0.9, mode = 'bord') {
   });
 }
 
-export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, lampe = 0xffd49a } = {}) {
+// corps: false : seulement la lampe et son faisceau (le Veilleur de l'atelier fournit le corps)
+export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, lampe = 0xffd49a, corps: avecCorps = true } = {}) {
   const additif = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-  const corps = new THREE.InstancedMesh(geometrieLuciole(THREE), materiauLueur(THREE, luciole), max);
+  const corps = avecCorps ? new THREE.InstancedMesh(geometrieLuciole(THREE), materiauLueur(THREE, luciole), max) : null;
   // intensité par visiteur (couleur d'instance) : posée dès le départ, le shader ne change plus ensuite
   const eclat = new THREE.Color(1, 1, 1);
-  for (let k = 0; k < max; k++) corps.setColorAt(k, eclat);
+  for (let k = 0; corps && k < max; k++) corps.setColorAt(k, eclat);
   // la lampe tenue : un halo doux, plus grand que l'ampoule, qu'on repère de loin dans le noir
   const lampes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), materiauLueur(THREE, lampe, 1.4, 'coeur'), max);
   // cône ouvert, sommet à l'origine, ouverture vers -Z (l'avant d'une caméra three)
@@ -78,7 +79,8 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
   cone.translate(0, 0, -LONGUEUR_FAISCEAU / 2);
   const faisceaux = new THREE.InstancedMesh(cone, new THREE.MeshBasicMaterial({ color: lampe, opacity: 0.035, side: THREE.DoubleSide, ...additif }), max);
   const groupe = new THREE.Group();
-  for (const m of [corps, lampes, faisceaux]) {
+  const maillages = corps ? [corps, lampes, faisceaux] : [lampes, faisceaux];
+  for (const m of maillages) {
     m.count = 0;
     m.frustumCulled = false; // les instances sont dispersées dans tout le musée
     groupe.add(m);
@@ -108,10 +110,12 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
         const tangage = v[4];
         const allumee = v[5];
         const e = autres[k].eclat ?? 1;
-        corps.setColorAt(k, eclat.setRGB(e, e, e));
         lacetSeul.setFromAxisAngle(axeY, lacet);
-        matrice.compose(p.set(x, y - HAUTEUR_YEUX, z), lacetSeul, un);
-        corps.setMatrixAt(k, matrice);
+        if (corps) {
+          corps.setColorAt(k, eclat.setRGB(e, e, e));
+          matrice.compose(p.set(x, y - HAUTEUR_YEUX, z), lacetSeul, un);
+          corps.setMatrixAt(k, matrice);
+        }
         // la lampe : main droite, un peu sous le regard
         p.set(0.18, HAUTEUR_LAMPE, -0.1).applyQuaternion(lacetSeul);
         p.x += x;
@@ -124,15 +128,15 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
         matrice.compose(p, rotation, allumee ? un : zero);
         faisceaux.setMatrixAt(k, matrice);
       }
-      for (const m of [corps, lampes, faisceaux]) {
+      for (const m of maillages) {
         m.count = n;
         m.instanceMatrix.needsUpdate = true;
       }
-      corps.instanceColor.needsUpdate = true;
+      if (corps) corps.instanceColor.needsUpdate = true;
       return n;
     },
     liberer() {
-      for (const m of [corps, lampes, faisceaux]) {
+      for (const m of maillages) {
         m.geometry.dispose();
         m.material.dispose();
       }
