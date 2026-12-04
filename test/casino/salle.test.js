@@ -101,9 +101,9 @@ describe('formes procédurales', () => {
 
 describe('la salle en 3D', () => {
   const salle = () => creerSalle({ disposition: disposition(), salles: MUSEE.salles, bandes: bandes(MUSEE.salles), creerCanvas: fauxCanvas });
-  it('tient dans le budget : 9 appels de dessin, moins de 30 000 triangles', () => {
+  it('tient dans le budget : 10 appels de dessin, moins de 30 000 triangles', () => {
     const s = salle();
-    expect(s.appelsDeDessin).toBe(9);
+    expect(s.appelsDeDessin).toBe(10);
     let maillages = 0;
     let triangles = 0;
     s.racine.traverse((o) => {
@@ -112,7 +112,8 @@ describe('la salle en 3D', () => {
       const t = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
       triangles += t * (o.isInstancedMesh ? o.count : 1);
     });
-    expect(maillages).toBe(9);
+    expect(maillages).toBe(10);
+    expect(s.racine.getObjectByName('casino-lampes')).toBeTruthy();
     expect(triangles).toBeLessThan(30000);
     s.jeter();
   });
@@ -131,6 +132,11 @@ describe('la salle en 3D', () => {
     expect(aCase.getY(1)).toBeCloseTo(1 - (5 * 176) / 1024);
     s.poserCartes(Array.from({ length: CARTES_MAX + 5 }, () => ({ carte: 1, x: 0, z: 0 })));
     s.poserJetons([{ x: 0, z: 0, n: JETONS_MAX + 3, valeur: 2 }]);
+    // une pile à l'échelle (le bouton du donneur) : plus large, pas plus haute
+    s.poserJetons([{ x: 0, z: 0, n: 1, valeur: 0, echelle: 1.7 }]);
+    s.jetons.getMatrixAt(0, m);
+    expect(new THREE.Vector3().setFromMatrixScale(m).x).toBeCloseTo(1.7);
+    expect(new THREE.Vector3().setFromMatrixScale(m).y).toBeCloseTo(1);
     s.cartes.getMatrixAt(CARTES_MAX - 1, m);
     expect(m.elements[0]).not.toBe(0);
     s.jeter();

@@ -164,7 +164,7 @@ describe('le guide devant une injection de consignes', () => {
     await creerAssistant({ client, urlMcp: 'u' }).repondre(question, historique, 'ip');
     return client.beta.messages.create.mock.calls[0][0];
   };
-  const guidage = { guider_visite: { enabled: false } }; // jamais offert au guide du site
+  const guidage = { guider_visite: { enabled: false }, deposer_souvenir_futur: { enabled: false } }; // jamais offerts au guide du site
   const ferme = { reveiller_souvenir: { enabled: false }, composer_visite_guidee: { enabled: false }, ...guidage };
 
   it('garde ses règles : la question piégée reste une question, sans accès à l’action', async () => {
