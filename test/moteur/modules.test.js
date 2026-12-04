@@ -303,3 +303,40 @@ describe('les voix des modules', () => {
     expect(sans.modules.sons.dire('/x.mp3')).toBeNull();
   });
 });
+
+describe('la manette des modules', () => {
+  it('un module pose sa manette ; ses boutons lui reviennent ; elle s’efface au lever', async () => {
+    const { modules } = monter();
+    let ctx = null;
+    modules.brancher({ nom: 'monde', monter: (c) => (ctx = c) });
+    modules.maj(0.016, new Set());
+    await attendre();
+    expect(modules.manetteModule).toBeNull();
+    const recus = [];
+    const v0 = modules.versionManette;
+    ctx.manette.contexte({ mode: 'banc', titre: 'Banc', actions: [{ id: 'se-lever', libelle: 'Se lever' }, { id: 'x', libelle: 'X', style: 'principal' }], surAction: (id, appui) => recus.push([id, appui]) });
+    expect(modules.versionManette).toBe(v0 + 1);
+    expect(modules.manetteModule).toEqual({ mode: 'banc', titre: 'Banc', actions: [{ id: 'se-lever', libelle: 'Se lever' }, { id: 'x', libelle: 'X', style: 'principal' }] });
+    expect(modules.actionManette('se-lever', true)).toBe(true);
+    expect(modules.actionManette('lampe', true)).toBe(false);
+    expect(recus).toEqual([['se-lever', true]]);
+    // assis puis relevé : retour au mode libre
+    modules.assise.prendre({ position: { x: 0, y: 1.2, z: 0 } });
+    expect(modules.manetteModule).not.toBeNull();
+    modules.assise.rendre();
+    expect(modules.manetteModule).toBeNull();
+    // un contexte sans mode, ou un module en panne, ne casse rien
+    ctx.manette.contexte({ titre: 'sans mode' });
+    expect(modules.manetteModule).toBeNull();
+    ctx.manette.contexte({ mode: 'borne', actions: 'x', surAction: () => {
+      throw new Error('panne');
+    } });
+    expect(modules.manetteModule.actions).toEqual([]);
+    ctx.manette.contexte({ mode: 'borne', actions: [{ id: 'ok', libelle: 'Ok' }], surAction: () => {
+      throw new Error('panne');
+    } });
+    expect(modules.actionManette('ok', true)).toBe(true);
+    ctx.manette.libre();
+    expect(modules.manetteModule).toBeNull();
+  });
+});
