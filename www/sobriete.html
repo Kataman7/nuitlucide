@@ -10,7 +10,8 @@
   <style>
     .sobriete-poids td:not(:first-child), .sobriete-poids th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
     .sobriete-gains { list-style: none; margin: var(--e-5) 0 0; padding: 0; display: grid; gap: var(--e-5); max-width: var(--largeur-cartel); }
-    .sobriete-gains > li { border-top: var(--filet); padding-top: var(--e-4); }
+    .sobriete-gains > li { border-top: var(--filet); padding-top: var(--e-4); min-width: 0; }
+    main p code { overflow-wrap: anywhere; }
     .sobriete-gains h3 { font-size: var(--t-texte); margin: 0 0 var(--e-2); }
     .sobriete-chiffre { font-family: var(--police-titre); font-size: var(--t-titre-3); color: var(--lampe); font-variant-numeric: tabular-nums; margin: 0 0 var(--e-2); }
     .sobriete-preuve { font-size: var(--t-mention); color: var(--brume); margin: var(--e-2) 0 0; }
@@ -39,11 +40,11 @@
           <tr><th scope="row">Accueil, <code>/</code></th><td>147 Ko, 13 fichiers</td><td>5 Ko</td></tr>
           <tr><th scope="row">Visite sans 3D, <code>/visite</code> (40 œuvres)</th><td>195 Ko, 14 fichiers</td><td>6 Ko</td></tr>
           <tr><th scope="row">Musée 3D, écran d’entrée</th><td>146 Ko, 9 fichiers</td><td>3 Ko</td></tr>
-          <tr><th scope="row">Musée 3D, après « Entrer sans le son »</th><td>11 282 Ko, 104 fichiers</td><td>23 Ko</td></tr>
+          <tr><th scope="row">Musée 3D, après «&nbsp;Entrer sans le son&nbsp;»</th><td>11 282 Ko, 104 fichiers</td><td>23 Ko</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Dans les 11 Mo du musée 3D : 7,4 Mo de lumière précalculée pour deux salles (quatre textures compressées pour la carte graphique), 1,8 Mo de volumes 3D et de données, 0,9 Mo pour Three.js et son décodeur de textures, 0,9 Mo d’images des œuvres, 81 Ko de polices. La salle de jeu et la station en orbite, arrivées après minuit, ont ajouté environ 0,5 Mo.</p>
+    <p>Dans les 11 Mo du musée 3D&nbsp;: 7,4 Mo de lumière précalculée pour deux salles (quatre textures compressées pour la carte graphique), 1,8 Mo de volumes 3D et de données, 0,9 Mo pour Three.js et son décodeur de textures, 0,9 Mo d’images des œuvres, 81 Ko de polices. La salle de jeu et la station en orbite, arrivées après minuit, ont ajouté environ 0,5 Mo.</p>
 
     <h2 id="gains">Ce que la nuit a allégé</h2>
     <ol class="sobriete-gains">
@@ -51,60 +52,60 @@
         <h3>La 3D attend qu’on entre</h3>
         <p class="sobriete-chiffre">146 Ko au lieu de 11 Mo</p>
         <p>Three.js, les salles et leur lumière ne se téléchargent qu’au clic sur l’un des deux boutons d’entrée, avec ou sans le son. Qui préfère la visite sans 3D, ou s’arrête à l’entrée, ne paie que 1,3 % du poids.</p>
-        <p class="sobriete-preuve">Preuve : le tableau ci-dessus, et <code>test/musee/poids.test.js</code> qui refuse un premier écran au-delà de 200 Ko.</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: le tableau ci-dessus, et <code>test/musee/poids.test.js</code> qui refuse un premier écran au-delà de 200 Ko.</p>
       </li>
       <li>
         <h3>La deuxième visite est presque gratuite</h3>
         <p class="sobriete-chiffre">11 Mo, puis 23 Ko</p>
-        <p>Les gros fichiers portent leur empreinte dans leur nom et restent un an dans le cache du navigateur : rien n’est jamais retéléchargé tant qu’il n’a pas changé. Les pages, elles, sont revalidées à chaque visite.</p>
-        <p class="sobriete-preuve">Preuve : <code>curl -sI https://medias.nuitlucide.fr/3d/salles/hall/hall.7d0aecd9b0.glb</code> renvoie <code>Cache-Control: public, max-age=31536000, immutable</code>.</p>
+        <p>Les gros fichiers portent leur empreinte dans leur nom et restent un an dans le cache du navigateur&nbsp;: rien n’est jamais retéléchargé tant qu’il n’a pas changé. Les pages, elles, sont revalidées à chaque visite.</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: <code>curl -sI https://medias.nuitlucide.fr/3d/salles/hall/hall.7d0aecd9b0.glb</code> renvoie <code>Cache-Control: public, max-age=31536000, immutable</code>.</p>
       </li>
       <li>
         <h3>La lampe de la visite sans 3D</h3>
         <p class="sobriete-chiffre">−81 % de recalcul des styles</p>
-        <p>La lampe suit le pointeur en réécrivant deux propriétés CSS à chaque image. Héritées, elles obligeaient le navigateur à recalculer les styles de toute la page. Déclarées non héritées, quatre lignes de CSS : le fil principal travaille deux fois moins quand la lampe bouge, pour une image identique au pixel près (SSIM 1,000).</p>
-        <p class="sobriete-preuve">Preuve : mesures alternées avant et après dans <a href="https://github.com/nuit-lucide/nuitlucide/blob/main/greenskill/RESULTATS.md">greenskill/RESULTATS.md</a>, § 3.</p>
+        <p>La lampe suit le pointeur en réécrivant deux propriétés CSS à chaque image. Héritées, elles obligeaient le navigateur à recalculer les styles de toute la page. Déclarées non héritées, quatre lignes de CSS&nbsp;: le fil principal travaille deux fois moins quand la lampe bouge, pour une image identique au pixel près (SSIM 1,000).</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: mesures alternées avant et après dans <a href="https://github.com/nuit-lucide/nuitlucide/blob/main/greenskill/RESULTATS.md">greenskill/RESULTATS.md</a>, § 3.</p>
       </li>
       <li>
         <h3>Le musée 3D se repose quand toi aussi</h3>
         <p class="sobriete-chiffre">−50 % d’images au repos</p>
-        <p>Immobile depuis une seconde et demie, le moteur ne dessine plus qu’une image sur deux : la carte graphique calcule deux fois moins. Au premier mouvement, il reprend aussitôt son rythme. Sa résolution suit aussi la machine : un téléphone modeste dessine moins de pixels qu’un grand écran.</p>
-        <p class="sobriete-preuve">Preuve : <code>www/musee/moteur/</code>, résumé chiffré en direct avec <a href="/musee/?perf=1"><code>/musee/?perf=1</code></a>.</p>
+        <p>Immobile depuis une seconde et demie, le moteur ne dessine plus qu’une image sur deux&nbsp;: la carte graphique calcule deux fois moins. Au premier mouvement, il reprend aussitôt son rythme. Sa résolution suit aussi la machine&nbsp;: un téléphone modeste dessine moins de pixels qu’un grand écran.</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: <code>www/musee/moteur/</code>, résumé chiffré en direct avec <a href="/musee/?perf=1"><code>/musee/?perf=1</code></a>.</p>
       </li>
       <li>
         <h3>Deux polices, latin seulement</h3>
         <p class="sobriete-chiffre">81 Ko</p>
-        <p>Deux familles variables, servies depuis le site et réduites aux caractères latins : toutes les graisses pour le prix de deux fichiers. Aucune police venue d’ailleurs ; le seul script tiers, la garde anti-robots du guide, ne se charge que lorsqu’on écrit au guide.</p>
-        <p class="sobriete-preuve">Preuve : le détail par type de fichier, mesuré avec la commande ci-dessous.</p>
+        <p>Deux familles variables, servies depuis le site et réduites aux caractères latins&nbsp;: toutes les graisses pour le prix de deux fichiers. Aucune police venue d’ailleurs&nbsp;; le seul script tiers, la garde anti-robots du guide, ne se charge que lorsqu’on écrit au guide.</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: le détail par type de fichier, mesuré avec la commande ci-dessous.</p>
       </li>
       <li>
         <h3>Servi depuis l’Europe</h3>
         <p class="sobriete-chiffre">147 ms, puis 42 ms</p>
         <p>Les pages et la 3D partent du centre de données le plus proche du visiteur, au lieu de traverser l’Atlantique. Premier octet de <code>/musee/</code> mesuré depuis Paris, avant et après.</p>
-        <p class="sobriete-preuve">Preuve : <a href="https://github.com/nuit-lucide/nuitlucide#hébergement">README, « Hébergement »</a>.</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: <a href="https://github.com/nuit-lucide/nuitlucide#hébergement">README, «&nbsp;Hébergement&nbsp;»</a>.</p>
       </li>
       <li>
         <h3>Les pages ne se retéléchargent plus</h3>
         <p class="sobriete-chiffre">41 Ko, puis 6 Ko</p>
-        <p>En mesurant pour cette page, on a vu que les pages HTML perdaient en route leur empreinte de version (ETag) : le navigateur ne pouvait pas demander « a-t-elle changé ? » et retéléchargeait la visite sans 3D entière à chaque retour. Quatre réglages du service qui réécrivaient le HTML ont été coupés à 23h33. Une revisite de <code>/visite</code> est passée de 41 Ko à 6 Ko, et la page elle-même de 35 Ko à zéro octet (réponse 304).</p>
-        <p class="sobriete-preuve">Preuve : <code>curl -sI -H "Accept: text/html" https://nuitlucide.fr/visite</code> renvoie maintenant un en-tête <code>ETag</code>.</p>
+        <p>En mesurant pour cette page, on a vu que les pages HTML perdaient en route leur empreinte de version (ETag)&nbsp;: le navigateur ne pouvait pas demander «&nbsp;a-t-elle changé&nbsp;?&nbsp;» et retéléchargeait la visite sans 3D entière à chaque retour. Quatre réglages du service qui réécrivaient le HTML ont été coupés à 23h33. Une revisite de <code>/visite</code> est passée de 41 Ko à 6 Ko, et la page elle-même de 35 Ko à zéro octet (réponse 304).</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: <code>curl -sI -H "Accept: text/html" https://nuitlucide.fr/visite</code> renvoie maintenant un en-tête <code>ETag</code>.</p>
       </li>
       <li>
         <h3>Le son ne se charge qu’à la demande</h3>
         <p class="sobriete-chiffre">0 Ko sans le son</p>
         <p>Les voix, les nappes et les bruitages, plusieurs mégaoctets en tout, ne sont jamais téléchargés tant que le visiteur n’a pas choisi d’entrer avec le son, et jamais tous d’un coup.</p>
-        <p class="sobriete-preuve">Preuve : <code>src/data/voix.json</code>, servi par <a href="/api/voix"><code>/api/voix</code></a>.</p>
+        <p class="sobriete-preuve">Preuve&nbsp;: <code>src/data/voix.json</code>, servi par <a href="/api/voix"><code>/api/voix</code></a>.</p>
       </li>
     </ol>
 
     <h2 id="reste">Ce qu’il reste à gagner</h2>
-    <p>La lumière précalculée pèse 7,4 Mo pour deux salles. Des textures deux fois moins larges pour les téléphones pèseraient environ quatre fois moins ; elles ne sont pas encore faites.</p>
+    <p>La lumière précalculée pèse 7,4 Mo pour deux salles. Des textures deux fois moins larges pour les téléphones pèseraient environ quatre fois moins&nbsp;; elles ne sont pas encore faites.</p>
 
     <h2 id="methode">La méthode</h2>
-    <p>Chrome sans interface, profil vierge : le cache est vidé avant chaque mesure, comme pour un premier visiteur, et le service worker du site est contourné pour que chaque octet soit compté. Fenêtre de 1 280 × 720, depuis Paris, connexion réelle. Ce qui est compté : la taille transférée de chaque réponse, rapportée par le protocole DevTools. Pour le musée 3D, la mesure dure 15 secondes après le clic. La visite suivante se fait dans le même navigateur, après un passage par une autre page.</p>
-    <p>Pour refaire la mesure, depuis le dépôt :</p>
+    <p>Chrome sans interface, profil vierge&nbsp;: le cache est vidé avant chaque mesure, comme pour un premier visiteur, et le service worker du site est contourné pour que chaque octet soit compté. Fenêtre de 1 280 × 720, depuis Paris, connexion réelle. Ce qui est compté&nbsp;: la taille transférée de chaque réponse, rapportée par le protocole DevTools. Pour le musée 3D, la mesure dure 15 secondes après le clic. La visite suivante se fait dans le même navigateur, après un passage par une autre page.</p>
+    <p>Pour refaire la mesure, depuis le dépôt&nbsp;:</p>
     <p><code>node greenskill/skills/greenskill-mesurer/scripts/mesurer.mjs https://nuitlucide.fr/musee/ --cliquer "#entrer-sans-son" --attenteMs 15000</code></p>
-    <p>Le même outil mesure aussi le temps par image, le processeur et le travail du fil principal. C’est celui du défi GreenSkill : <a href="https://github.com/nuit-lucide/nuitlucide/tree/main/greenskill">greenskill/</a>, avec ses résultats sur three.js, sur un jeu open source et sur ce musée (<a href="https://github.com/nuit-lucide/nuitlucide#greenskill-salvia-développement">README, « GreenSkill »</a>).</p>
+    <p>Le même outil mesure aussi le temps par image, le processeur et le travail du fil principal. C’est celui du défi GreenSkill&nbsp;: <a href="https://github.com/nuit-lucide/nuitlucide/tree/main/greenskill">greenskill/</a>, avec ses résultats sur three.js, sur un jeu open source et sur ce musée (<a href="https://github.com/nuit-lucide/nuitlucide#greenskill-salvia-développement">README, «&nbsp;GreenSkill&nbsp;»</a>).</p>
   </main>
   <footer>
     <p><a href="/">Accueil</a> · <a href="/jury">Pour le jury</a> · <a href="/credits">Crédits</a> · <a href="/confidentialite">Confidentialité</a></p>
