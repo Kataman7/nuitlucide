@@ -352,6 +352,15 @@ describe('les boutons', () => {
 });
 
 describe('le confort de la manette', () => {
+  it('répond sous le pouce à chaque appui, pas au relâchement', () => {
+    const { vibrations } = connecter();
+    vibrations.length = 0;
+    const lampe = document.querySelector('[data-bouton="lampe"]');
+    lampe.dispatchEvent(new Event('pointerdown'));
+    lampe.dispatchEvent(new Event('pointerup'));
+    expect(vibrations).toEqual([12]);
+  });
+
   it('passe en plein écran et en sort, et suit l’état du navigateur', async () => {
     let plein = null;
     const racine = document.documentElement;

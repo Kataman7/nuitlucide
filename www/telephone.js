@@ -138,14 +138,15 @@ export function brancherStick(element, envoyer, { horloge = globalThis } = {}) {
 }
 
 // Un bouton dit quand il est pressé et quand il est lâché (« courir » se garde enfoncé), au doigt
-// comme au clavier. Un doigt qui glisse hors du bouton le lâche.
-export function brancherBouton(bouton, envoyer) {
+// comme au clavier. Un doigt qui glisse hors du bouton le lâche. `vibrer` répond sous le pouce.
+export function brancherBouton(bouton, envoyer, { vibrer } = {}) {
   const id = bouton.dataset.bouton;
   let appuye = false;
   const changer = (appui) => {
     if (appui === appuye) return;
     appuye = appui;
     bouton.toggleAttribute('data-appui', appui);
+    if (appui) vibrer?.();
     envoyer({ t: 'b', id, appui });
   };
   bouton.addEventListener('pointerdown', () => changer(true));
@@ -193,7 +194,8 @@ export function demarrerTelephone(doc = globalThis.document, { fenetre = globalT
   // « j » : marcher (au bord, courir) ; « p » : regarder, en vitesse de rotation.
   const sticks = [...doc.querySelectorAll('[data-stick]')].map((el) => brancherStick(el, (v) => envoyer({ t: el.dataset.stick, ...v }), { horloge }));
 
-  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer));
+  const vibrer = () => fenetre.navigator.vibrate?.(12);
+  const boutons = [...doc.querySelectorAll('[data-bouton]')].map((el) => brancherBouton(el, envoyer, { vibrer }));
   const debrancherPleinEcran = brancherPleinEcran(doc.querySelector('#plein-ecran'), doc);
   const toutLacher = () => {
     for (const c of [...sticks, ...boutons]) c.relacher();
