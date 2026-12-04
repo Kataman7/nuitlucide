@@ -32,6 +32,8 @@ export const AIDE = {
 };
 // Les touches lues par le casino quand le visiteur est assis (le moteur garde Échap pour se lever).
 export const TOUCHES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Enter: 0, ' ': 0, e: 0, E: 0 };
+// les id d'action du casino (le reste, comme la lampe, n'est pas pour nous)
+const ID_CASINO = /^(jouer(-\d+)?|miser-plus|miser-moins|tirer|rester|doubler|suivre|relancer|coucher|lever)$/;
 const REPERE_DEFAUT = { cx: 0, cz: 0, angle: 0, largeur: 20, profondeur: 14 };
 // Les boutons du téléphone selon l'endroit (contrat de la manette contextuelle : 8 actions au plus,
 // id en minuscules, libellé de 24 caractères au plus). `etat` résume la partie en cours.
@@ -45,14 +47,14 @@ export function actionsManette(etat) {
 
 function actionsBrutes(etat, a, lever, regler) {
   if (etat.type === 'machine') {
-    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a('jouer', `Lancer, ${pluriel(etat.mise, 'jeton')}`), lever] };
+    return { mode: 'casino-machine', titre: `Machine à souvenirs · ${pluriel(etat.mise, 'jeton')}`, actions: etat.occupe ? [lever] : [...regler, a(`jouer-${etat.mise}`, `Lancer, ${pluriel(etat.mise, 'jeton')}`), lever] };
   }
   if (etat.type === 'table') {
     const g = etat.gestes;
     const titre = `Blackjack · mise ${pluriel(etat.mise, 'jeton')}`;
-    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a('jouer', `Jouer ${pluriel(etat.mise, 'jeton')}`), lever] };
+    if (g.includes('miser')) return { mode: 'casino-blackjack', titre, actions: [...regler, a(`jouer-${etat.mise}`, `Jouer ${pluriel(etat.mise, 'jeton')}`), lever] };
     if (g.includes('tirer')) return { mode: 'casino-blackjack', titre, actions: [...g.filter((x) => x !== 'nouvelleManche').map((x) => a(x, { tirer: 'Tirer', rester: 'Rester', doubler: 'Doubler' }[x])), lever] };
-    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a('jouer', `Rejouer, ${pluriel(etat.mise, 'jeton')}`), ...regler, lever] };
+    if (g.includes('nouvelleManche')) return { mode: 'casino-blackjack', titre, actions: [a(`jouer-${etat.mise}`, `Rejouer, ${pluriel(etat.mise, 'jeton')}`), ...regler, lever] };
     return { mode: 'casino-blackjack', titre, actions: [lever] };
   }
   if (etat.type === 'poker') {
@@ -64,6 +66,11 @@ function actionsBrutes(etat, a, lever, regler) {
   }
   return { mode: 'libre' };
 }
+
+// « jouer », ou « jouer-3 » (la mise dans l'id)
+export const estJouer = (id) => id === 'jouer' || String(id).startsWith('jouer-');
+// Les actions de l'assise du moteur : les mêmes, sans « Se lever » (le moteur l'ajoute), 7 au plus.
+export const actionsAssise = (c) => (c.actions ?? []).filter((x) => x.id !== 'lever').slice(0, 7);
 
 // une respiration : rend la main au navigateur le temps d'une image
 export const souffle = () => new Promise((ok) => setTimeout(ok, 0));
@@ -211,8 +218,16 @@ export function creerModuleCasino({
         // le point regardé, et le même regard en cap et inclinaison (deux formes possibles du contrat)
         regard: { ...monde(pose.regard), ...orientation(pose.yeux, pose.regard, repere) },
         surQuitter: lever,
-        surAction: agir,
+        // les boutons du téléphone (et le A de la manette) tant qu'on est assis ; false : le bouton suit son chemin
+        actions: actionsAssise(actionsManette(etatManette())),
+        surAction: (id) => {
+          if (id === 'a') return ui.valider();
+          if (!ID_CASINO.test(id)) return false;
+          surActionManette(id);
+          return true;
+        },
       });
+      derniereManette = '';
     }
 
     function asseoirMachine(i) {
@@ -274,7 +289,9 @@ export function creerModuleCasino({
     const surManette = (e) => {
       const d = e.detail;
       if (!assis || !d || gesteDAssise(e)) return;
-      if (d.type === 'bouton' && d.appui && d.id === 'a') ui.valider();
+      if (d.type === 'bouton' && d.appui && d.id === 'a') {
+        if (typeof ctx.assise?.action !== 'function') ui.valider();
+      }
       else if (d.type === 'bouton' && d.appui && (d.id === 'menu' || d.id === 'b')) liberer();
       else if (d.type === 'joystick') {
         const sens = Math.abs(d.x) > 0.6 ? Math.sign(d.x) : Math.abs(d.y) > 0.6 ? Math.sign(d.y) : 0;
@@ -307,23 +324,27 @@ export function creerModuleCasino({
       if (!assis || appui === false) return;
       if (id === 'lever') seLever();
       else if (assis.type === 'machine') {
-        if (id === 'jouer') machines.lancer();
+        if (estJouer(id)) machines.lancer();
         else if (id === 'miser-plus' || id === 'miser-moins') machines.miser(id === 'miser-plus' ? 1 : -1);
       } else if (assis.type === 'table') {
-        if (id === 'jouer') table.jouer();
+        if (estJouer(id)) table.jouer();
         else if (id === 'miser-plus' || id === 'miser-moins') table.miser(id === 'miser-plus' ? 1 : -1);
         else table.choisir(id);
-      } else if (id === 'jouer') poker.choisir(poker.partie?.tapis > 0 ? 'donner' : 'recaver');
+      } else if (estJouer(id)) poker.choisir(poker.partie?.tapis > 0 ? 'donner' : 'recaver');
       else if (id === 'suivre') poker.choisir((poker.partie?.actions() ?? []).includes('parole') ? 'parole' : 'suivre');
       else poker.choisir(id);
     };
     const envoyerManette = () => {
-      if (!assis || !ctx.manette?.contexte) return;
+      if (!assis) return;
       const c = actionsManette(etatManette());
       const cle = JSON.stringify(c);
       if (cle === derniereManette) return;
       derniereManette = cle;
-      ctx.manette.contexte({ ...c, surAction: surActionManette });
+      ctx.manette?.contexte?.({ ...c, surAction: surActionManette });
+      // l'assise du moteur : par sa méthode si elle existe, sinon dans sa liste (il en surveille les id)
+      const nouvelles = actionsAssise(c);
+      if (typeof ctx.assise?.changerActions === 'function') ctx.assise.changerActions(nouvelles);
+      else if (Array.isArray(ctx.assise?.actions)) ctx.assise.actions.splice(0, ctx.assise.actions.length, ...nouvelles);
     };
     const menuDom = ui.menu;
     ui.menu = (actions, quand) => {

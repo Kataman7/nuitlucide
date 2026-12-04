@@ -92,8 +92,15 @@ export function fauxCtx(THREE, doc) {
       courante: null,
       prendre(o) {
         if (this.courante) this.rendre();
-        this.courante = o;
+        // comme le vrai : une copie des actions (7 au plus)
+        this.courante = { ...o, actions: Array.isArray(o.actions) ? o.actions.slice(0, 7) : [] };
         assises.push(o);
+      },
+      get actions() {
+        return this.courante?.actions ?? [];
+      },
+      action(id) {
+        return this.courante?.surAction ? this.courante.surAction(id) !== false : false;
       },
       rendre() {
         const c = this.courante;

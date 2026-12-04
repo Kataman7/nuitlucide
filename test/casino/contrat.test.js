@@ -107,7 +107,7 @@ describe('le module dans le moteur', () => {
     envoyer({ type: 'joystick', x: 0, y: 0 });
     envoyer({ type: 'joystick', x: 0, y: -0.9 });
     expect(ctx.ui.querySelector('.casino-action.choisi').dataset.action).toBe('miser-1');
-    envoyer({ type: 'bouton', id: 'a', appui: true });
+    ctx.assise.action('a'); // le moteur passe le A du téléphone à l'assise
     c.maj(0.1);
     expect(c.table.vue.places[0].mise).toBe(1);
     envoyer({ type: 'bouton', id: 'menu', appui: true });
@@ -187,7 +187,7 @@ describe('la manette contextuelle du téléphone', () => {
     const { c, envois } = await monterAvecManette();
     c.asseoirMachine(0);
     expect(envois.at(-1)).toMatchObject({ mode: 'casino-machine', titre: 'Machine à souvenirs · 1 jeton' });
-    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer', 'lever']);
+    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer-1', 'lever']);
     envois.at(-1).surAction('miser-plus', true);
     envois.at(-1).surAction('miser-plus', false);
     expect(c.machines.mise).toBe(2);
@@ -208,7 +208,7 @@ describe('la manette contextuelle du téléphone', () => {
     const { c, envois } = await monterAvecManette();
     c.asseoirTable(1);
     expect(envois.at(-1).mode).toBe('casino-blackjack');
-    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer', 'lever']);
+    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer-1', 'lever']);
     envois.at(-1).surAction('miser-plus');
     expect(envois.at(-1).titre).toBe('Blackjack · mise 2 jetons');
     envois.at(-1).surAction('jouer');
@@ -219,7 +219,7 @@ describe('la manette contextuelle du téléphone', () => {
       envois.at(-1).surAction('rester');
     }
     for (let k = 0; k < 60 && c.table.vue.phase !== 'reglement'; k += 1) c.maj(0.1);
-    expect(ids(envois.at(-1))).toEqual(['jouer', 'miser-moins', 'miser-plus', 'lever']);
+    expect(ids(envois.at(-1))).toEqual(['jouer-2', 'miser-moins', 'miser-plus', 'lever']);
     expect(envois.at(-1).actions[0].libelle).toBe('Rejouer, 2 jetons');
     envois.at(-1).surAction('miser-moins');
     expect(c.table.miseChoisie).toBe(1);
@@ -256,6 +256,38 @@ describe('la manette contextuelle du téléphone', () => {
     const c = await module.monter(fauxCtx(THREE, document));
     c.asseoirMachine(0);
     expect(c.assis.type).toBe('machine');
+  });
+});
+
+describe('les actions de l’assise du moteur (PR #217)', () => {
+  it('assis, le téléphone reçoit les actions du casino (sans « Se lever », ajouté par le moteur), tenues à jour', async () => {
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    // une caisse qui sait miser plusieurs jetons d'un coup, comme celle du musée
+    const caisse = caisseMemoire(30);
+    caisse.miser = (n) => caisse.jetons >= n && Array.from({ length: n }).every(() => caisse.depenser());
+    const ctx = { ...fauxCtx(THREE, document), jetons: caisse };
+    const c = await module.monter(ctx);
+    c.asseoirMachine(0);
+    expect(ctx.assise.actions.map((a) => a.id)).toEqual(['miser-moins', 'miser-plus', 'jouer-1']);
+    // un bouton du casino : pris ; un autre (la lampe) : rendu au moteur
+    expect(ctx.assise.action('miser-plus')).toBe(true);
+    expect(c.machines.mise).toBe(2);
+    expect(ctx.assise.actions.map((a) => a.id)).toEqual(['miser-moins', 'miser-plus', 'jouer-2']);
+    expect(ctx.assise.action('lampe')).toBe(false);
+    // le A valide le bouton choisi du panneau (Tirer le levier)
+    expect(ctx.assise.action('a')).toBe(true);
+    expect(c.machines.etat(0).phase).toBe('levier');
+    module.demonter();
+  });
+  it('un moteur qui sait changer les actions les reçoit par sa méthode', async () => {
+    const recues = [];
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const base = fauxCtx(THREE, document);
+    base.assise.changerActions = (a) => recues.push(a.map((x) => x.id));
+    const c = await module.monter({ ...base, jetons: caisseMemoire(30) });
+    c.asseoirTable(0);
+    expect(recues.at(-1)).toEqual(['miser-moins', 'miser-plus', 'jouer-1']);
+    module.demonter();
   });
 });
 
