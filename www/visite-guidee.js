@@ -5,12 +5,13 @@
 
 export const DELAI_LAMPE = 450;
 
-// { id → { titre, etapes: [{ oeuvre, transition }] } }, lu dans les <details data-visite>.
+// { id → { titre, etapes: [{ cible, transition }] } }, lu dans les <details data-visite> ; la cible
+// est l'ancre de l'étape : « oeuvre-… » ou « salle-… ».
 export function lireParcours(doc = document) {
   const parcours = new Map();
   for (const d of doc.querySelectorAll('details[data-visite]')) {
     const etapes = [...d.querySelectorAll('[data-etape]')].map((li) => ({
-      oeuvre: li.dataset.etape,
+      cible: li.dataset.etape,
       transition: li.querySelector('.visite-transition')?.textContent ?? '',
     }));
     parcours.set(d.dataset.visite, { titre: d.querySelector('.visite-guidee-titre')?.textContent ?? '', etapes });
@@ -46,7 +47,7 @@ export function creerVisiteGuidee(doc = document, { lampe = null, reduit = false
     transition.textContent = e.transition;
     precedente.disabled = i === 0;
     suivante.textContent = i === etapes.length - 1 ? 'Terminer' : 'Suivante';
-    const cartel = doc.getElementById(`oeuvre-${e.oeuvre}`);
+    const cartel = doc.getElementById(e.cible);
     cartel?.scrollIntoView?.({ block: 'start', behavior: reduit ? 'auto' : 'smooth' });
     eclairer(cartel);
   }
