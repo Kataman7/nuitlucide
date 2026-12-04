@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { createLogger } from '../../src/logs/logger.js';
+import { cartelDeSecours, creerExposition } from '../../src/mcp/exposition.js';
 import { mountMcp } from '../../src/mcp/mcp.js';
 import { chargerMusee } from '../../src/mcp/musee.js';
 import { creerSouvenirs } from '../../src/mcp/souvenirs.js';
@@ -19,10 +20,12 @@ export function appMcp(options = {}) {
   const dossier = dossierTemporaire();
   const souvenirs = options.souvenirs ?? creerSouvenirs({ fichier: path.join(dossier, 'souvenirs.json'), logger });
   const visites = options.visites ?? creerVisites({ fichier: path.join(dossier, 'visites.json'), logger });
+  // Jamais le vrai service pour les cartels : le conservateur de secours écrit à sa place.
+  const exposition = options.exposition ?? creerExposition({ fichier: path.join(dossier, 'exposition.json'), logger, rediger: async (c) => ({ ...cartelDeSecours(c), par: 'secours' }) });
   const app = express();
   app.use(express.json());
-  mountMcp(app, { logger, musee: musee(), souvenirs, visites, site: 'https://musee.test/', ...options });
-  return { app, logger, souvenirs, dossier };
+  mountMcp(app, { logger, musee: musee(), souvenirs, visites, site: 'https://musee.test/', ...options, exposition });
+  return { app, logger, souvenirs, exposition, dossier };
 }
 
 export function rpc(app, method, params = {}) {

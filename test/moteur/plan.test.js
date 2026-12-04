@@ -122,6 +122,8 @@ describe('le plan du musée', () => {
     expect(devant({ x: 1, z: 1, orientation: 0 }, 3)).toMatchObject({ x: 1, z: 4 });
     // une œuvre du hall n'a pas d'orientation : jamais de NaN, on la regarde depuis +z
     expect(devant({ x: 0, z: 2.2 })).toEqual({ x: 0, z: 4.6, yaw: 0, pitch: -0.12 });
+    // une œuvre suspendue : on lève les yeux
+    expect(devant({ x: 0, z: 0, orientation: 0, support: 'suspendu' }).pitch).toBeGreaterThan(0.3);
   });
 
   it('cache vingt lucioles, une par édition, et suit les places imposées', () => {
