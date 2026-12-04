@@ -1,10 +1,12 @@
 // L'interface du jeu : ce qui rend la visite agréable à prendre en main, en un module branché par l'API des modules
-// du moteur (jeu.brancher). Le coin en haut à droite (téléphone-manette, réglages), le panneau Réglages (Échap), et
-// la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
+// du moteur (jeu.brancher). Le coin en haut à droite (téléphone-manette, plan, réglages), le plan (M), le panneau
+// Réglages (Échap), et la lecture (taille du texte, contraste, mouvement réduit). Rien d'affiché qui ne serve ; aucun travail par image
 // tant que rien n'est ouvert.
+import { monterCarte } from './carte.js';
 import { monterBoutonManette } from './manette.js';
 import { monterReglages } from './panneau.js';
 import { creerReglages } from './reglages.js';
+import { creerSuivi } from './suivi.js';
 
 export const NOM = 'interface';
 export const URL_STYLE = '/musee/interface/interface.css';
@@ -34,27 +36,77 @@ export function appliquerLecture(doc, v) {
   poser('data-mouvement', v.mouvementReduit ? 'reduit' : null);
 }
 
+// une touche du jeu (M, P) : ni dans un champ, ni avec un modificateur, ni tenue
+export function toucheJeu(e) {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return null;
+  return String(e.key ?? '').toLowerCase();
+}
+
+const VIDE = Object.freeze([]);
+
 export function creerInterface({ doc = globalThis.document, fenetre = globalThis.window, stockage = undefined } = {}) {
   let coin = null;
   let manette = null;
   let reglages = null;
   let panneau = null;
+  let suivi = null;
+  let carte = null;
+  let planConnu = null;
+  let planDe = () => null;
   let desabonner = () => {};
+  const surTouche = (e) => {
+    const k = toucheJeu(e);
+    // une autre fenêtre ouverte (le guide-conservateur) garde la main
+    if (k === 'm' && carte && !doc.querySelector('dialog[open]')) {
+      e.preventDefault?.();
+      carte.ouvrir();
+    }
+  };
   return {
     nom: NOM,
     monter(ctx = {}) {
       chargerStyle(doc);
+      const local = stockage ?? fenetre?.localStorage;
       // le magasin du moteur s'il le donne (il y applique le regard et le son), sinon le nôtre
-      reglages = ctx.reglages ?? creerReglages({ stockage: stockage ?? fenetre?.localStorage, fenetre });
+      reglages = ctx.reglages ?? creerReglages({ stockage: local, fenetre });
       appliquerLecture(doc, reglages.valeurs);
       desabonner = reglages.surChangement((v) => appliquerLecture(doc, v));
       coin = doc.createElement('div');
       coin.className = 'nl-coin';
+      const ligne = doc.createElement('div');
+      ligne.className = 'nl-coin-ligne';
       (ctx.ui ?? doc.body).append(coin);
       manette = monterBoutonManette({ doc, conteneur: coin });
+      // plan et réglages sous le bouton du téléphone, au-dessus de sa fenêtre
+      if (manette) manette.bouton.after(ligne);
+      else coin.append(ligne);
+      // le plan du moteur : par l'API des modules, sinon celui du jeu lancé
+      planDe = () => ctx.planActuel?.() ?? fenetre?.__musee?.salles?.plan ?? null;
+      suivi = creerSuivi({ doc });
+      const aller =
+        ctx.aller ??
+        (fenetre?.__musee?.teleporter
+          ? (p) => {
+              ctx.assise?.rendre?.();
+              fenetre.__musee.teleporter(p.x, p.z, p.yaw);
+              ctx.signalerMouvement?.();
+            }
+          : null);
+      const joueur = ctx.joueur ? () => ({ x: ctx.joueur.position.x, z: ctx.joueur.position.z, cap: ctx.joueur.cap }) : () => null;
+      carte = monterCarte({ doc, conteneur: ligne, suivi, planDe, joueur, aller, stockage: local, calme: () => reglages.valeurs.mouvementReduit });
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis) || Boolean(manette?.ouvert) || Boolean(doc.querySelector(OCCUPE));
-      panneau = monterReglages({ doc, conteneur: coin, reglages, vue: Boolean(ctx.vue), occupe });
+      panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe });
+      fenetre?.addEventListener?.('keydown', surTouche);
+    },
+    // à chaque image : la salle où l'on est (relue quatre fois par seconde, rien d'alloué)
+    surImage(dt, ctx = {}) {
+      if (!suivi || !ctx.joueur) return false;
+      planConnu ??= planDe();
+      const p = ctx.joueur.position;
+      suivi.maj(dt, p.x, p.z, planConnu?.places ?? VIDE);
+      return false;
     },
     get reglages() {
       return reglages;
@@ -65,9 +117,18 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     get panneau() {
       return panneau;
     },
+    get suivi() {
+      return suivi;
+    },
+    get carte() {
+      return carte;
+    },
     demonter() {
       desabonner();
+      fenetre?.removeEventListener?.('keydown', surTouche);
       panneau?.demonter();
+      carte?.demonter();
+      suivi?.demonter();
       manette?.demonter();
       coin?.remove();
     },

@@ -6,6 +6,7 @@ import { randomInt } from 'node:crypto';
 import path from 'node:path';
 import { esc, typo } from '../musee/visite.js';
 import { isTerminalClient, sendText } from '../render/negotiate.js';
+import { page } from '../render/page.js';
 import { renderPage } from '../render/terminal.js';
 import { creerLimite, creerStockage, dossierDonnees } from './stockage.js';
 
@@ -102,27 +103,6 @@ const racineHtml = (r) => {
   const source = r.source ? ` · <a href="${esc(r.source)}" rel="noopener">source</a>` : '';
   return `\n<p class="cartel-mentions">${typo(ne(r))}${source}</p>`;
 };
-
-function page(titre, corps) {
-  return `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(titre)} · Nuit Lucide</title>
-<meta name="theme-color" content="#0b0f18">
-<link rel="stylesheet" href="/styles.css">
-</head>
-<body class="page-texte">
-<a class="skip" href="#contenu">Aller au contenu</a>
-<header><a class="marque" href="/">Nuit Lucide</a></header>
-<main id="contenu">
-${corps}
-</main>
-<footer><a href="/">Accueil</a> · <a href="/visite">Visite sans 3D</a> · <a href="/confidentialite">Confidentialité</a></footer>
-</body>
-</html>`;
-}
 
 export function pageParcours(p) {
   const etapes = p.etapes

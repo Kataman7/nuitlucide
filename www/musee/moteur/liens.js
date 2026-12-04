@@ -4,16 +4,16 @@
 // champs d'une fiche repris par une œuvre exposée (la forme, la place et le visuel restent ceux de la 3D)
 const CHAMPS = ['titre', 'annee', 'type', 'resume', 'qui', 'lieu', 'inventaire'];
 
-// le musée servi par /api/musee : { salles, oeuvres, editions } (listes vides si le serveur ne répond pas)
+// le musée servi par /api/musee : { salles, oeuvres, editions, visites } (listes vides si le serveur ne répond pas)
 export async function chargerMusee(envoyer = globalThis.fetch) {
-  const vide = { salles: [], oeuvres: [], editions: [] };
+  const vide = { salles: [], oeuvres: [], editions: [], visites: [] };
   if (typeof envoyer !== 'function') return vide;
   try {
     const r = await envoyer('/api/musee');
     if (!r?.ok) return vide;
     const j = await r.json();
     const liste = (x) => (Array.isArray(x) ? x : []);
-    return { salles: liste(j?.salles), oeuvres: liste(j?.oeuvres), editions: liste(j?.editions) };
+    return { salles: liste(j?.salles), oeuvres: liste(j?.oeuvres), editions: liste(j?.editions), visites: liste(j?.visites) };
   } catch {
     return vide;
   }

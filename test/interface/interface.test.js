@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
-import module, { appliquerLecture, chargerStyle, creerInterface, NOM, URL_STYLE } from '../../www/musee/interface/interface.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import module, { appliquerLecture, chargerStyle, creerInterface, NOM, toucheJeu, URL_STYLE } from '../../www/musee/interface/interface.js';
 import { creerReglages } from '../../www/musee/interface/reglages.js';
 
 const memoire = () => {
@@ -54,6 +54,54 @@ describe('le module interface', () => {
     i.demonter();
     reglages.definir('texte', 'tres-grand');
     expect(html.hasAttribute('data-texte')).toBe(false);
+  });
+
+  it('suit la salle à chaque image, ouvre le plan avec M, et y voyage par l’API du moteur', async () => {
+    const ui = document.querySelector('.calque-modules');
+    const position = { x: 0, z: 5 };
+    const plan = { places: [{ id: 'sante', nom: 'Santé', x0: -17, x1: -3, z0: -21, z1: -10, porte: { x: -3, z: -15.5, axe: 'z' } }], exposition: [], phares: [] };
+    const aller = vi.fn();
+    const ctx = { ui, joueur: { position, cap: 0 }, planActuel: () => plan, aller };
+    const i = creerInterface({ doc: document, fenetre: window, stockage: memoire() });
+    i.monter(ctx);
+    expect(i.surImage(0.016)).toBe(false);
+    i.surImage(1, ctx);
+    position.x = -8;
+    position.z = -15;
+    i.surImage(1, ctx);
+    expect(i.suivi.zone).toBe('sante');
+    expect([...i.suivi.visitees]).toEqual(['hall', 'sante']);
+    // M : ni tenue, ni avec un modificateur, ni dans un champ
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', repeat: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', ctrlKey: true }));
+    expect(i.carte.ouvert).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'M' }));
+    expect(i.carte.ouvert).toBe(true);
+    i.carte.allerA('hall');
+    await vi.waitFor(() => expect(aller).toHaveBeenCalledWith({ x: 0, z: 7.2, yaw: 0 }));
+    i.demonter();
+  });
+
+  it('sans API de voyage, passe par le jeu lancé ; une touche dans un champ ne compte pas', () => {
+    const teleporter = vi.fn();
+    const rendre = vi.fn();
+    const fen = Object.assign(Object.create(window), { __musee: { teleporter, salles: { plan: { places: [] } } } });
+    fen.addEventListener = window.addEventListener.bind(window);
+    fen.removeEventListener = window.removeEventListener.bind(window);
+    const i = creerInterface({ doc: document, fenetre: fen, stockage: memoire() });
+    const ctx = { joueur: { position: { x: 0, z: 5 }, cap: 0 }, assise: { rendre }, signalerMouvement: vi.fn() };
+    i.monter(ctx);
+    i.surImage(1, ctx);
+    i.surImage(1, { ...ctx, joueur: { position: { x: 0, z: -30 }, cap: 0 } });
+    i.carte.ouvrir();
+    i.carte.allerA('hall');
+    return vi.waitFor(() => {
+      expect(rendre).toHaveBeenCalled();
+      expect(teleporter).toHaveBeenCalledWith(0, 7.2, 0);
+      expect(toucheJeu({ key: 'm', target: document.createElement('input') })).toBeNull();
+      expect(toucheJeu({ key: 'P', target: document.body })).toBe('p');
+      i.demonter();
+    });
   });
 
   it('sans magasin du moteur, garde le sien dans le stockage du navigateur', () => {

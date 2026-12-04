@@ -24,9 +24,29 @@ export async function chargerVisite(code, envoyer = globalThis.fetch) {
   }
 }
 
+// une visite thématique du musée (/musee/?parcours=<id>, src/data/visites.json) : ses étapes et la phrase du gardien
+export function parcoursDepuis(visites, id) {
+  const v = (Array.isArray(visites) ? visites : []).find((x) => x?.id === id);
+  // une étape est une œuvre ({ oeuvre }) ou une salle ({ salle }, on est mené à son entrée)
+  const etapes = (v?.etapes ?? [])
+    .filter((e) => typeof e?.oeuvre === 'string' || typeof e?.salle === 'string')
+    .map((e) => (e.oeuvre ? { id: e.oeuvre, transition: e.transition ?? null } : { salle: e.salle, transition: e.transition ?? null }));
+  return etapes.length ? { titre: String(v.titre ?? 'Visite'), etapes } : null;
+}
+
+// l'entrée d'une salle du plan : 1,5 m après sa porte, tourné vers son centre (repère de la caméra : -z devant)
+export function entreeDeSalle(place, recul = 1.5) {
+  if (!place?.porte) return null;
+  const dx = place.cx - place.porte.x;
+  const dz = place.cz - place.porte.z;
+  const d = Math.hypot(dx, dz) || 1;
+  return { x: place.porte.x + (dx / d) * recul, z: place.porte.z + (dz / d) * recul, yaw: Math.atan2(-dx, -dz) };
+}
+
 // le bandeau : un texte et deux boutons ; aller(id) mène devant l'œuvre et rend faux si elle n'est pas exposée
-export function creerGuidage({ element, aller, titreDe = () => null, surOuverture = () => {} }) {
+export function creerGuidage({ element, aller, allerSalle = () => false, titreDe = () => null, nomSalle = (id) => id, surOuverture = () => {} }) {
   const texte = element?.querySelector('.guidage-texte');
+  const transition = element?.querySelector('.guidage-transition');
   const oui = element?.querySelector('.guidage-oui');
   const non = element?.querySelector('.guidage-non');
   let proposition = null;
@@ -36,13 +56,18 @@ export function creerGuidage({ element, aller, titreDe = () => null, surOuvertur
     proposition = p;
     if (element) element.hidden = !p;
     if (p && texte) texte.textContent = p.texte;
+    if (transition) {
+      transition.hidden = !p?.transition;
+      transition.textContent = p?.transition ?? '';
+    }
     surOuverture(Boolean(p));
   };
   const titre = (id, defaut) => titreDe(id) ?? defaut ?? id;
 
   const proposerEtape = (i) => {
     const e = visite.etapes[i];
-    afficher({ id: e.id, source: 'visite', etape: i, texte: `${visite.titre} · étape ${i + 1} / ${visite.etapes.length} : « ${titre(e.id, e.titre)} »` });
+    const nom = e.salle ? nomSalle(e.salle) : titre(e.id, e.titre);
+    afficher({ id: e.id ?? null, salle: e.salle ?? null, source: 'visite', etape: i, transition: e.transition ?? null, texte: `${visite.titre} · étape ${i + 1} / ${visite.etapes.length} : « ${nom} »` });
   };
 
   const guidage = {
@@ -62,7 +87,7 @@ export function creerGuidage({ element, aller, titreDe = () => null, surOuvertur
     accepter() {
       if (!proposition) return false;
       const p = proposition;
-      const arrive = aller(p.id);
+      const arrive = p.salle ? allerSalle(p.salle) : aller(p.id);
       if (p.source === 'visite' && p.etape + 1 < visite.etapes.length) proposerEtape(p.etape + 1);
       else {
         if (p.source === 'visite') visite = null;
@@ -96,7 +121,7 @@ export function monterBandeau(doc = globalThis.document, tactile = false) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-live', 'polite');
   el.hidden = true;
-  el.innerHTML = `<p class="guidage-texte"></p>
+  el.innerHTML = `<p class="guidage-transition" hidden></p><p class="guidage-texte"></p>
     <p class="guidage-actions"><button type="button" class="bouton guidage-oui">Y aller${tactile ? '' : ' (Entrée)'}</button>
     <button type="button" class="bouton guidage-non">Non merci${tactile ? '' : ' (Échap)'}</button></p>`;
   doc.body?.append(el);
