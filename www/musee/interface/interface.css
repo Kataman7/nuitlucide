@@ -53,6 +53,8 @@
 .nl-manette-place .manette-salon { justify-items: start; text-align: left; }
 .nl-manette-place .manette-adresse { margin: 0; font-size: var(--t-mention); font-variant-numeric: tabular-nums; }
 .nl-manette-place .manette-etat { margin: 0; color: var(--brume); font-size: var(--t-mention); }
+/* avant tout téléphone, l'aide de la fenêtre suffit : l'état du salon n'apparaît qu'une fois la liaison vivante */
+.nl-manette-place .entree-manette:not([data-telephones]) .manette-etat { display: none; }
 .nl-manette-place .manette-ouvrir { min-height: var(--cible); }
 
 /* ---- la lecture, réglée par le visiteur : le texte grandit avec la racine (tout est en rem) */
