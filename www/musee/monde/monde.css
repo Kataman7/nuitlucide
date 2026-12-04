@@ -3,12 +3,14 @@
 
 .monde-sous-titre {
   position: fixed;
-  /* en haut : le bas de l'écran appartient au cartel des œuvres et aux invites du moteur */
-  left: 50%;
+  /* en haut : le bas de l'écran appartient au cartel des œuvres et aux invites du moteur ;
+     centré entre les marges (left: 50% bornerait sa largeur à la moitié de l'écran, sur téléphone) */
+  left: var(--marge);
+  right: var(--marge);
   top: var(--e-7);
-  transform: translateX(-50%);
-  max-width: min(var(--mesure), calc(100vw - 2 * var(--marge)));
-  margin: 0;
+  width: fit-content;
+  max-width: var(--mesure);
+  margin: 0 auto;
   padding: var(--e-3) var(--e-4);
   background: var(--nuit-voile);
   color: var(--lune);
@@ -21,8 +23,8 @@
 .monde-sous-titre[hidden] { display: none; }
 /* borne ouverte : le sous-titre se range à gauche du panneau */
 body:has(.monde-borne) .monde-sous-titre {
-  left: var(--marge);
-  transform: none;
+  right: auto;
+  margin: 0;
   max-width: calc(100vw - var(--largeur-cartel) - 3 * var(--marge));
 }
 .monde-sous-titre-qui {

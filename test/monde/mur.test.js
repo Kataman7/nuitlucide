@@ -1,6 +1,6 @@
 // Tests de www/musee/monde/mur.js : la toile des cartels de la nuit.
 import { describe, expect, it } from 'vitest';
-import { dessinerCartel, dessinerMur, GRILLE, ligneDate, placesCartels, TOILE_MUR, VIDE } from '../../www/musee/monde/mur.js';
+import { dessinerCartel, dessinerMur, enteteMur, GRILLE, ligneDate, placesCartels, TOILE_MUR, VIDE } from '../../www/musee/monde/mur.js';
 
 // contexte 2D de papier : chaque tracé est noté ; un caractère fait 0,55 em
 class Papier {
@@ -82,6 +82,21 @@ describe('dessinerCartel', () => {
     const p = new Papier();
     dessinerCartel(p, { x: 0, y: 0, largeur: 300, hauteur: 200 }, {});
     expect(ecrits(p)).toContain('Souvenir sans titre');
+  });
+});
+
+describe('enteteMur', () => {
+  it('compte les souvenirs déposés, au singulier comme au pluriel, sinon le texte général', () => {
+    expect(enteteMur(7)).toBe('Exposition éphémère : 7 souvenirs rapportés par les visiteurs');
+    expect(enteteMur(1)).toBe('Exposition éphémère : 1 souvenir rapporté par un visiteur');
+    expect(enteteMur(0)).toBe('Exposition éphémère : les souvenirs rapportés par les visiteurs');
+    expect(enteteMur(null)).toBe(enteteMur(0));
+    expect(enteteMur(2.5)).toBe(enteteMur(0));
+  });
+  it('dessinerMur écrit ce compte dans l’en-tête', () => {
+    const p = new Papier();
+    dessinerMur(p, 2048, 512, [], 3);
+    expect(p.traces.filter((x) => x.quoi === 'fillText').map((x) => x.t)).toContain('Exposition éphémère : 3 souvenirs rapportés par les visiteurs');
   });
 });
 

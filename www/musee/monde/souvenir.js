@@ -27,14 +27,19 @@ export async function chargerChoix(envoyer = globalThis.fetch) {
   }
 }
 
-// les souvenirs de la nuit, le plus récent d'abord ; [] si rien
-export async function chargerSouvenirs(envoyer = globalThis.fetch) {
+// l'exposition : les souvenirs de la nuit (le plus récent d'abord) et le nombre de dépôts des visiteurs
+export async function chargerExposition(envoyer = globalThis.fetch) {
   try {
     const d = await lireJson(envoyer, API);
-    return Array.isArray(d?.souvenirs) ? d.souvenirs : [];
+    return { souvenirs: Array.isArray(d?.souvenirs) ? d.souvenirs : [], depots: Number.isInteger(d?.depots) ? d.depots : null };
   } catch {
-    return [];
+    return { souvenirs: [], depots: null };
   }
+}
+
+// les souvenirs seuls ; [] si rien
+export async function chargerSouvenirs(envoyer = globalThis.fetch) {
+  return (await chargerExposition(envoyer)).souvenirs;
 }
 
 export async function deposerSouvenir(choix, envoyer = globalThis.fetch) {
@@ -200,6 +205,9 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     if (ev.key === 'Escape') fermer();
     else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') liste[(i + 1) % liste.length]?.focus();
     else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') liste[(i - 1 + liste.length) % liste.length]?.focus();
+    // boîte modale : Tab boucle sur ses boutons, le focus ne repart pas dans la page derrière
+    else if (ev.key === 'Tab' && ev.shiftKey && i <= 0) liste.at(-1)?.focus();
+    else if (ev.key === 'Tab' && !ev.shiftKey && i === liste.length - 1) liste[0]?.focus();
     else return;
     ev.preventDefault();
     ev.stopPropagation();
