@@ -181,6 +181,10 @@ describe('la table de blackjack', () => {
     c.maj(0.1);
     expect(c.assis.i).toBe(2);
     expect(ctx.assises).toHaveLength(2);
+    // le moteur a relevé puis rassis le visiteur : la table reste ouverte, la connexion aussi
+    expect(ctx.ui.querySelector('.casino-panneau').hidden).toBe(false);
+    expect(WS.instances[0].readyState).toBe(1);
+    expect(c.table.place).toBe(2);
     WS.instances[0].recevoir({ t: 'etat', phase: 'mises', places: [{ n: 3, mise: 0, cartes: [], statut: 'attend' }] });
     c.maj(0.1);
     c.table.choisir('miser-1');

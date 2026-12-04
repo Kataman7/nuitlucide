@@ -88,11 +88,21 @@ export function fauxCtx(THREE, doc) {
       },
     },
     assise: {
+      // comme www/musee/moteur/modules.js : s'asseoir en étant assis relève d'abord, et appelle surQuitter
+      courante: null,
       prendre(o) {
+        if (this.courante) this.rendre();
+        this.courante = o;
         assises.push(o);
+      },
+      rendre() {
+        const c = this.courante;
+        this.courante = null;
+        c?.surQuitter?.();
       },
       liberer() {
         assises.push('libere');
+        this.rendre();
       },
     },
     signalerMouvement() {
