@@ -206,11 +206,24 @@ describe('la page de la machine', () => {
     expect(document.getElementById('machine').hasAttribute('data-jackpot')).toBe(true);
     expect(document.getElementById('resultat-rarete').textContent).toContain('Jackpot');
     expect(m.son.jackpot).toHaveBeenCalled();
-    expect(m.caisse.jetons).toBe(3 - 1 + 3);
+    // La mise, le gain du jackpot, puis les 2 jetons du succès « Jackpot ».
+    expect(m.caisse.jetons).toBe(3 - 1 + 3 + 2);
     // Le relevé, le plus récent en haut : le gain du jackpot, puis la mise du tirage.
     const lignes = [...document.querySelectorAll('#releve-liste li')].map((li) => [li.textContent, li.dataset.sens]);
-    expect(lignes).toEqual([['+3 · Un gain de la machine', 'gain'], ['−1 · Un tirage de la machine', 'mise']]);
+    expect(lignes).toEqual([['+2 · succès : Jackpot', 'gain'], ['+3 · Un gain de la machine', 'gain'], ['−1 · Un tirage de la machine', 'mise']]);
+    expect(document.getElementById('carnet-bulle').textContent).toBe('Succès : Jackpot, +2 jetons.');
     expect(document.getElementById('releve-vide').hidden).toBe(true);
+  });
+
+  it('débloque l’album complet quand la quarantième carte entre', async () => {
+    const caisse = creerCaisse();
+    // Rangées comme des légendaires : la garantie ne s'enclenche pas, le tirage sort la carte manquante.
+    for (const o of musee.oeuvres.slice(1)) caisse.collecter(o.id, true);
+    const m = monter({ caisse });
+    await m.pret;
+    await m.lancer();
+    expect(caisse.album).toHaveLength(musee.oeuvres.length);
+    expect(caisse.historique.map((x) => x.motif)).toContain('succès : L’album complet');
   });
 
   it('montre un relevé vide au départ, puis suit les jetons gagnés ailleurs', async () => {

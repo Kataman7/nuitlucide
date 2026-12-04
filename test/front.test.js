@@ -197,6 +197,8 @@ describe('accueil : l’intro 2046', () => {
     expect(hall.dataset.phase).toBe('final');
     expect(document.getElementById('prompt-reponse').textContent).toContain('2046');
     expect(document.getElementById('annee-intro').textContent).toBe('');
+    // Parler à Pythie est le premier succès du carnet de visite.
+    expect(JSON.parse(localStorage.getItem('nl-carnet')).debloques).toContain('pythie');
   });
 
   it('ne répond qu’une fois, même si l’on renvoie la question', async () => {

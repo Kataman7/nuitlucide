@@ -80,7 +80,9 @@ export function creerFileVoix() {
 }
 
 // le lecteur : contexte (AudioContext créé au clic), sousTitre (élément du DOM)
-export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch }) {
+// horloge : celle de la page (s) ; la file des voix la suit, pour que les sous-titres avancent même si le
+// navigateur tient le contexte audio suspendu
+export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = globalThis.fetch, horloge = () => globalThis.performance.now() / 1000 }) {
   const index = indexerSons(manifeste);
   const tampons = new Map();
   const maitre = contexte.createGain();
@@ -209,7 +211,7 @@ export function creerSon({ contexte, manifeste, sousTitre = null, envoyer = glob
         l.upY.value = e[5];
         l.upZ.value = e[6];
       }
-      const v = file.suivante(contexte.currentTime);
+      const v = file.suivante(horloge());
       if (v) {
         void jouer(v.son, { position: v.position ?? null });
         montrerSousTitre(v.son.texte);

@@ -134,6 +134,20 @@ describe('page du labo', () => {
     window.location.hash = '';
   });
 
+  it('ramène un lien vers le relevé des sources à sa place, une fois la page complète', async () => {
+    const origine = Element.prototype.scrollIntoView;
+    const vu = vi.fn();
+    Element.prototype.scrollIntoView = function () {
+      vu(this.id);
+    };
+    window.location.hash = '#sources';
+    const doc = await ouvrir(() => reponse(200, bilan()));
+    expect(vu).toHaveBeenCalledWith('sources');
+    expect(doc.querySelector('#sources details').open).toBe(true);
+    Element.prototype.scrollIntoView = origine;
+    window.location.hash = '';
+  });
+
   it('enregistre la décision et le motif, sans jamais l’interpréter comme du HTML', async () => {
     const fetchImpl = vi.fn((url, options) => {
       if (url === '/api/labo') return reponse(200, bilan());
