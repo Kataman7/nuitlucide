@@ -2,7 +2,7 @@
 // que la borne de l'exposition.
 import { describe, expect, it, vi } from 'vitest';
 import { REFUS_EXPOSITION } from '../../src/mcp/exposition.js';
-import { appMcp, outil } from './outils.js';
+import { appMcp, outil, rpc } from './outils.js';
 
 const CHOIX = { domaine: 'ocean', porteurs: 'voisins', reussite: 'poissons', annee: '2032' };
 const deposer = (app, args = {}) => outil(app, 'deposer_souvenir_futur', args);
@@ -50,5 +50,16 @@ describe('l’outil deposer_souvenir_futur', () => {
     await deposer(app, { ...CHOIX, confirmer: true });
     expect(await deposer(app, { ...CHOIX, confirmer: true })).toMatchObject({ erreur: true, phrase: REFUS_EXPOSITION.visiteur });
     expect(exposition.liste().depots).toBe(3);
+  });
+
+  it('laisse relire le mur comme une ressource, tel qu’au terminal', async () => {
+    const { app, exposition } = appMcp();
+    await deposer(app, { ...CHOIX, confirmer: true });
+    const [mur] = (await rpc(app, 'resources/read', { uri: 'musee://exposition' })).body.result.contents;
+    expect(mur.mimeType).toBe('text/plain');
+    expect(mur.text).toContain('TON SOUVENIR DU FUTUR');
+    expect(mur.text.replace(/\s+/g, ' ')).toContain('1 souvenir rapporté par les visiteurs.');
+    expect(mur.text).toContain(exposition.liste().souvenirs[0].numero);
+    expect(mur.text).toContain('https://musee.test/exposition');
   });
 });

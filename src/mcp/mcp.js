@@ -13,6 +13,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { sansBarreFinale } from '../render/adresse.js';
 import { pageOeuvre, routesCartels } from '../render/cartels.js';
+import { texteMur } from '../render/exposition.js';
 import { accorder, composer, creerExposition, REFUS_EXPOSITION, routesExposition } from './exposition.js';
 import { chargerMusee, normaliser } from './musee.js';
 import { adresseRelais, creerPilote, REFUS_PILOTE } from './pilote.js';
@@ -337,6 +338,10 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
   server.registerResource('compteur', 'musee://compteur', { title: 'Souvenirs réveillés par les visiteurs', mimeType: 'application/json' }, async (uri) =>
     json(uri, souvenirs.etat((id) => musee.oeuvre(id)?.titre)),
   );
+  // Le mur de l'exposition en texte : le même que « curl -sL /exposition ».
+  server.registerResource('exposition', 'musee://exposition', { title: 'Le mur de la nuit (Ton souvenir du futur)', mimeType: 'text/plain' }, async (uri) => ({
+    contents: [{ uri: uri.href, mimeType: 'text/plain', text: texteMur(exposition.choix(), exposition.liste(), site) }],
+  }));
   // Chaque cartel est aussi une ressource : le même texte que « curl /oeuvre/<id> ».
   server.registerResource(
     'cartel',
