@@ -75,6 +75,31 @@ describe('l’assise', () => {
     expect(changements).toEqual([true, false]);
   });
 
+  it('donne au module assis ses actions et les boutons du téléphone', () => {
+    const a = creerAssise({ pos: { x: 0, z: 0 }, etat: { yaw: 0, pitch: 0 } });
+    expect(a.actions).toEqual([]);
+    expect(a.action('a')).toBe(false);
+    const recus = [];
+    a.prendre({
+      position: { x: 1, y: 1.3, z: 1 },
+      actions: Array.from({ length: 9 }, (_, i) => ({ id: `x${i}`, libelle: 'X' })),
+      surAction: (id) => {
+        recus.push(id);
+        return id !== 'ignore';
+      },
+    });
+    expect(a.actions).toHaveLength(7);
+    expect(a.action('miser')).toBe(true);
+    expect(a.action('ignore')).toBe(false);
+    expect(recus).toEqual(['miser', 'ignore']);
+    a.prendre({ position: { x: 1, y: 1.3, z: 1 }, surAction: () => {
+      throw new Error('panne');
+    } });
+    expect(a.action('a')).toBe(false);
+    a.prendre({ position: { x: 1, y: 1.3, z: 1 }, actions: 'pas une liste' });
+    expect(a.actions).toEqual([]);
+  });
+
   it('regarde un point donné, et survit à un module qui plante au lever', () => {
     const pos = { x: 0, z: 0 };
     const etat = { yaw: 0, pitch: 0 };
