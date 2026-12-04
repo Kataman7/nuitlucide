@@ -228,3 +228,15 @@ describe('événement souvenir-reveille', () => {
     expect(detail).not.toHaveProperty('image');
   });
 });
+
+describe('la reprise d’une visite', () => {
+  it('compte des œuvres déjà réveillées sans rien annoncer', () => {
+    const surReveil = vi.fn();
+    const r = creerReveil({ surReveil });
+    expect(r.restaurer(['a', 'b', 'a', null])).toBe(2);
+    expect(r.trouvees).toBe(2);
+    expect(r.etat('a')).toMatchObject({ reveils: 1, eveillee: false });
+    expect(surReveil).not.toHaveBeenCalled();
+    expect(r.restaurer()).toBe(2);
+  });
+});
