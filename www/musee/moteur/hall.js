@@ -243,22 +243,31 @@ export function dessinerVerre(ctx, l, h) {
   }
 }
 
-// plafond d'une salle (L × P, centré) percé d'un trou rectangulaire, avec les quatre parois du puits au-dessus
-export function plafondPerce(L, P, trou) {
+// plafond d'une salle (L × P, centré) percé de trous rectangulaires, chacun avec les quatre parois de son puits
+export function plafondPerce(L, P, trous) {
   const forme = new THREE.Shape([new THREE.Vector2(-L / 2, -P / 2), new THREE.Vector2(L / 2, -P / 2), new THREE.Vector2(L / 2, P / 2), new THREE.Vector2(-L / 2, P / 2)]);
-  const [x0, x1, z0, z1] = [trou.x - trou.largeur / 2, trou.x + trou.largeur / 2, trou.z - trou.profondeur / 2, trou.z + trou.profondeur / 2];
-  forme.holes.push(new THREE.Path([new THREE.Vector2(x0, z0), new THREE.Vector2(x0, z1), new THREE.Vector2(x1, z1), new THREE.Vector2(x1, z0)]));
-  const parties = [new THREE.ShapeGeometry(forme).rotateX(Math.PI / 2)];
-  const h = trou.puits;
-  // parois tournées vers l'intérieur du puits
-  parties.push(
-    new THREE.PlaneGeometry(trou.largeur, h).translate(trou.x, h / 2, z0),
-    new THREE.PlaneGeometry(trou.largeur, h).rotateY(Math.PI).translate(trou.x, h / 2, z1),
-    new THREE.PlaneGeometry(trou.profondeur, h).rotateY(Math.PI / 2).translate(x0, h / 2, trou.z),
-    new THREE.PlaneGeometry(trou.profondeur, h).rotateY(-Math.PI / 2).translate(x1, h / 2, trou.z),
-  );
+  const parties = [];
+  for (const trou of Array.isArray(trous) ? trous : [trous]) {
+    const [x0, x1, z0, z1] = [trou.x - trou.largeur / 2, trou.x + trou.largeur / 2, trou.z - trou.profondeur / 2, trou.z + trou.profondeur / 2];
+    forme.holes.push(new THREE.Path([new THREE.Vector2(x0, z0), new THREE.Vector2(x0, z1), new THREE.Vector2(x1, z1), new THREE.Vector2(x1, z0)]));
+    const h = trou.puits;
+    // parois tournées vers l'intérieur du puits
+    parties.push(
+      new THREE.PlaneGeometry(trou.largeur, h).translate(trou.x, h / 2, z0),
+      new THREE.PlaneGeometry(trou.largeur, h).rotateY(Math.PI).translate(trou.x, h / 2, z1),
+      new THREE.PlaneGeometry(trou.profondeur, h).rotateY(Math.PI / 2).translate(x0, h / 2, trou.z),
+      new THREE.PlaneGeometry(trou.profondeur, h).rotateY(-Math.PI / 2).translate(x1, h / 2, trou.z),
+    );
+  }
+  parties.unshift(new THREE.ShapeGeometry(forme).rotateX(Math.PI / 2));
   for (const g of parties) g.deleteAttribute('uv');
   return mergeGeometries(parties.map((g) => g.toNonIndexed()));
+}
+
+// le verre d'une verrière, au fond de son puits (ouvert sur le ciel de la station)
+export function verreDeVerriere(tm, doc = globalThis.document) {
+  const tex = toile(256, 256, (c, l, h) => dessinerVerre(c, l, h), doc);
+  return tm({ color: 0xffffff, map: tex, transparent: true, depthWrite: false, opacity: tex ? 1 : 0.15 }, [120, 0.8]);
 }
 
 export function dessinerVerriere(ctx, l, h) {
@@ -709,11 +718,7 @@ export function construireMusee({ torche, doc = globalThis.document, charger = c
   racine.add(pilastres);
 
   // verrière : du verre au fond du puits ; le ciel de la station se voit au travers, et la lune entre par là
-  const texVerre = toile(256, 256, (c, l, h) => dessinerVerre(c, l, h), doc);
-  const verriere = new THREE.Mesh(
-    new THREE.PlaneGeometry(VERRIERE.largeur, VERRIERE.profondeur).rotateX(Math.PI / 2),
-    tm({ color: 0xffffff, map: texVerre, transparent: true, depthWrite: false, opacity: texVerre ? 1 : 0.15 }, [120, 0.8]),
-  );
+  const verriere = new THREE.Mesh(new THREE.PlaneGeometry(VERRIERE.largeur, VERRIERE.profondeur).rotateX(Math.PI / 2), verreDeVerriere(tm, doc));
   verriere.name = 'verriere';
   verriere.renderOrder = 7;
   verriere.position.set(VERRIERE.x, hHall + VERRIERE.puits - 0.02, VERRIERE.z);
