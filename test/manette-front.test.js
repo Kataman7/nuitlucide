@@ -123,7 +123,7 @@ describe('manette côté écran', () => {
     ws.recevoir({ t: 'telephone', numero: 2, etat: 'parti' });
     expect(element.querySelector('.manette-etat').textContent).toContain('déconnecté');
     ws.close();
-    expect(element.querySelector('.manette-etat').textContent).toContain('Rechargez');
+    expect(element.querySelector('.manette-etat').textContent).toContain('Recharge la page');
     expect(element.dataset.telephones).toBe('0');
   });
 });
