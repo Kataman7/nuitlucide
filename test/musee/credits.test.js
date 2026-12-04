@@ -42,6 +42,8 @@ describe('crédits', () => {
     expect(html).toContain('Reto Stöckli, NASA Earth Observatory');
     expect(html).toContain('href="https://commons.wikimedia.org/wiki/File:Earth%27s_City_Lights_by_DMSP,_1994-1995_(large).jpg"');
     for (const mot of ['La voix du croupier', 'Les sons du casino', 'Les objets 3D du casino']) expect(html).toContain(mot);
+    // La Voie lactée du ciel de la station est sous CC BY : l'attribution est obligatoire.
+    expect(html).toContain('<a href="https://www.eso.org/public/images/eso0932a/">ESO/S. Brunier, CC BY 4.0</a>');
   });
 
   it('sont servis sur /credits', async () => {
