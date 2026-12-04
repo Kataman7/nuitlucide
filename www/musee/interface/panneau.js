@@ -113,6 +113,7 @@ export function monterReglages({
   bouton.type = 'button';
   bouton.className = 'nl-reglages-bouton';
   bouton.textContent = 'Réglages';
+  if (!tactile) bouton.title = 'Réglages (Échap)';
   bouton.setAttribute('aria-haspopup', 'dialog');
   conteneur.append(bouton);
 
