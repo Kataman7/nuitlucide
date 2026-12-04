@@ -1,5 +1,5 @@
-// Les visites guidées thématiques : chaque parcours relie 6 à 8 œuvres, et le gardien dit
-// une phrase de transition avant chacune. La visite sans 3D, le guide (MCP) et le musée en
+// Les visites guidées : chaque parcours relie 6 à 8 étapes (une œuvre, ou une salle entière
+// comme la baie), et le gardien dit une phrase de transition avant chacune. La visite sans 3D, le guide (MCP) et le musée en
 // 3D lisent la même liste (src/data/visites.json).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,9 +12,10 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 export const lireVisites = () => JSON.parse(readFileSync(path.join(ICI, 'visites.json'), 'utf8'));
 
 // Renvoie la liste des problèmes (vide si les visites se tiennent).
-export function verifierVisites(visites, oeuvres) {
+export function verifierVisites(visites, oeuvres, salles = []) {
   const p = [];
   const ids = new Set(oeuvres.map((o) => o.id));
+  const idsSalles = new Set(salles.map((s) => s.id));
   const vus = new Set();
   for (const v of visites ?? []) {
     const ou = `visite « ${v?.id ?? '?'} »`;
@@ -24,13 +25,16 @@ export function verifierVisites(visites, oeuvres) {
     if (!v?.titre || !v.chapeau) p.push(`${ou} : titre ou chapeau manquant`);
     const etapes = Array.isArray(v?.etapes) ? v.etapes : [];
     const [min, max] = ETAPES;
-    if (etapes.length < min || etapes.length > max) p.push(`${ou} : ${etapes.length} œuvres (attendu ${min} à ${max})`);
+    if (etapes.length < min || etapes.length > max) p.push(`${ou} : ${etapes.length} étapes (attendu ${min} à ${max})`);
     const passees = new Set();
     for (const e of etapes) {
-      if (!ids.has(e?.oeuvre)) p.push(`${ou} : œuvre « ${e?.oeuvre} » inconnue`);
-      if (passees.has(e?.oeuvre)) p.push(`${ou} : « ${e.oeuvre} » vue deux fois`);
-      passees.add(e?.oeuvre);
-      if (!e?.transition || e.transition.length > TRANSITION_MAX) p.push(`${ou} : transition absente ou trop longue avant « ${e?.oeuvre} »`);
+      // Une étape est une œuvre, ou une salle entière (la baie, la salle des 20 ans).
+      const cible = e?.oeuvre ?? e?.salle;
+      if (e?.salle !== undefined && e?.oeuvre !== undefined) p.push(`${ou} : une étape est une œuvre ou une salle, pas les deux`);
+      else if (e?.salle !== undefined ? !idsSalles.has(e.salle) : !ids.has(e?.oeuvre)) p.push(`${ou} : étape « ${cible} » inconnue`);
+      if (passees.has(cible)) p.push(`${ou} : « ${cible} » vue deux fois`);
+      passees.add(cible);
+      if (!e?.transition || e.transition.length > TRANSITION_MAX) p.push(`${ou} : transition absente ou trop longue avant « ${cible} »`);
     }
   }
   return p;
