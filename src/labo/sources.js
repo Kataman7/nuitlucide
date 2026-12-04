@@ -108,16 +108,23 @@ export async function lirePage(url, chercher = fetch, delai = 20_000) {
 export const VERDICTS = { confirmee: 'confirmée', partielle: 'en partie retrouvée', 'non-lue': 'page refusée au robot, à lire à la main', 'a-revoir': 'à relire' };
 
 // Le relevé confronté aux cartels d'aujourd'hui : une source changée depuis la lecture est à relire.
-export function bilanSources(oeuvres, releve) {
+// Une page fermée au robot garde, à part, la trace de sa relecture au navigateur.
+export function bilanSources(oeuvres, releve, relectures = []) {
   const lus = new Map((releve?.resultats ?? []).map((r) => [r.id, r]));
+  const relues = new Map((Array.isArray(relectures) ? relectures : []).map((r) => [r.id, r]));
   const racines = racinesDe(oeuvres).map((o) => {
     const r = lus.get(o.id);
     const lu = r?.source === o.racine.source ? r : { verdict: 'a-revoir', statut: 0, preuves: [] };
-    return { id: o.id, oeuvre: o.titre, racine: o.racine.titre, annee: o.racine.annee, source: o.racine.source, sourceNom: o.racine.sourceNom, verdict: lu.verdict, statut: lu.statut, preuves: lu.preuves };
+    const vue = relues.get(o.id);
+    const relecture = lu.verdict === 'non-lue' && vue?.source === o.racine.source ? { le: vue.le, verdict: vue.verdict, preuves: vue.preuves ?? [], note: vue.note ?? '' } : undefined;
+    return { id: o.id, oeuvre: o.titre, racine: o.racine.titre, annee: o.racine.annee, source: o.racine.source, sourceNom: o.racine.sourceNom, verdict: lu.verdict, statut: lu.statut, preuves: lu.preuves, ...(relecture ? { relecture } : {}) };
   });
   const compte = (v) => racines.filter((r) => r.verdict === v).length;
   const bilan = { releveLe: releve?.releveLe ?? null, total: racines.length, confirmees: compte('confirmee'), partielles: compte('partielle'), nonLues: compte('non-lue'), aRevoir: compte('a-revoir') };
-  return { ...bilan, phrase: `${bilan.confirmees} racines sur ${bilan.total} confirmées par la page citée.`, racines };
+  const vues = racines.filter((r) => r.relecture);
+  const n = vues.filter((r) => r.relecture.verdict === 'confirmee').length;
+  const suite = vues.length ? ` Pages fermées au robot et relues au navigateur : ${vues.length}, dont ${n} confirmée${n > 1 ? 's' : ''}.` : '';
+  return { ...bilan, relues: vues.length, phrase: `${bilan.confirmees} racines sur ${bilan.total} confirmées par la page citée.${suite}`, racines };
 }
 
 export async function relever({ oeuvres, chercher = fetch, maintenant = Date.now, preuves = PREUVES } = {}) {
