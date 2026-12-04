@@ -62,4 +62,11 @@ describe('l’outil deposer_souvenir_futur', () => {
     expect(mur.text).toContain(exposition.liste().souvenirs[0].numero);
     expect(mur.text).toContain('https://musee.test/exposition');
   });
+
+  it('propose une invite qui ne laisse rien accrocher sans un oui', async () => {
+    const { app } = appMcp();
+    const invite = (await rpc(app, 'prompts/get', { name: 'souvenir_du_futur' })).body.result.messages[0].content.text;
+    expect(invite).toContain('deposer_souvenir_futur');
+    expect(invite).toContain('tant que je n’ai pas dit oui');
+  });
 });

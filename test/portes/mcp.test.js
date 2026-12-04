@@ -33,7 +33,7 @@ describe('protocole', () => {
 
   it('propose des invites et des ressources', async () => {
     const { app } = appMcp();
-    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'reussite_reelle', 'trois_heures_du_matin']);
+    expect((await rpc(app, 'prompts/list')).body.result.prompts.map((p) => p.name)).toEqual(['visite_guidee', 'reussite_reelle', 'souvenir_du_futur', 'trois_heures_du_matin']);
     const visite = await rpc(app, 'prompts/get', { name: 'visite_guidee', arguments: { theme: 'Espace' } });
     expect(visite.body.result.messages[0].content.text).toContain('Espace');
     const nuit = await rpc(app, 'prompts/get', { name: 'trois_heures_du_matin' });

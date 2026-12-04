@@ -324,6 +324,13 @@ export function buildMcpServer({ musee, souvenirs, visites, logger, visiteur = '
     }),
   );
   server.registerPrompt(
+    'souvenir_du_futur',
+    { title: 'Mon souvenir du futur', description: 'Compose avec toi un souvenir du futur, puis demande avant de l’accrocher' },
+    () => ({
+      messages: [{ role: 'user', content: { type: 'text', text: 'Aide-moi à rapporter un souvenir du futur au musée Nuit Lucide : demande les listes à deposer_souvenir_futur, fais-moi choisir le domaine, qui l’a réussi et l’année, redis-moi ma proposition, et n’accroche rien au mur public tant que je n’ai pas dit oui. Après mon oui, lis-moi le cartel.' } }],
+    }),
+  );
+  server.registerPrompt(
     'trois_heures_du_matin',
     { title: '3 h du matin', description: 'Il fait noir, un souvenir du futur s’efface : à toi de le retenir' },
     () => ({
