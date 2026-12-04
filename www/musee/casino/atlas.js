@@ -197,7 +197,9 @@ export function peindreTapisPoker(g) {
 // Un canvas de la bonne taille, et la peinture faite dessus.
 export function canvasPeint(creer, taille, peindre) {
   const canvas = creer(taille.l, taille.h);
-  const g = canvas.getContext('2d');
+  // canvas en mémoire (willReadFrequently) : l'envoi au GPU est une copie simple ; un canvas accéléré
+  // demanderait de relire la carte graphique, ce qui fige une image (vu : plus de 100 ms sur l'Iris Xe)
+  const g = canvas.getContext('2d', { willReadFrequently: true });
   if (g) peindre(g);
   return canvas;
 }
