@@ -58,7 +58,8 @@ export function cartelDeSecours({ domaine, porteurs, reussite, annee }) {
 
 const CARTEL = z.object({ titre: z.string(), texte: z.string() });
 const MOTS = [30, 90];
-const INTERDIT = /https?:|www\.|[<>{}*#`|]/;
+// Ni adresse, ni mise en forme, ni caractère de commande : le texte se lit aussi au terminal.
+const INTERDIT = /https?:|www\.|[<>{}*#`|]|\p{Cc}/u;
 
 // Un texte écrit par le guide n'est affiché que s'il a la forme d'un cartel.
 export function cartelAcceptable(brut) {

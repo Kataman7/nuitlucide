@@ -92,6 +92,7 @@ describe('le cartel écrit par le guide', () => {
       { titre: 'La pluie', texte: `${TEXTE} ${TEXTE} ${TEXTE}` },
       { titre: 'La pluie', texte: `${TEXTE} https://exemple.fr` },
       { titre: '**La pluie**', texte: TEXTE },
+      { titre: 'La pluie' + String.fromCharCode(27) + '[2J', texte: TEXTE },
     ];
     for (const brut of refuses) expect(cartelAcceptable(brut)).toBeNull();
   });
