@@ -5,7 +5,7 @@
 //   `${PUBLIC_URL}/mcp` : il faut que le site soit en ligne et public.
 // - La clé ANTHROPIC_API_KEY reste sur le serveur (fichier ~/app.env du VPS). Sans elle, la route
 //   répond 503 et la page affiche simplement « assistant indisponible ».
-// - Garde-fous de coût : Haiku 5.5, 1 024 jetons de réponse au plus, questions de 500 caractères,
+// - Garde-fous de coût : Haiku 5.5, 2 048 jetons de réponse au plus (réflexion comprise), questions de 500 caractères,
 //   historique de 6 messages, 12 questions par visiteur toutes les 10 minutes, 300 par jour en tout.
 import Anthropic from '@anthropic-ai/sdk';
 import { chargerMusee } from './musee.js';
@@ -187,7 +187,7 @@ export function creerAssistant({
         const r = await client.beta.messages.create(
           {
             model: MODELE,
-            max_tokens: 1024,
+            max_tokens: 2048,
             betas: [BETA_MCP],
             output_config: { effort: 'low' },
             system: [systeme, lieuDuVisiteur(historique, musee)].filter(Boolean).join(' '),

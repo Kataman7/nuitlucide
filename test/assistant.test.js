@@ -107,7 +107,7 @@ describe('appel à Claude avec notre serveur MCP', () => {
     expect(appel).toMatchObject({
       model: MODELE,
       betas: [BETA_MCP],
-      max_tokens: 1024,
+      max_tokens: 2048,
       mcp_servers: [{ type: 'url', url: 'https://site.fr/mcp', name: 'site' }],
       tools: [{ type: 'mcp_toolset', mcp_server_name: 'site' }],
     });
