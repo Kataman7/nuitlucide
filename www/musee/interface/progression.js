@@ -94,8 +94,10 @@ export function monterReprise({ doc = globalThis.document, visite, nomDe = (id) 
   const d = doc.createElement('dialog');
   d.className = 'nl-dialogue nl-reprise';
   d.setAttribute('aria-labelledby', 'nl-reprise-titre');
+  d.setAttribute('aria-describedby', 'nl-reprise-texte');
+  d.setAttribute('aria-modal', 'true');
   d.innerHTML = `<h2 id="nl-reprise-titre" class="nl-titre">Reprendre ta visite ?</h2>
-    <p class="nl-reprise-texte"></p>
+    <p id="nl-reprise-texte" class="nl-reprise-texte"></p>
     <p class="nl-actions">
       <button type="button" class="bouton-second" data-nouvelle>Nouvelle visite</button>
       <button type="button" class="bouton" data-reprendre autofocus>Reprendre</button>

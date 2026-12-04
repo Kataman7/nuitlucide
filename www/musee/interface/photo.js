@@ -109,8 +109,8 @@ export function monterPhoto({
   cadre.className = 'nl-photo-cadre';
   cadre.hidden = true;
   cadre.innerHTML = `<div class="nl-photo-tiers" aria-hidden="true"></div>
-    <div class="nl-photo-barre" role="status">
-      <span class="nl-photo-aide"></span>
+    <div class="nl-photo-barre" role="group" aria-label="Mode photo">
+      <span class="nl-photo-aide" role="status" aria-live="polite"></span>
       <button type="button" class="bouton" data-prendre>Prendre la photo</button>
       <button type="button" class="bouton-second" data-sortir>Sortir</button>
     </div>`;
@@ -122,6 +122,7 @@ export function monterPhoto({
   const apercu = doc.createElement('dialog');
   apercu.className = 'nl-dialogue nl-photo-apercu';
   apercu.setAttribute('aria-labelledby', 'nl-photo-titre');
+  apercu.setAttribute('aria-modal', 'true');
   apercu.innerHTML = `<h2 id="nl-photo-titre" class="nl-titre">Ton souvenir</h2>
     <div class="nl-photo-vue"></div>
     <p class="nl-actions">

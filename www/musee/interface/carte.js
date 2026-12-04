@@ -188,11 +188,12 @@ export function monterCarte({
   const dialogue = doc.createElement('dialog');
   dialogue.className = 'nl-dialogue nl-carte';
   dialogue.setAttribute('aria-labelledby', 'nl-carte-titre');
+  dialogue.setAttribute('aria-modal', 'true');
   dialogue.innerHTML = `<h2 id="nl-carte-titre" class="nl-titre">Plan du musée</h2>
     <p class="nl-aide"></p>
     <div class="nl-carte-corps">
       <canvas class="nl-carte-toile" aria-hidden="true"></canvas>
-      <ul class="nl-carte-salles"></ul>
+      <ul class="nl-carte-salles" aria-label="Salles du musée"></ul>
     </div>
     <p class="nl-actions"><button type="button" class="bouton-second" data-fermer>Fermer</button></p>`;
   dialogue.querySelector('.nl-aide').textContent = tactile
@@ -231,6 +232,7 @@ export function monterCarte({
       const detail = ici ? 'tu es ici' : vue ? (c?.total ? `${c.reveillees} / ${c.total} souvenirs` : 'visitée') : 'pas encore visitée';
       b.textContent = `${z.nom ?? z.id} · ${detail}`;
       b.disabled = ici || !vue || !aller;
+      if (ici) b.setAttribute('aria-current', 'location');
       li.append(b);
       liste.append(li);
     }
