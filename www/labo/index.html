@@ -73,6 +73,22 @@
       <p>Il reste sur le serveur du musée. Il se lit aussi <a href="/api/labo/decisions">en JSON</a>.</p>
       <ol class="labo-registre" data-labo="registre"></ol>
     </section>
+
+    <section id="sources" aria-labelledby="t-sources">
+      <h2 id="t-sources">Les racines, relues à la source</h2>
+      <p>Chaque souvenir du musée part d’une réussite bien réelle. Le labo a ouvert la page citée et y a cherché les noms, les lieux ou les dates que le cartel avance. Le relevé se lit aussi <a href="/api/labo/sources">en JSON</a>.</p>
+      <p data-labo="sources-resume" role="status">Le gardien relit ses sources.</p>
+      <details>
+        <summary>Voir les racines une par une</summary>
+        <div class="tableau">
+          <table class="credits labo-racines">
+            <caption class="labo-legende">Chaque réussite réelle, les preuves cherchées dans sa source et le verdict</caption>
+            <thead><tr><th scope="col">Réussite réelle</th><th scope="col">Preuves cherchées</th><th scope="col">Verdict</th><th scope="col">Source</th></tr></thead>
+            <tbody data-labo="racines"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
     <noscript><p class="etat etat-erreur">Sans JavaScript, le labo se lit en <a href="/api/labo">JSON</a>.</p></noscript>
   </main>
   <footer>

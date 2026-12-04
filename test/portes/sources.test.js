@@ -1,11 +1,14 @@
-// Le labo relit les sources des racines : jugement d'une page, relevé daté et confrontation aux
-// cartels du jour.
+// Le labo relit les sources des racines : jugement d'une page, relevé daté, confrontation aux
+// cartels du jour, API, terminal et page.
 // @vitest-environment node
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import express from 'express';
+import request from 'supertest';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { executer, FICHIER_RELEVE, lireReleve } from '../../src/labo/relever.js';
+import { routeurLabo } from '../../src/labo/routes.js';
 import { bilanSources, juger, lirePage, PREUVES, racinesDe, relever, texteDePage, titreDePage } from '../../src/labo/sources.js';
 import { chargerMusee } from '../../src/mcp/musee.js';
 
@@ -87,5 +90,23 @@ describe('le relevé des racines', () => {
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(lireReleve(path.join(dossier, 'absent.json'))).toBeNull();
     expect(path.basename(FICHIER_RELEVE)).toBe('releve-sources.json');
+  });
+});
+
+describe('les sources au labo', () => {
+  const app = express();
+  app.use(routeurLabo({ musee: { oeuvres: [oeuvre('a', 'https://s.test/a')] }, releve: { releveLe: '2026-12-03T23:00:00.000Z', resultats: [{ id: 'a', source: 'https://s.test/a', verdict: 'non-lue', statut: 403, preuves: [] }] } }));
+
+  it('se lisent en JSON', async () => {
+    const r = await request(app).get('/api/labo/sources');
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body).toMatchObject({ total: 1, nonLues: 1, racines: [{ id: 'a', verdict: 'non-lue' }] });
+  });
+
+  it('se lisent au terminal, avec ce qui reste à relire', async () => {
+    const r = await request(app).get('/labo').set('User-Agent', 'curl/8.4.0');
+    expect(r.text).toContain('0 racines sur 1 confirmées');
+    expect(r.text.replace(/\s+/g, ' ')).toContain('Racine a : page refusée au robot, à lire à la main');
+    expect(r.text).toContain('/api/labo/sources');
   });
 });
