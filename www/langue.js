@@ -16,6 +16,7 @@ export const TEXTES_PAGES = {
   credits: ['Crédits', 'Credits'],
   legal: ['Mentions légales', 'Legal notice'],
   privacy: ['Confidentialité', 'Privacy'],
+  succesBulle: ['Succès : {titre}, +{jetons} {unite}.', 'Achievement: {titre}, +{jetons} {unite}.'],
   allerSalles: ['Aller aux salles', 'Skip to the rooms'],
   souvenirsReveilles: ['/ {total} souvenirs réveillés', '/ {total} memories awakened'],
   nuitsRetrouvees: ['/ 20 Nuits retrouvées', '/ 20 Nights found'],

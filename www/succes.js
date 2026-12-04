@@ -8,21 +8,21 @@ import { creerCaisse } from './jetons.js';
 export const CLE = 'nl-carnet';
 
 export const SUCCES = [
-  { id: 'pythie', titre: 'Une question à Pythie', description: 'Tu as posé une question à l’obscure IA de 2026.', jetons: 1 },
-  { id: 'premier-reveil', titre: 'Premier souvenir', description: 'Tu as réveillé ton premier souvenir.', jetons: 1 },
-  { id: 'histoire-vraie', titre: 'À la racine', description: 'Tu as lu l’histoire vraie d’un souvenir du futur.', jetons: 1 },
-  { id: 'curiosite', titre: 'Curieux', description: 'Tu as trouvé une curiosité cachée dans les salles.', jetons: 1 },
-  { id: 'premiere-luciole', titre: 'Première luciole', description: 'Tu as retrouvé une Nuit de l’Info cachée dans le noir.', jetons: 1 },
-  { id: 'salle-entiere', titre: 'Une salle entière', description: 'Tu as réveillé toutes les œuvres d’une salle.', jetons: 3 },
-  { id: 'visite-guidee', titre: 'Suivre le gardien', description: 'Tu as fini une visite guidée.', jetons: 2 },
-  { id: 'jackpot', titre: 'Jackpot', description: 'La machine à souvenirs est tombée sur une légendaire.', jetons: 2 },
-  { id: 'blackjack', titre: 'Trois contre deux', description: 'Tu as gagné une main au blackjack des souvenirs.', jetons: 1 },
-  { id: 'reveil-commun', titre: 'À deux lampes', description: 'Tu as réveillé une œuvre avec un autre visiteur.', jetons: 2 },
-  { id: 'souvenir-depose', titre: 'Ton souvenir au mur', description: 'Tu as déposé un souvenir du futur au mur de la baie.', jetons: 2 },
-  { id: 'vingt-nuits', titre: 'Les vingt Nuits', description: 'Tu as retrouvé les vingt lucioles : il est 16 h 39.', jetons: 5 },
-  { id: 'cinq-visites', titre: 'Habitué des visites', description: 'Tu as fini les cinq visites guidées.', jetons: 5 },
-  { id: 'tout-le-musee', titre: 'Le musée réveillé', description: 'Tu as réveillé les quarante souvenirs.', jetons: 10 },
-  { id: 'album-complet', titre: 'L’album complet', description: 'Les quarante cartes sont dans ton album.', jetons: 10 },
+  { id: 'pythie', titre: 'Une question à Pythie', description: 'Tu as posé une question à l’obscure IA de 2026.', titreEn: 'A question for Pythia', descriptionEn: 'You asked the obscure 2026 AI a question.', jetons: 1 },
+  { id: 'premier-reveil', titre: 'Premier souvenir', description: 'Tu as réveillé ton premier souvenir.', titreEn: 'First memory', descriptionEn: 'You woke your first memory.', jetons: 1 },
+  { id: 'histoire-vraie', titre: 'À la racine', description: 'Tu as lu l’histoire vraie d’un souvenir du futur.', titreEn: 'Back to the roots', descriptionEn: 'You read the true story behind a memory of the future.', jetons: 1 },
+  { id: 'curiosite', titre: 'Curieux', description: 'Tu as trouvé une curiosité cachée dans les salles.', titreEn: 'Curious', descriptionEn: 'You found a curiosity hidden in the rooms.', jetons: 1 },
+  { id: 'premiere-luciole', titre: 'Première luciole', description: 'Tu as retrouvé une Nuit de l’Info cachée dans le noir.', titreEn: 'First firefly', descriptionEn: 'You found a Nuit de l’Info hidden in the dark.', jetons: 1 },
+  { id: 'salle-entiere', titre: 'Une salle entière', description: 'Tu as réveillé toutes les œuvres d’une salle.', titreEn: 'A whole room', descriptionEn: 'You woke every work in a room.', jetons: 3 },
+  { id: 'visite-guidee', titre: 'Suivre le gardien', description: 'Tu as fini une visite guidée.', titreEn: 'Following the guard', descriptionEn: 'You finished a guided tour.', jetons: 2 },
+  { id: 'jackpot', titre: 'Jackpot', description: 'La machine à souvenirs est tombée sur une légendaire.', titreEn: 'Jackpot!', descriptionEn: 'The memory machine landed on a legendary.', jetons: 2 },
+  { id: 'blackjack', titre: 'Trois contre deux', description: 'Tu as gagné une main au blackjack des souvenirs.', titreEn: 'Three to two', descriptionEn: 'You won a hand at the memories’ blackjack.', jetons: 1 },
+  { id: 'reveil-commun', titre: 'À deux lampes', description: 'Tu as réveillé une œuvre avec un autre visiteur.', titreEn: 'Two torches', descriptionEn: 'You woke a work together with another visitor.', jetons: 2 },
+  { id: 'souvenir-depose', titre: 'Ton souvenir au mur', description: 'Tu as déposé un souvenir du futur au mur de la baie.', titreEn: 'Your memory on the wall', descriptionEn: 'You left a memory of the future on the bay’s wall.', jetons: 2 },
+  { id: 'vingt-nuits', titre: 'Les vingt Nuits', description: 'Tu as retrouvé les vingt lucioles : il est 16 h 39.', titreEn: 'The twenty Nights', descriptionEn: 'You found the twenty fireflies: it is 4:39 pm.', jetons: 5 },
+  { id: 'cinq-visites', titre: 'Habitué des visites', description: 'Tu as fini les cinq visites guidées.', titreEn: 'Tour regular', descriptionEn: 'You finished the five guided tours.', jetons: 5 },
+  { id: 'tout-le-musee', titre: 'Le musée réveillé', description: 'Tu as réveillé les quarante souvenirs.', titreEn: 'The museum awake', descriptionEn: 'You woke all forty memories.', jetons: 10 },
+  { id: 'album-complet', titre: 'L’album complet', description: 'Les quarante cartes sont dans ton album.', titreEn: 'The full album', descriptionEn: 'All forty cards are in your album.', jetons: 10 },
 ];
 export const NOMBRE_VISITES = 5;
 
