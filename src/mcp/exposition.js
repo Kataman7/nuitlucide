@@ -176,7 +176,7 @@ export function routesExposition(app, { exposition, visiteurDe, logger, site = p
   app.get('/exposition', (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (isTerminalClient(req)) return sendText(res, texteMur(exposition.choix(), exposition.liste(), adresse));
-    return res.set('Vary', 'Accept, User-Agent').type('html').send(pageMur(exposition.choix(), exposition.liste()));
+    return res.set('Vary', 'Accept, User-Agent').type('html').send(pageMur(exposition.choix(), exposition.liste(), adresse));
   });
   app.get('/api/souvenirs-futur/choix', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json(exposition.choix()));
   app.get('/api/souvenirs-futur', (_req, res) => res.set('Cache-Control', 'no-store').json(exposition.liste()));
