@@ -70,7 +70,7 @@ export function creerSilhouettes(THREE, { max = MAX_AUTRES, luciole = 0xd3f06a, 
   const corps = avecCorps ? new THREE.InstancedMesh(geometrieLuciole(THREE), materiauLueur(THREE, luciole), max) : null;
   // intensité par visiteur (couleur d'instance) : posée dès le départ, le shader ne change plus ensuite
   const eclat = new THREE.Color(1, 1, 1);
-  for (let k = 0; corps && k < max; k++) corps.setColorAt(k, eclat);
+  if (corps) for (let k = 0; k < max; k++) corps.setColorAt(k, eclat);
   // la lampe tenue : un halo doux, plus grand que l'ampoule, qu'on repère de loin dans le noir
   const lampes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 10), materiauLueur(THREE, lampe, 1.4, 'coeur'), max);
   // cône ouvert, sommet à l'origine, ouverture vers -Z (l'avant d'une caméra three)
