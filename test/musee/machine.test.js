@@ -227,7 +227,7 @@ describe('la page de la machine', () => {
     // Le relevé, le plus récent en haut : le gain du jackpot, puis la mise du tirage.
     const lignes = [...document.querySelectorAll('#releve-liste li')].map((li) => [li.textContent, li.dataset.sens]);
     expect(lignes).toEqual([['+2 · succès : Jackpot', 'gain'], ['+3 · Un gain de la machine', 'gain'], ['−1 · Un tirage de la machine', 'mise']]);
-    expect(document.getElementById('carnet-bulle').textContent).toBe('Succès : Jackpot, +2 jetons.');
+    expect(document.getElementById('carnet-bulle').textContent).toBe('Succès\u00a0: Jackpot, +2 jetons.');
     expect(document.getElementById('releve-vide').hidden).toBe(true);
   });
 
