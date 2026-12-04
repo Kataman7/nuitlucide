@@ -109,6 +109,19 @@ describe('les sources au labo', () => {
     expect(r.text.replace(/\s+/g, ' ')).toContain('Racine a : page refusée au robot, à lire à la main');
     expect(r.text).toContain('/api/labo/sources');
   });
+
+  it('disent au terminal et en JSON ce qu’une relecture au navigateur a vu', async () => {
+    const relue = express();
+    relue.use(routeurLabo({
+      musee: { oeuvres: [oeuvre('a', 'https://s.test/a')] },
+      releve: { releveLe: null, resultats: [{ id: 'a', source: 'https://s.test/a', verdict: 'non-lue', statut: 403, preuves: [] }] },
+      relectures: [{ id: 'a', source: 'https://s.test/a', le: '2026-12-04', verdict: 'confirmee', preuves: [], note: 'La page porte les deux noms.' }],
+    }));
+    const json = await request(relue).get('/api/labo/sources');
+    expect(json.body).toMatchObject({ relues: 1, racines: [{ verdict: 'non-lue', relecture: { verdict: 'confirmee' } }] });
+    const texte = (await request(relue).get('/labo').set('User-Agent', 'curl/8.4.0')).text.replace(/\s+/g, ' ');
+    expect(texte).toContain('relue au navigateur le 4 décembre : confirmée. La page porte les deux noms.');
+  });
 });
 
 describe('les pages relues au navigateur', () => {
