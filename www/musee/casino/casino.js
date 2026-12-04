@@ -105,7 +105,9 @@ export function creerModuleCasino({
     // n'entre dans la scène : sinon la première image qui la montre compile tout d'un coup (vu : 333 ms)
     for (const tex of salle.textures) ctx.envoyer?.(tex);
     await Promise.resolve(ctx.compiler?.(groupe)).catch(() => {});
-    ctx.scene.add(groupe);
+    // dans le groupe de la zone casino : les portails du moteur le cachent quand la salle n'est pas en vue
+    // (ce groupe est à l'origine du musée, la salle garde ses coordonnées)
+    (ctx.zones?.racine?.(NOM) ?? ctx.scene).add(groupe);
     // ce que le visiteur ne traverse pas : machines, tables, croupier, automates
     const boites = boitesSalle(disp).map((b) => ctx.collisions?.ajouter(boiteMonde(b, repere)) ?? null);
 
@@ -304,7 +306,7 @@ export function creerModuleCasino({
         for (const r of retraits) r();
         if (assis) liberer();
         voix.taire();
-        ctx.scene.remove(groupe);
+        groupe.parent?.remove(groupe);
         salle.jeter();
         croupier.jeter();
         ui.jeter();

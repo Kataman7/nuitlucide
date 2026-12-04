@@ -117,6 +117,25 @@ describe('le module dans le moteur', () => {
   });
 });
 
+describe('les portails du moteur', () => {
+  it('la salle va dans le groupe de la zone casino s’il existe, et en sort au démontage', async () => {
+    const zone = new THREE.Group();
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx = { ...fauxCtx(THREE, document), zones: { racine: (id) => (id === 'casino' ? zone : null) } };
+    const c = await module.monter(ctx);
+    expect(c.groupe.parent).toBe(zone);
+    expect(ctx.scene.children).toHaveLength(0);
+    module.demonter();
+    expect(zone.children).toHaveLength(0);
+    // zone pas encore construite : la scène
+    const autre = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx2 = { ...fauxCtx(THREE, document), zones: { racine: () => null } };
+    const d = await autre.monter(ctx2);
+    expect(d.groupe.parent).toBe(ctx2.scene);
+    autre.demonter();
+  });
+});
+
 describe('le geste qui fait asseoir', () => {
   it('la touche E qui assoit ne tire pas aussi le levier ; la suivante, si', async () => {
     const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
