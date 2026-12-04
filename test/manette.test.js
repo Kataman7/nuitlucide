@@ -10,6 +10,7 @@ import {
   creerSalons,
   limiteurDebit,
   nettoyer,
+  nettoyerEcran,
   nouveauCode,
   origineAutorisee,
   qrSvg,
@@ -86,6 +87,37 @@ describe('règles de la manette', () => {
     expect(urlTelephone('https://site.fr/', 'AB2C')).toBe('https://site.fr/m/AB2C');
     expect(qrSvg('https://site.fr/m/AB2C')).toMatch(/^<svg/);
     expect(qrTexte('https://site.fr').split('\n').length).toBeGreaterThan(10);
+  });
+});
+
+describe('ce que l’écran envoie aux téléphones', () => {
+  it('une vibration bornée, ou la manette contextuelle tout ou rien', () => {
+    expect(nettoyerEcran('{"t":"v","ms":999}')).toEqual({ t: 'v', ms: 400 });
+    expect(nettoyerEcran('{"t":"v","ms":"x"}')).toBeNull();
+    const ctx = { t: 'ctx', mode: 'assis', titre: 'Machine à sous', actions: [{ id: 'a', libelle: 'Tirer le levier', style: 'principal', autre: 1 }, { id: 'menu', libelle: 'Se lever' }], extra: 'x' };
+    expect(nettoyerEcran(JSON.stringify(ctx))).toEqual({ t: 'ctx', mode: 'assis', titre: 'Machine à sous', actions: [{ id: 'a', libelle: 'Tirer le levier', style: 'principal' }, { id: 'menu', libelle: 'Se lever' }] });
+    expect(nettoyerEcran('{"t":"ctx","mode":"marche"}')).toEqual({ t: 'ctx', mode: 'marche', titre: '', actions: [] });
+    const faux = [
+      { t: 'ctx', mode: 'Assis' },
+      { t: 'ctx', mode: 'assis', titre: 'x'.repeat(41) },
+      { t: 'ctx', mode: 'assis', titre: 3 },
+      { t: 'ctx', mode: 'assis', actions: 'a' },
+      { t: 'ctx', mode: 'assis', actions: Array.from({ length: 9 }, (_, i) => ({ id: `a${i}`, libelle: 'x' })) },
+      { t: 'ctx', mode: 'assis', actions: [{ id: 'x'.repeat(21), libelle: 'x' }] },
+      { t: 'ctx', mode: 'assis', actions: [{ id: 'a', libelle: '' }] },
+      { t: 'ctx', mode: 'assis', actions: [{ id: 'a', libelle: 'x'.repeat(25) }] },
+      { t: 'ctx', mode: 'assis', actions: [{ id: 'a', libelle: 'x', style: 'Gras!' }] },
+      { t: 'autre' },
+    ];
+    for (const f of faux) expect(nettoyerEcran(JSON.stringify(f))).toBeNull();
+    expect(nettoyerEcran('{cassé')).toBeNull();
+  });
+
+  it('le téléphone règle la sensibilité du regard, bornée et arrondie', () => {
+    expect(nettoyer('{"t":"r","sens":1.234}')).toEqual({ t: 'r', sens: 1.23 });
+    expect(nettoyer('{"t":"r","sens":9}')).toEqual({ t: 'r', sens: 3 });
+    expect(nettoyer('{"t":"r","sens":0}')).toEqual({ t: 'r', sens: 0.3 });
+    expect(nettoyer('{"t":"r","sens":"x"}')).toBeNull();
   });
 });
 
