@@ -1,4 +1,5 @@
 import { lireVisites } from '../data/visites.js';
+import voix from '../data/voix.json' with { type: 'json' };
 import { resultat } from '../labo/calcul.js';
 
 // La visite sans 3D : les mêmes salles et les mêmes œuvres que le musée en 3D,
@@ -75,6 +76,20 @@ ${debut}<p>${typo(o.falc)}</p>
 `;
 }
 
+// L'audiodescription de chaque œuvre (src/data/voix.json) : un lien vers son MP3, qui marche
+// sans script ; www/ecoute.js en fait un bouton lecture et pause, chargé seulement au clic.
+export const AUDIODESCRIPTIONS = new Map((voix.sons ?? [])
+  .filter((s) => s.declencheur?.type === 'audiodescription' && s.url)
+  .map((s) => [s.declencheur.cle, s]));
+
+export function renderEcoute(o, pistes = AUDIODESCRIPTIONS) {
+  const piste = pistes.get(o.id);
+  if (!piste) return '';
+  const duree = Math.round(piste.duree ?? 0);
+  return `<p class="cartel-ecoute"><a class="lien-bouton" href="${esc(piste.url)}" data-audio="${esc(piste.url)}" data-i18n="ecouter">Écouter l’audiodescription</a>${duree ? ` <span class="cartel-mentions">${duree}&nbsp;s</span>` : ''}</p>
+`;
+}
+
 export function renderOeuvre(o) {
   const futur = o.type === 'futur' ? ' cartel-futur' : '';
   return `<li><article id="oeuvre-${esc(o.id)}" class="cartel${futur}" data-reveil="${esc(o.id)}" data-rarete="${esc(o.rarete)}" tabindex="0" aria-labelledby="titre-${esc(o.id)}">
@@ -83,7 +98,7 @@ ${visuel(o)}<h3 id="titre-${esc(o.id)}" class="cartel-titre">${typo(o.titre)}</h
 <p class="cartel-date">${typo(dateCartel(o))}${o.lieu ? `, ${typo(o.lieu)}` : ''}</p>
 <p class="cartel-reveil">${typo(o.resume)}</p>
 <p class="cartel-texte">${typo(o.texte)}</p>
-${renderFalc(o)}${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
+${renderFalc(o)}${renderEcoute(o)}${renderRacine(o.racine)}<p class="cartel-mentions">${mentions(o)}</p>
 </article></li>`;
 }
 

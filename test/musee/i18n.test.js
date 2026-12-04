@@ -62,7 +62,7 @@ describe('les pages du musée rendues par le serveur, en anglais', () => {
       expect(DICT_PAGES.en[cle], `${cle} sans anglais`).toBeTruthy();
     }
     const machine = readFileSync(path.join(www, 'machine.html'), 'utf8');
-    const servies = new Set([...clesVisite, ...[...machine.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]), 'switch', 'guideTerminer', 'guideEtape']);
+    const servies = new Set([...clesVisite, ...[...machine.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]), 'switch', 'guideTerminer', 'guideEtape', 'mettrePause']);
     expect(Object.keys(DICT_PAGES.en).filter((k) => !servies.has(k))).toEqual([]);
   });
 });

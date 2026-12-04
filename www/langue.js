@@ -16,6 +16,8 @@ export const TEXTES_PAGES = {
   credits: ['Crédits', 'Credits'],
   legal: ['Mentions légales', 'Legal notice'],
   privacy: ['Confidentialité', 'Privacy'],
+  ecouter: ['Écouter l’audiodescription', 'Listen to the audio description (in French)'],
+  mettrePause: ['Mettre en pause', 'Pause'],
   allerSalles: ['Aller aux salles', 'Skip to the rooms'],
   souvenirsReveilles: ['/ {total} souvenirs réveillés', '/ {total} memories awakened'],
   nuitsRetrouvees: ['/ 20 Nuits retrouvées', '/ 20 Nights found'],

@@ -9,6 +9,7 @@ import { monterCarnet, suivreVisite } from './carnet.js';
 import { creerCarnet } from './succes.js';
 import { creerVisiteGuidee } from './visite-guidee.js';
 import { brancherLangue } from './langue.js';
+import { brancherEcoutes } from './ecoute.js';
 
 // Signale le réveil au compteur collectif du musée (sans bloquer la visite).
 export const signaler = (id, envoi = globalThis.fetch) =>
@@ -35,6 +36,8 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
   ecouterReveils(main, caisse);
   // La langue de l'interface : la même préférence que sur l'accueil.
   brancherLangue(doc);
+  // L'audiodescription de chaque œuvre, jouée seulement à la demande.
+  const ecoutes = brancherEcoutes(doc);
   // Le carnet de visite : ses succès, son panneau dans l'en-tête et sa bulle.
   suivreVisite(doc, carnet, caisse);
   monterCarnet(doc, carnet);
@@ -70,7 +73,7 @@ export function brancherVisite(doc = document, { envoyer = signaler, chargerGuid
   // Les visites guidées : le gardien braque sa lampe d'œuvre en œuvre.
   const visiteGuidee = doc.getElementById('guide-visite') ? creerVisiteGuidee(doc, { lampe, reduit: mouvementReduit() }) : null;
 
-  return { lampe, lucioles, guideMonte, caisse, carnet, visiteGuidee, get reveilles() { return reveilles; } };
+  return { lampe, lucioles, guideMonte, caisse, carnet, visiteGuidee, ecoutes, get reveilles() { return reveilles; } };
 }
 
 if (globalThis.document?.body?.classList.contains('page-visite')) brancherVisite();
