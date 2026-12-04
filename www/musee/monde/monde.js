@@ -437,7 +437,9 @@ export function creerModuleMonde({
       const ev = st.evenements.maj(dt);
       const pos = ctx.joueur?.position ?? ctx.camera.position;
       const visibleBaie = ctx.zones?.visible?.('baie');
-      st.ciel.etat.terreVisible = visibleBaie ?? procheDeLaBaie(pos, st.baie, 40);
+      // aussi depuis la galerie : par les portes alignées, la Terre luit au bout de la perspective (elle ne coûte
+      // que les pixels vus par une ouverture)
+      st.ciel.etat.terreVisible = Boolean(visibleBaie) || procheDeLaBaie(pos, st.baie, 60);
       st.ciel.etat.guerison = rapprocher(st.ciel.etat.guerison, st.cible, dt, 0.02);
       st.ciel.maj(o, ctx.camera, ev, st.temps);
       st.flaque?.maj(o);
