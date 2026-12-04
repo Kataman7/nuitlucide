@@ -61,6 +61,7 @@ describe('page du labo', () => {
         { id: 'a', racine: 'Les ciseaux CRISPR', annee: 2012, source: 'https://www.exemple.test/a', sourceNom: 'Comité', verdict: 'confirmee', preuves: [{ texte: 'Doudna', trouvee: true }] },
         { id: 'b', racine: 'Le tour du monde', source: 'https://www.exemple.test/b', verdict: 'inconnu', preuves: [{ texte: 'Piccard', trouvee: false }] },
         { id: 'c', racine: 'Page barrée', source: 'https://www.exemple.test/c', verdict: 'non-lue', preuves: [] },
+        { id: 'd', racine: 'Page relue', source: 'https://www.exemple.test/d', verdict: 'non-lue', preuves: [], relecture: { le: '2026-12-04', verdict: 'partielle', preuves: [{ texte: '196', trouvee: false }], note: 'La page dit 195.' } },
       ],
     };
     const doc = await ouvrir((url) => (url === '/api/labo/sources' ? reponse(200, releve) : reponse(200, bilan())));
@@ -72,6 +73,9 @@ describe('page du labo', () => {
     expect(lignes[1]).toContain('À relire');
     expect(lignes[1]).toContain('exemple.test/b');
     expect(lignes[2]).toContain('Page refusée au robot');
+    expect(lignes[3]).toContain('196 ✗');
+    expect(lignes[3]).toContain('relue au navigateur le 4 décembre : en partie');
+    expect(lignes[3]).toContain('La page dit 195.');
     expect(doc.querySelector('[data-labo="racines"] a').getAttribute('href')).toBe('/visite#oeuvre-a');
   });
 

@@ -78,16 +78,27 @@ function comparaison(doc, c) {
 
 const VERDICTS = { confirmee: 'Confirmée', partielle: 'En partie', 'non-lue': 'Page refusée au robot : à lire à la main', 'a-revoir': 'À relire' };
 
+const jourDe = (date) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const verdictLisible = (v) => VERDICTS[v] ?? VERDICTS['a-revoir'];
+const preuvesLisibles = (preuves) => (preuves.length ? preuves.map((p) => `${p.texte} ${p.trouvee ? '✓' : '✗'}`).join(' · ') : '—');
+
+// Une page fermée au robot et relue au navigateur montre ce que la relecture a vu, et le dit.
+function celluleVerdict(doc, r) {
+  const vue = r.relecture;
+  if (!vue) return creer(doc, 'td', {}, verdictLisible(r.verdict));
+  return creer(doc, 'td', {}, `Fermée au robot, relue au navigateur le ${jourDe(vue.le)} : ${verdictLisible(vue.verdict).toLowerCase()}`, creer(doc, 'small', {}, vue.note));
+}
+
 function racines(doc, corps, liste) {
   corps.replaceChildren(
     ...liste.map((r) =>
       creer(
         doc,
         'tr',
-        { 'data-verdict': r.verdict },
+        { 'data-verdict': r.relecture?.verdict ?? r.verdict },
         creer(doc, 'th', { scope: 'row' }, creer(doc, 'a', { href: `/visite#oeuvre-${encodeURIComponent(r.id)}` }, r.racine), creer(doc, 'small', {}, String(r.annee ?? ''))),
-        creer(doc, 'td', {}, r.preuves.length ? r.preuves.map((p) => `${p.texte} ${p.trouvee ? '✓' : '✗'}`).join(' · ') : '—'),
-        creer(doc, 'td', {}, VERDICTS[r.verdict] ?? VERDICTS['a-revoir']),
+        creer(doc, 'td', {}, preuvesLisibles(r.relecture?.preuves ?? r.preuves)),
+        celluleVerdict(doc, r),
         creer(doc, 'td', {}, lienSource(doc, r.source, r.sourceNom ?? nomSource(r.source))),
       ),
     ),
