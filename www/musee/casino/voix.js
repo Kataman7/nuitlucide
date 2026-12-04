@@ -34,6 +34,9 @@ export const REPLIQUES = {
   abattage: 'Abattage.',
 };
 
+// Les répliques que le croupier dit encore (retours de Gaspard : il parle moins) ; les autres se taisent.
+export const ESSENTIELLES = new Set(['accueil', 'a-vous', 'blackjack', 'gagne', 'perd', 'egalite', 'joueur-saute', 'croupier-saute', 'double', 'jackpot', 'sans-jetons', 'flop', 'tournant', 'riviere', 'abattage']);
+
 const VOYELLES = /[aeiouyàâäéèêëîïôöùûüœæ]/i;
 
 // Enveloppe tirée du texte : une syllabe à peu près toutes les 70 ms, bouche ouverte sur les voyelles.
@@ -71,7 +74,7 @@ export async function chargerManifeste(url, recuperer = globalThis.fetch) {
 
 // La voix : une réplique à la fois (la nouvelle remplace l'ancienne), sous-titrée.
 // lecteur : le son partagé du musée ({ actif, jouer(url) }) ; à défaut, un contexte Web Audio.
-export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sousTitre = () => {}, recuperer = globalThis.fetch, son = true } = {}) {
+export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sousTitre = () => {}, recuperer = globalThis.fetch, son = true, essentielles = null } = {}) {
   let actuelle = null;
   let debut = 0;
   let source = null;
@@ -81,6 +84,11 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
   let audio = null;
   async function jouerSon(entree, n) {
     if (!actif || !entree?.url) return;
+    // la file de voix du musée : une seule voix à la fois, le croupier passe après le réveil d'une œuvre
+    if (lecteur?.dire) {
+      if (lecteur.actif !== false) lecteur.dire(entree.url, { priorite: 'croupier', texte: entree.texte });
+      return;
+    }
     if (lecteur?.jouer) {
       audio?.pause?.();
       audio = lecteur.actif === false ? null : lecteur.jouer(entree.url);
@@ -121,7 +129,7 @@ export function creerVoix({ manifeste = {}, contexte = null, lecteur = null, sou
     dire(id, t, texteLibre = null) {
       const entree = manifeste[id];
       const texte = texteLibre ?? entree?.texte ?? REPLIQUES[id];
-      if (!texte) return null;
+      if (!texte || (!texteLibre && essentielles && !essentielles.has(id))) return null;
       numero += 1;
       const env = !texteLibre && entree?.enveloppe?.length ? entree.enveloppe : enveloppeTexte(texte);
       actuelle = { id, texte, env, duree: Math.max(entree?.duree ?? 0, env.length / FREQUENCE) };
