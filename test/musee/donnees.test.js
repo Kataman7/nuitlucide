@@ -142,7 +142,7 @@ describe('la vérification d’une œuvre', () => {
   it('donne à chacune des 40 œuvres sa lecture facile', () => {
     for (const o of oeuvres) expect(phrasesDe(o.falc).length, o.id).toBeGreaterThanOrEqual(2);
     const page = renderVisitePourFalc();
-    expect(page.match(/<summary>Lecture facile<\/summary>/g)).toHaveLength(oeuvres.length);
+    expect(page.match(/<summary data-i18n="lectureFacile">Lecture facile<\/summary>/g)).toHaveLength(oeuvres.length);
   });
 
   it('tient la lecture facile en 2 à 4 phrases courtes', () => {

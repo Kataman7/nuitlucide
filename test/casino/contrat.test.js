@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { creerModuleCasino } from '../../www/musee/casino/casino.js';
 import { assiseMachine, boiteMonde, boitesSalle, disposition, placesPoker, placesTable, repereDeZone } from '../../www/musee/casino/disposition.js';
 import { creerVoix } from '../../www/musee/casino/voix.js';
-import { fauxCtx, MUSEE } from './aides.js';
+import { caisseMemoire, fauxCtx, MUSEE } from './aides.js';
 
 // la salle donnée par le moteur : au fond de la salle machine, porte à l'est
 const ZONE = { id: 'casino', x0: -37, x1: -17, z0: -58.5, z1: -44.5, hauteur: 6, porte: { x: -17, z: -51.5, axe: 'z', largeur: 2.6 } };
@@ -117,6 +117,25 @@ describe('le module dans le moteur', () => {
   });
 });
 
+describe('les portails du moteur', () => {
+  it('la salle va dans le groupe de la zone casino s’il existe, et en sort au démontage', async () => {
+    const zone = new THREE.Group();
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx = { ...fauxCtx(THREE, document), zones: { racine: (id) => (id === 'casino' ? zone : null) } };
+    const c = await module.monter(ctx);
+    expect(c.groupe.parent).toBe(zone);
+    expect(ctx.scene.children).toHaveLength(0);
+    module.demonter();
+    expect(zone.children).toHaveLength(0);
+    // zone pas encore construite : la scène
+    const autre = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx2 = { ...fauxCtx(THREE, document), zones: { racine: () => null } };
+    const d = await autre.monter(ctx2);
+    expect(d.groupe.parent).toBe(ctx2.scene);
+    autre.demonter();
+  });
+});
+
 describe('le geste qui fait asseoir', () => {
   it('la touche E qui assoit ne tire pas aussi le levier ; la suivante, si', async () => {
     const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
@@ -131,7 +150,7 @@ describe('le geste qui fait asseoir', () => {
     expect(c.machines.etat(0).phase).toBe('repos');
     await new Promise((r) => setTimeout(r, 5));
     // le bouton du menu a le focus : E tire quand même le levier
-    const bouton = ctx.ui.querySelector('.casino-action');
+    const bouton = ctx.ui.querySelector('.casino-action[data-action="tirer"]');
     expect(document.activeElement).toBe(bouton);
     bouton.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
     expect(c.machines.etat(0).phase).toBe('levier');
@@ -155,7 +174,107 @@ describe('se lever sans clavier', () => {
   });
 });
 
+describe('la manette contextuelle du téléphone', () => {
+  async function monterAvecManette() {
+    const envois = [];
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const ctx = { ...fauxCtx(THREE, document), jetons: caisseMemoire(40), manette: { contexte: (c) => envois.push(c) } };
+    const c = await module.monter(ctx);
+    return { c, ctx, envois, module };
+  }
+  const ids = (c) => c.actions.map((a) => a.id);
+  it('à la machine : Miser −, Miser +, Lancer, Se lever ; la mise change le libellé', async () => {
+    const { c, envois } = await monterAvecManette();
+    c.asseoirMachine(0);
+    expect(envois.at(-1)).toMatchObject({ mode: 'casino-machine', titre: 'Machine à souvenirs · 1 jeton' });
+    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer', 'lever']);
+    envois.at(-1).surAction('miser-plus', true);
+    envois.at(-1).surAction('miser-plus', false);
+    expect(c.machines.mise).toBe(2);
+    expect(envois.at(-1).actions[2].libelle).toBe('Lancer, 2 jetons');
+    const n = envois.length;
+    c.machines.menu();
+    expect(envois).toHaveLength(n);
+    envois.at(-1).surAction('miser-moins');
+    expect(c.machines.mise).toBe(1);
+    envois.at(-1).surAction('jouer');
+    expect(c.machines.etat(0).phase).toBe('levier');
+    expect(ids(envois.at(-1))).toEqual(['lever']);
+    envois.at(-1).surAction('lever');
+    expect(c.assis).toBeNull();
+    envois.at(-1).surAction('jouer');
+  });
+  it('au blackjack : régler la mise, jouer, puis Tirer, Rester, Doubler', async () => {
+    const { c, envois } = await monterAvecManette();
+    c.asseoirTable(1);
+    expect(envois.at(-1).mode).toBe('casino-blackjack');
+    expect(ids(envois.at(-1))).toEqual(['miser-moins', 'miser-plus', 'jouer', 'lever']);
+    envois.at(-1).surAction('miser-plus');
+    expect(envois.at(-1).titre).toBe('Blackjack · mise 2 jetons');
+    envois.at(-1).surAction('jouer');
+    c.maj(0.1);
+    expect(c.table.vue.places[1].mise).toBe(2);
+    if (c.table.vue.phase === 'jeu') {
+      expect(ids(envois.at(-1))).toEqual(['tirer', 'rester', 'doubler', 'lever']);
+      envois.at(-1).surAction('rester');
+    }
+    for (let k = 0; k < 60 && c.table.vue.phase !== 'reglement'; k += 1) c.maj(0.1);
+    expect(ids(envois.at(-1))).toEqual(['jouer', 'miser-moins', 'miser-plus', 'lever']);
+    expect(envois.at(-1).actions[0].libelle).toBe('Rejouer, 2 jetons');
+    envois.at(-1).surAction('miser-moins');
+    expect(c.table.miseChoisie).toBe(1);
+  });
+  it('au poker : Suivre (ou Parole), Relancer, Se coucher, Se lever', async () => {
+    const { c, envois } = await monterAvecManette();
+    c.asseoirPoker();
+    for (let k = 0; k < 80 && c.poker.vue?.tour !== 0 && c.poker.vue?.phase !== 'abattage'; k += 1) c.maj(0.25);
+    const dernier = envois.at(-1);
+    expect(dernier.mode).toBe('casino-poker');
+    if (c.poker.vue.tour === 0) {
+      expect(ids(dernier)).toContain('suivre');
+      expect(ids(dernier)).toContain('coucher');
+      dernier.surAction('suivre');
+      c.maj(0.1);
+    }
+    for (let k = 0; k < 400 && c.poker.vue?.phase !== 'abattage'; k += 1) {
+      if (c.poker.vue?.tour === 0) envois.at(-1).surAction('coucher');
+      c.maj(0.25);
+    }
+    expect(ids(envois.at(-1))).toEqual(['jouer', 'lever']);
+    envois.at(-1).surAction('jouer');
+    c.maj(0.1);
+    expect(c.poker.vue.main).toBe(2);
+    envois.at(-1).surAction('relancer');
+  });
+  it('sans manette au moteur, rien n’est envoyé ; debout, le mode est libre', async () => {
+    const { actionsManette } = await import('../../www/musee/casino/casino.js');
+    expect(actionsManette({ type: 'libre' })).toEqual({ mode: 'libre' });
+    expect(ids(actionsManette({ type: 'table', mise: 1, gestes: [] }))).toEqual(['lever']);
+    expect(ids(actionsManette({ type: 'poker', gestes: [], tapis: 0 }))).toEqual(['lever']);
+    expect(actionsManette({ type: 'poker', gestes: ['donner'], tapis: 0 }).actions[0].libelle).toBe('Reprendre des jetons');
+    const module = creerModuleCasino({ manifesteVoix: null, chargerMusee: async () => MUSEE, reseau: false, style: null });
+    const c = await module.monter(fauxCtx(THREE, document));
+    c.asseoirMachine(0);
+    expect(c.assis.type).toBe('machine');
+  });
+});
+
 describe('les voix par le lecteur', () => {
+  it('la file de voix du musée : le croupier passe par dire(), seulement pour les répliques utiles', () => {
+    const dits = [];
+    const lecteur = { actif: true, dire: (url, o) => dits.push([url, o.priorite]), jouer: () => { throw new Error('jamais'); } };
+    const titres = [];
+    const v = creerVoix({ manifeste: { gagne: { url: '/g.mp3', texte: 'Vous gagnez.' }, carte: { url: '/c.mp3' } }, lecteur, essentielles: new Set(['gagne']), sousTitre: (t) => titres.push(t) });
+    expect(v.dire('carte', 0)).toBeNull();
+    v.dire('gagne', 0);
+    expect(dits).toEqual([['/g.mp3', 'croupier']]);
+    expect(titres).toEqual(['Vous gagnez.']);
+    v.dire('conseil', 1, 'Je tirerais.');
+    expect(titres.at(-1)).toBe('Je tirerais.');
+    lecteur.actif = false;
+    v.dire('gagne', 2);
+    expect(dits).toHaveLength(1);
+  });
   it('le lecteur coupé ne joue rien ; couper la voix arrête le lecteur', () => {
     const pause = vi.fn();
     const joues = [];

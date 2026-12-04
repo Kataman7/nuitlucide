@@ -41,12 +41,14 @@ export function ligneEtat(vue) {
   return `Vous : ${p.total} · ${c}${r ? ` · ${r}${p.retour ? `, +${pluriel(p.retour, 'jeton')}` : ''}` : ''}`;
 }
 
-export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}) }) {
+export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, voix, sons, ui, creerSolo, creerReseau = null, quandPlace = () => {}, musee = { oeuvres: [] }, hasard = () => 0, demanderGuide = async () => ({}), debloquer = () => false }) {
   let source = null;
   let place = -1;
   let vue = null;
   let piles = [];
   let t = 0;
+  // la mise que le téléphone règle (Miser −, Miser +) avant de jouer
+  let miseChoisie = MISES[0];
   let enMouvement = false;
   let numero = 0;
   // les cartes partent du sabot ; à chacune, le croupier tend le bras
@@ -109,6 +111,7 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     if (!source || !vue) return;
     if (id.startsWith('miser-')) {
       const n = Number(id.slice(6));
+      miseChoisie = n;
       if (caisse.jetons < n) {
         voix.dire('sans-jetons', t);
         return;
@@ -155,7 +158,10 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     } else if (ev.type === 'credit') {
       gagnerDans(caisse, ev.n);
       sons?.jeton();
-      void offrirSouvenir(source.vue()?.places[place]?.resultat);
+      const resultat = source.vue()?.places[place]?.resultat;
+      // une main gagnée : un souvenir, et le succès « Trois contre deux » du carnet (une seule fois)
+      if (resultat === 'gagne' || resultat === 'blackjack') void debloquer('blackjack');
+      void offrirSouvenir(resultat);
     } else if (ev.type === 'refus') ui.message(ev.raison);
     else if (ev.type === 'place') {
       place = ev.place;
@@ -176,6 +182,19 @@ export function creerJeuTable({ salle, places, croupier, poseCroupier, caisse, v
     },
     get source() {
       return source;
+    },
+    get miseChoisie() {
+      return miseChoisie;
+    },
+    // Change la mise choisie d'un cran, de 1 à 10 jetons ; rend la nouvelle mise.
+    miser(sens) {
+      miseChoisie = Math.min(10, Math.max(1, miseChoisie + sens));
+      menu();
+      return miseChoisie;
+    },
+    // Joue la mise choisie (mise de la manche, ou « Rejouer »).
+    jouer() {
+      choisir(`miser-${miseChoisie}`);
     },
     asseoir(i) {
       place = i;

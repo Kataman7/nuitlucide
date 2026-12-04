@@ -31,10 +31,10 @@ afterEach(() => {
 describe('les visites guidées dans la page', () => {
   it('se lisent sans script : chaque étape dit la phrase du gardien puis mène à l’œuvre', () => {
     const html = renderVisitesGuidees(visites, musee);
-    expect(html).toContain('<h2 id="titre-visites">Suivre une visite guidée</h2>');
+    expect(html).toContain('<h2 id="titre-visites" data-i18n="visitesTitre">Suivre une visite guidée</h2>');
     expect(html).toContain('<span class="visite-guidee-titre">Soigner le monde</span> · 8 œuvres');
     expect(html).toContain(`href="#oeuvre-${soigner.etapes[0].oeuvre}"`);
-    expect(html).toContain('data-suivre="soigner-le-monde" hidden');
+    expect(html).toContain('data-suivre="soigner-le-monde" data-i18n="suivreVisite" hidden');
     expect(renderVisitesGuidees([], musee)).toBe('');
     expect(renderVisitesGuidees([{ id: 'x', titre: 'X', chapeau: 'C', etapes: [{ oeuvre: 'inconnue', transition: 'T' }] }], musee)).toContain('>inconnue</a>');
   });
@@ -108,6 +108,19 @@ describe('suivre une visite guidée', () => {
     expect(finie).not.toHaveBeenCalled();
     expect(guide.suivre('inconnue')).toBe(false);
     document.removeEventListener('visite-guidee-finie', finie);
+  });
+
+  it('parle anglais quand l’interface est en anglais, et suit la bascule', () => {
+    const { guide } = monter();
+    document.documentElement.lang = 'en';
+    guide.suivre('soigner-le-monde');
+    expect($('guide-visite-titre').textContent).toBe('Soigner le monde · 1 of 8');
+    expect($('guide-suivante').textContent).toBe('Next');
+    document.documentElement.lang = 'fr';
+    document.dispatchEvent(new CustomEvent('langue-changee', { detail: { lang: 'fr' } }));
+    expect($('guide-suivante').textContent).toBe('Suivante');
+    guide.terminer();
+    document.dispatchEvent(new CustomEvent('langue-changee', { detail: { lang: 'fr' } }));
   });
 
   it('marche sans lampe et avec les valeurs par défaut', async () => {

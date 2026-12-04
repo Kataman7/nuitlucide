@@ -10,6 +10,9 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { compterMots } from '../data/musee.js';
 import { lireSouvenirFutur } from '../data/souvenir-futur.js';
+import { sansBarreFinale } from '../render/adresse.js';
+import { pageMur, texteMur } from '../render/exposition.js';
+import { isTerminalClient, sendText } from '../render/negotiate.js';
 import { MODELE } from './assistant.js';
 import { creerLimite, creerStockage, dossierDonnees } from './stockage.js';
 
@@ -58,7 +61,8 @@ export function cartelDeSecours({ domaine, porteurs, reussite, annee }) {
 
 const CARTEL = z.object({ titre: z.string(), texte: z.string() });
 const MOTS = [30, 90];
-const INTERDIT = /https?:|www\.|[<>{}*#`|]/;
+// Ni adresse, ni mise en forme, ni caractère de commande : le texte se lit aussi au terminal.
+const INTERDIT = /https?:|www\.|[<>{}*#`|]|\p{Cc}/u;
 
 // Un texte écrit par le guide n'est affiché que s'il a la forme d'un cartel.
 export function cartelAcceptable(brut) {
@@ -166,7 +170,14 @@ export function creerExposition({
 
 const CHOIX_ATTENDUS = 'Choisis dans les listes : { "choix": { "domaine", "porteurs", "reussite", "annee" } }.';
 
-export function routesExposition(app, { exposition, visiteurDe, logger }) {
+export function routesExposition(app, { exposition, visiteurDe, logger, site = process.env.PUBLIC_URL ?? 'https://nuitlucide.fr' }) {
+  const adresse = sansBarreFinale(site);
+  // Le mur se lit aussi hors de la 3D : une page pour le navigateur, 80 colonnes pour le terminal.
+  app.get('/exposition', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (isTerminalClient(req)) return sendText(res, texteMur(exposition.choix(), exposition.liste(), adresse));
+    return res.set('Vary', 'Accept, User-Agent').type('html').send(pageMur(exposition.choix(), exposition.liste()));
+  });
   app.get('/api/souvenirs-futur/choix', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json(exposition.choix()));
   app.get('/api/souvenirs-futur', (_req, res) => res.set('Cache-Control', 'no-store').json(exposition.liste()));
   app.post('/api/souvenirs-futur', async (req, res) => {

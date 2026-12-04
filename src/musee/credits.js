@@ -10,7 +10,7 @@ export const IMAGES_DU_SITE = [
   { titre: 'Les lumières des villes, vues de la baie (Earth’s City Lights, DMSP 1994-1995)', credit: 'Données : Marc Imhoff (NASA GSFC) et Christopher Elvidge (NOAA NGDC) ; image : Craig Mayhew et Robert Simmon (NASA GSFC), domaine public', url: 'https://commons.wikimedia.org/wiki/File:Earth%27s_City_Lights_by_DMSP,_1994-1995_(large).jpg', remarque: 'Musée en 3D, baie d’observation ; réduite, en niveaux de gris' },
   { titre: 'La voix du croupier', credit: 'Voix générées, direction artistique de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
   { titre: 'Les sons du casino (levier, rouleaux, jackpot, cartes, jetons)', credit: 'Sons synthétisés par l’équipe de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
-  { titre: 'Les objets 3D du casino (croupier automate, machines à sous, tables, tabouret, jetons)', credit: 'Modélisés par script Blender, direction artistique de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
+  { titre: 'Les objets 3D du casino (croupier automate et automates du poker, machine à sous, tables de blackjack et de poker, tabouret)', credit: 'Modélisés par script Blender, direction artistique de Nuit Lucide', remarque: 'Salle de jeu des souvenirs, musée en 3D' },
 ];
 
 export const POLICES = [
@@ -57,6 +57,7 @@ export function renderCredits(musee) {
 <meta name="description" content="Les auteurs, licences et sources des images, des polices et des faits exposés dans Nuit Lucide.">
 <meta name="theme-color" content="#0b0f18">
 <link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-texte">
 <a class="skip" href="#contenu">Aller au contenu</a>
