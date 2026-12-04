@@ -171,6 +171,22 @@ describe('monterBorne', () => {
     touche('ArrowUp');
     expect(document.activeElement.textContent).toBe('Les océans');
     expect(touche('a').defaultPrevented).toBe(false);
+    // Tab boucle dans la boîte : du dernier bouton au premier, et l'inverse avec Maj
+    const tous = [...b.element.querySelectorAll('button')];
+    tous.at(-1).focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(tous[0]);
+    const maj = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(maj);
+    expect(document.activeElement).toBe(tous.at(-1));
+    // au milieu, Tab garde son comportement normal
+    tous[0].focus();
+    const milieu = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(milieu);
+    expect(milieu.defaultPrevented).toBe(false);
+    tous[0].focus();
     expect(b.action('suivant')).toBe(true);
     expect(document.activeElement.textContent).toBe('Les forêts');
     b.action('precedent');

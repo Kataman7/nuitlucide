@@ -200,6 +200,9 @@ export function monterBorne(calque, { titre = 'Ton souvenir du futur', intro = '
     if (ev.key === 'Escape') fermer();
     else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') liste[(i + 1) % liste.length]?.focus();
     else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') liste[(i - 1 + liste.length) % liste.length]?.focus();
+    // boîte modale : Tab boucle sur ses boutons, le focus ne repart pas dans la page derrière
+    else if (ev.key === 'Tab' && ev.shiftKey && i <= 0) liste.at(-1)?.focus();
+    else if (ev.key === 'Tab' && !ev.shiftKey && i === liste.length - 1) liste[0]?.focus();
     else return;
     ev.preventDefault();
     ev.stopPropagation();
