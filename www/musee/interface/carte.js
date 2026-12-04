@@ -3,6 +3,7 @@
 // un fondu rapide. Dessiné en canvas 2D à l'ouverture et à chaque changement, jamais quand le plan est fermé.
 import { GALERIE, HALL } from '../moteur/plan.js';
 import { compterParSalle, zoneIci } from './suivi.js';
+import { tr } from './textes.js';
 
 export const CLE_LUCIOLES = 'nl-lucioles';
 export const TOTAL_LUCIOLES = 20;
@@ -12,10 +13,10 @@ export const FONDU_MS = 170;
 const MARGE = 16;
 
 // le hall, la galerie, puis les salles du plan
-export function zonesDuPlan(plan) {
+export function zonesDuPlan(plan, lang = 'fr') {
   return [
-    { ...HALL, nom: 'Le hall' },
-    { ...GALERIE, nom: GALERIE.nom ?? 'La grande galerie' },
+    { ...HALL, nom: tr(lang, 'Le hall') },
+    { ...GALERIE, nom: tr(lang, GALERIE.nom ?? 'La grande galerie') },
     ...(plan?.places ?? []),
   ];
 }
@@ -174,13 +175,15 @@ export function monterCarte({
   calme = () => false,
   canvasJeu = doc?.querySelector?.('#scene'),
   minuterie = globalThis.setTimeout,
+  lang = 'fr',
 } = {}) {
   if (!conteneur || !suivi) return null;
+  const T = (phrase, v) => tr(lang, phrase, v);
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-plan-bouton';
-  bouton.textContent = 'Plan';
-  if (!tactile) bouton.title = 'Plan du musée (M)';
+  bouton.textContent = T('Plan');
+  if (!tactile) bouton.title = T('Plan du musée (M)');
   bouton.setAttribute('aria-haspopup', 'dialog');
   bouton.setAttribute('aria-keyshortcuts', 'M');
   conteneur.append(bouton);
@@ -188,16 +191,18 @@ export function monterCarte({
   const dialogue = doc.createElement('dialog');
   dialogue.className = 'nl-dialogue nl-carte';
   dialogue.setAttribute('aria-labelledby', 'nl-carte-titre');
-  dialogue.innerHTML = `<h2 id="nl-carte-titre" class="nl-titre">Plan du musée</h2>
+  dialogue.setAttribute('aria-modal', 'true');
+  if (lang === 'en') dialogue.lang = 'en';
+  dialogue.innerHTML = `<h2 id="nl-carte-titre" class="nl-titre">${T('Plan du musée')}</h2>
     <p class="nl-aide"></p>
     <div class="nl-carte-corps">
       <canvas class="nl-carte-toile" aria-hidden="true"></canvas>
-      <ul class="nl-carte-salles"></ul>
+      <ul class="nl-carte-salles" aria-label="${T('Salles du musée')}"></ul>
     </div>
-    <p class="nl-actions"><button type="button" class="bouton-second" data-fermer>Fermer</button></p>`;
+    <p class="nl-actions"><button type="button" class="bouton-second" data-fermer>${T('Fermer')}</button></p>`;
   dialogue.querySelector('.nl-aide').textContent = tactile
-    ? 'Touche une salle déjà visitée pour y retourner.'
-    : 'Clique une salle déjà visitée pour y retourner. M ou Échap pour fermer.';
+    ? T('Touche une salle déjà visitée pour y retourner.')
+    : T('Clique une salle déjà visitée pour y retourner. M ou Échap pour fermer.');
   doc.body.append(dialogue);
   const toile = dialogue.querySelector('canvas');
   const liste = dialogue.querySelector('.nl-carte-salles');
@@ -228,22 +233,23 @@ export function monterCarte({
       const vue = suivi.visitees.has(z.id);
       const ici = z.id === suivi.zone;
       const c = compte.get(z.id);
-      const detail = ici ? 'tu es ici' : vue ? (c?.total ? `${c.reveillees} / ${c.total} souvenirs` : 'visitée') : 'pas encore visitée';
+      const detail = ici ? T('tu es ici') : vue ? (c?.total ? T('{r} / {t} souvenirs', { r: c.reveillees, t: c.total }) : T('visitée')) : T('pas encore visitée');
       b.textContent = `${z.nom ?? z.id} · ${detail}`;
       b.disabled = ici || !vue || !aller;
+      if (ici) b.setAttribute('aria-current', 'location');
       li.append(b);
       liste.append(li);
     }
     const li = doc.createElement('li');
     li.className = 'nl-carte-lucioles';
-    li.textContent = `Lucioles retrouvées : ${lucioles} / ${TOTAL_LUCIOLES}`;
+    li.textContent = T('Lucioles retrouvées : {n} / {t}', { n: lucioles, t: TOTAL_LUCIOLES });
     liste.append(li);
   };
 
   const dessiner = () => {
     if (!ouvert()) return false;
     const plan = planDe();
-    zones = zonesDuPlan(plan);
+    zones = zonesDuPlan(plan, lang);
     const compte = compterParSalle(plan, suivi.reveillees);
     const trouvees = lireLucioles(stockage);
     const points = (plan?.lucioles ?? []).filter((l) => trouvees.has(String(l.annee))).map((l) => [l.position[0], l.position[2]]);

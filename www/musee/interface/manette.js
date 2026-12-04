@@ -2,6 +2,8 @@
 // relié. Il ouvre le panneau de la manette de l'entrée (QR, adresse, code), déplacé ici : une seule liaison pour toute
 // la visite. Téléphone relié, le bouton devient un petit voyant « Manette connectée ». Jamais sur un téléphone seul.
 
+import { tr } from './textes.js';
+
 export const TEXTES = {
   inviter: 'Transforme ton téléphone en manette',
   connecte: 'Manette connectée',
@@ -23,7 +25,9 @@ export function monterBoutonManette({
   Observateur = globalThis.MutationObserver,
   minuterie = globalThis.setTimeout,
   textes = TEXTES,
+  lang = 'fr',
 } = {}) {
+  const T = (phrase) => tr(lang, phrase);
   if (!panneau || !conteneur || tactile) return null;
   const bouton = doc.createElement('button');
   bouton.type = 'button';
@@ -40,10 +44,11 @@ export function monterBoutonManette({
     <p class="nl-aide"></p>
     <div class="nl-manette-place"></div>
     <button type="button" class="nl-fermer bouton-second"></button>`;
-  fenetre.querySelector('.nl-titre').textContent = textes.titre;
-  fenetre.querySelector('.nl-aide').textContent = textes.aide;
+  if (lang === 'en') fenetre.lang = 'en';
+  fenetre.querySelector('.nl-titre').textContent = T(textes.titre);
+  fenetre.querySelector('.nl-aide').textContent = T(textes.aide);
   const fermerBouton = fenetre.querySelector('.nl-fermer');
-  fermerBouton.textContent = textes.fermer;
+  fermerBouton.textContent = T(textes.fermer);
   conteneur.append(bouton, fenetre);
 
   let deplace = false;
@@ -80,7 +85,7 @@ export function monterBoutonManette({
     connecte = n > 0;
     if (etait === connecte) return;
     bouton.dataset.etat = connecte ? 'connecte' : 'libre';
-    bouton.textContent = connecte ? textes.connecte : textes.inviter;
+    bouton.textContent = T(connecte ? textes.connecte : textes.inviter);
     // relié pendant que le panneau est ouvert : il se referme seul, la main revient au jeu
     if (connecte && etait === false && ouvert()) minuterie(() => connecte && fermer(), DELAI_FERMETURE);
   };

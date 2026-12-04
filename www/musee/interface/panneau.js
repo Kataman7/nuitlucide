@@ -2,6 +2,8 @@
 // aussitôt dans le magasin de réglages ; le moteur applique, l'interface pose la lecture. Une vraie fenêtre modale
 // (<dialog>) : le focus y reste, Échap la ferme, les touches tapées dedans ne font pas marcher le visiteur.
 
+import { tr } from './textes.js';
+
 const pourcent = (v) => `${Math.round(v * 100)} %`;
 
 // les contrôles, dans l'ordre d'affichage ; « pour » limite un contrôle à l'ordinateur ou au tactile
@@ -67,30 +69,43 @@ export const GROUPES = [
 
 const idDe = (cle, suffixe = '') => `nl-r-${cle.replace(/\W/g, '-')}${suffixe}`;
 
-function poserControle(doc, c) {
+// chaque contrôle par sa clé, pour dire ce qui vient d'être enregistré
+const CONTROLES = new Map(GROUPES.flatMap((g) => g.controles.map((c) => [c.cle, c])));
+
+// la phrase lue après un changement : « Enregistré : Contraste élevé, activé. » ; rien pour un curseur, que le
+// lecteur d'écran annonce déjà par sa valeur
+export function annonceDe(cle, v, lang = 'fr') {
+  if (cle === null) return tr(lang, 'Réglages rétablis.');
+  const c = CONTROLES.get(cle);
+  if (!c || c.type === 'curseur') return null;
+  const valeur = c.type === 'case' ? (v ? 'activé' : 'désactivé') : (c.options.find(([o]) => o === v)?.[1] ?? String(v));
+  return tr(lang, 'Enregistré : {libelle}, {valeur}.', { libelle: tr(lang, c.libelle), valeur: tr(lang, valeur) });
+}
+
+function poserControle(doc, c, T = (x) => x) {
   const bloc = doc.createElement('div');
   bloc.className = `nl-controle nl-${c.type}`;
   if (c.type === 'curseur') {
     const id = idDe(c.cle);
     bloc.innerHTML = `<label for="${id}"></label><input id="${id}" type="range"><output for="${id}"></output>`;
-    bloc.querySelector('label').textContent = c.libelle;
+    bloc.querySelector('label').textContent = T(c.libelle);
     Object.assign(bloc.querySelector('input'), { min: String(c.min), max: String(c.max), step: String(c.pas) });
   } else if (c.type === 'case') {
     const id = idDe(c.cle);
     bloc.innerHTML = `<input id="${id}" type="checkbox"><label for="${id}"></label>`;
-    bloc.querySelector('label').textContent = c.libelle;
+    bloc.querySelector('label').textContent = T(c.libelle);
   } else {
     const f = doc.createElement('fieldset');
     f.className = 'nl-options';
     const l = doc.createElement('legend');
-    l.textContent = c.libelle;
+    l.textContent = T(c.libelle);
     f.append(l);
     c.options.forEach(([valeur, texte], k) => {
       const id = idDe(c.cle, `-${k}`);
       const o = doc.createElement('span');
       o.innerHTML = `<input id="${id}" type="radio" name="${idDe(c.cle)}"><label for="${id}"></label>`;
       o.querySelector('input').value = valeur;
-      o.querySelector('label').textContent = texte;
+      o.querySelector('label').textContent = T(texte);
       f.append(o);
     });
     bloc.append(f);
@@ -107,25 +122,29 @@ export function monterReglages({
   vue = false,
   canvas = doc?.querySelector?.('#scene'),
   occupe = () => false,
+  lang = 'fr',
 } = {}) {
   if (!reglages || !conteneur) return null;
+  const T = (phrase) => tr(lang, phrase);
   const bouton = doc.createElement('button');
   bouton.type = 'button';
   bouton.className = 'nl-reglages-bouton';
-  bouton.textContent = 'Réglages';
-  if (!tactile) bouton.title = 'Réglages (Échap)';
+  bouton.textContent = T('Réglages');
+  if (!tactile) bouton.title = T('Réglages (Échap)');
   bouton.setAttribute('aria-haspopup', 'dialog');
   conteneur.append(bouton);
 
   const dialogue = doc.createElement('dialog');
   dialogue.className = 'nl-dialogue nl-reglages';
   dialogue.setAttribute('aria-labelledby', 'nl-reglages-titre');
+  dialogue.setAttribute('aria-modal', 'true');
   dialogue.innerHTML = `<form method="dialog" class="nl-reglages-form">
-      <h2 id="nl-reglages-titre" class="nl-titre">Réglages</h2>
+      <h2 id="nl-reglages-titre" class="nl-titre">${T('Réglages')}</h2>
       <div class="nl-groupes"></div>
+      <p class="nl-annonce" role="status" aria-live="polite"></p>
       <p class="nl-actions">
-        <button type="button" class="bouton-second" data-retablir>Rétablir</button>
-        <button type="submit" class="bouton" value="reprendre">Reprendre la visite</button>
+        <button type="button" class="bouton-second" data-retablir>${T('Rétablir')}</button>
+        <button type="submit" class="bouton" value="reprendre">${T('Reprendre la visite')}</button>
       </p>
     </form>`;
   const groupes = dialogue.querySelector('.nl-groupes');
@@ -136,12 +155,14 @@ export function monterReglages({
     const f = doc.createElement('fieldset');
     f.className = 'nl-groupe';
     const l = doc.createElement('legend');
-    l.textContent = g.titre;
-    f.append(l, ...controles.map((c) => poserControle(doc, c)));
+    l.textContent = T(g.titre);
+    f.append(l, ...controles.map((c) => poserControle(doc, c, T)));
     groupes.append(f);
   }
+  if (lang === 'en') dialogue.lang = 'en';
   doc.body.append(dialogue);
   const champs = [...dialogue.querySelectorAll('input[data-cle]')];
+  const annonce = dialogue.querySelector('.nl-annonce');
 
   // les contrôles suivent le magasin (le curseur du téléphone peut changer la sensibilité pendant que c'est ouvert)
   const afficher = (v = reglages.valeurs) => {
@@ -149,6 +170,7 @@ export function monterReglages({
       const val = v[i.dataset.cle];
       if (i.type === 'range') {
         i.value = String(val);
+        i.setAttribute('aria-valuetext', pourcent(val));
         const sortie = i.parentElement.querySelector('output');
         if (sortie) sortie.textContent = pourcent(val);
       } else if (i.type === 'checkbox') i.checked = Boolean(val);
@@ -166,7 +188,11 @@ export function monterReglages({
     const i = e.target;
     if (i?.dataset?.cle && i.type !== 'range' && (i.type !== 'radio' || i.checked)) reglages.definir(i.dataset.cle, lireChamp(i));
   });
-  const desabonner = reglages.surChangement((v) => afficher(v));
+  const desabonner = reglages.surChangement((v, cle) => {
+    afficher(v);
+    const phrase = annonceDe(cle, v[cle], lang);
+    if (phrase && dialogue.open) annonce.textContent = phrase;
+  });
   dialogue.querySelector('[data-retablir]').addEventListener('click', () => reglages.retablir());
   dialogue.addEventListener('keydown', (e) => e.stopPropagation());
 
@@ -175,6 +201,7 @@ export function monterReglages({
     if (ouvert()) return false;
     if (doc.pointerLockElement) doc.exitPointerLock?.();
     afficher();
+    annonce.textContent = '';
     if (typeof dialogue.showModal === 'function') dialogue.showModal();
     else dialogue.setAttribute('open', '');
     return true;

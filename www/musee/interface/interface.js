@@ -10,6 +10,7 @@ import { monterPhoto } from './photo.js';
 import { creerProgression, lireVisite, monterReprise, vautReprise } from './progression.js';
 import { creerReglages } from './reglages.js';
 import { creerSuivi } from './suivi.js';
+import { langueVisiteur } from './textes.js';
 
 export const NOM = 'interface';
 export const URL_STYLE = '/musee/interface/interface.css';
@@ -69,6 +70,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
   let aller = null;
   let canvasJeu = null;
   let photo = null;
+  let lang = 'fr';
   const ecrireVisite = () => progression?.ecrire();
   const reprendreSouris = () => {
     if (doc.body?.classList?.contains('tactile')) return;
@@ -102,16 +104,19 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     monter(ctx = {}) {
       chargerStyle(doc);
       const local = stockage ?? fenetre?.localStorage;
+      // la langue du site (préférence de l'accueil) : les libellés de l'interface la suivent
+      lang = langueVisiteur(doc, local);
       // le magasin du moteur s'il le donne (il y applique le regard et le son), sinon le nôtre
       reglages = ctx.reglages ?? creerReglages({ stockage: local, fenetre });
       appliquerLecture(doc, reglages.valeurs);
       desabonner = reglages.surChangement((v) => appliquerLecture(doc, v));
       coin = doc.createElement('div');
       coin.className = 'nl-coin';
+      if (lang === 'en') coin.lang = 'en';
       const ligne = doc.createElement('div');
       ligne.className = 'nl-coin-ligne';
       (ctx.ui ?? doc.body).append(coin);
-      manette = monterBoutonManette({ doc, conteneur: coin });
+      manette = monterBoutonManette({ doc, conteneur: coin, lang });
       // plan et réglages sous le bouton du téléphone, au-dessus de sa fenêtre
       if (manette) manette.bouton.after(ligne);
       else coin.append(ligne);
@@ -128,14 +133,15 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
             }
           : null);
       const joueur = ctx.joueur ? () => ({ x: ctx.joueur.position.x, z: ctx.joueur.position.z, cap: ctx.joueur.cap }) : () => null;
-      carte = monterCarte({ doc, conteneur: ligne, suivi, planDe, joueur, aller, stockage: local, calme: () => reglages.valeurs.mouvementReduit });
+      carte = monterCarte({ doc, conteneur: ligne, suivi, planDe, joueur, aller, stockage: local, calme: () => reglages.valeurs.mouvementReduit, lang });
       // Échap est d'abord à ce qui est en cours : se lever, répondre au guide, fermer une fenêtre
       const occupe = () => Boolean(ctx.assise?.assis || manette?.ouvert || photo?.actif) || Boolean(doc.querySelector(OCCUPE));
-      panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe });
+      panneau = monterReglages({ doc, conteneur: ligne, reglages, vue: Boolean(ctx.vue), occupe, lang });
       // la photo : la scène du moteur rendue une fois de plus, et le nom de la salle sur le cartouche
-      const nomDe = (id) => zonesDuPlan(planDe()).find((z) => z.id === id)?.nom ?? null;
+      const nomDe = (id) => zonesDuPlan(planDe(), lang).find((z) => z.id === id)?.nom ?? null;
       photo = monterPhoto({
         doc,
+        lang,
         conteneur: ligne,
         rendu: () => (ctx.renderer && ctx.scene && ctx.camera ? { renderer: ctx.renderer, scene: ctx.scene, camera: ctx.camera } : null),
         salle: () => (suivi.zone ? nomDe(suivi.zone) : null),
@@ -143,6 +149,7 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
       const mode = doc.body?.classList?.contains('tactile') ? 'tactile' : manette?.connecte ? 'manette' : 'clavier';
       didacticiel = creerDidacticiel({
         doc,
+        lang,
         conteneur: ctx.ui ?? doc.body,
         stockage: local,
         mode,
@@ -186,8 +193,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     proposerReprise(ctx = {}) {
       const v = visiteGardee;
       visiteGardee = null;
-      const nomDe = (id) => zonesDuPlan(planDe()).find((z) => z.id === id)?.nom ?? id;
+      const nomDe = (id) => zonesDuPlan(planDe(), lang).find((z) => z.id === id)?.nom ?? id;
       return monterReprise({
+        lang,
         doc,
         visite: v,
         nomDe,
@@ -232,6 +240,9 @@ export function creerInterface({ doc = globalThis.document, fenetre = globalThis
     },
     get photo() {
       return photo;
+    },
+    get lang() {
+      return lang;
     },
     demonter() {
       desabonner();

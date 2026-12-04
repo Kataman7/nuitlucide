@@ -2,6 +2,8 @@
 // est fait, ou d'elle-même au bout de quelques secondes ; H (ou « Passer ») les passe toutes. Les textes suivent ce que
 // le visiteur a en main : le clavier, le téléphone-manette ou l'écran tactile.
 
+import { tr } from './textes.js';
+
 export const CLE = 'nl-didacticiel';
 // vitesse au-delà de laquelle on court (m/s ; la marche est à 2,6, la course à 5,2)
 export const VITESSE_COURSE = 4.2;
@@ -65,6 +67,7 @@ export function creerDidacticiel({
   carteOuverte = () => false,
   enPause = () => false,
   etapes = ETAPES,
+  lang = 'fr',
 } = {}) {
   if (!conteneur || dejaVu(stockage)) return null;
   const el = doc.createElement('div');
@@ -72,7 +75,8 @@ export function creerDidacticiel({
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.hidden = true;
-  el.innerHTML = '<span class="nl-touche"></span><span class="nl-consigne"></span><span class="nl-etape"></span><button type="button" class="nl-passer">Passer</button>';
+  if (lang === 'en') el.lang = 'en';
+  el.innerHTML = `<span class="nl-touche"></span><span class="nl-consigne"></span><span class="nl-etape"></span><button type="button" class="nl-passer">${tr(lang, 'Passer')}</button>`;
   conteneur.append(el);
   const touche = el.querySelector('.nl-touche');
   const consigne = el.querySelector('.nl-consigne');
@@ -94,11 +98,11 @@ export function creerDidacticiel({
     const e = etapes[rang];
     if (!e) return;
     const [t, texte] = e.textes[modeCourant] ?? e.textes.clavier;
-    touche.textContent = t ?? '';
+    touche.textContent = t ? tr(lang, t) : '';
     touche.hidden = !t;
-    consigne.textContent = texte;
+    consigne.textContent = tr(lang, texte);
     numero.textContent = `${rang + 1}/${etapes.length}`;
-    passerBouton.textContent = modeCourant === 'clavier' ? 'Passer (H)' : 'Passer';
+    passerBouton.textContent = tr(lang, modeCourant === 'clavier' ? 'Passer (H)' : 'Passer');
   };
   const terminer = () => {
     if (fini) return false;
