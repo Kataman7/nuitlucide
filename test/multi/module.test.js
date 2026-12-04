@@ -97,6 +97,7 @@ describe('le musée partagé comme module du moteur', () => {
           reseau: ({ surMessage }) => ((lien.surMessage = surMessage), { envoyer: () => true, fermer: () => {}, suspendre: () => {}, reprendre: () => {} }),
           horloge: () => 1000,
           ajouterJeton: () => {},
+          debloquerSucces: () => {},
         }),
       doc: document,
       horloge: () => maintenant,
