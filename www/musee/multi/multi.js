@@ -63,6 +63,7 @@ export function brancherMulti(
     reseau = ouvrirReseau,
     horloge = () => globalThis.performance.now(),
     ajouterJeton = ajouterJetonCaisse,
+    debloquerSucces = debloquerSuccesCarnet,
     minuterie = globalThis.setTimeout?.bind(globalThis),
     annuler = globalThis.clearTimeout?.bind(globalThis),
   } = {},
@@ -129,7 +130,10 @@ export function brancherMulti(
     reveil?.maj(m.o, 1, 1);
     const nouveau = !moi.communs.has(m.o);
     moi.communs.add(m.o);
-    if (nouveau) void ajouterJeton(1);
+    if (nouveau) {
+      void ajouterJeton(1);
+      void debloquerSucces(SUCCES_COMMUN);
+    }
     calque.annoncer(`Réveil commun avec ${avec.join(' et ')} : « ${titre} »${nouveau ? ' · +1 jeton' : ''}`);
     doc.dispatchEvent(new CustomEvent('reveil-commun', { detail: { id: m.o, avec }, bubbles: true }));
   }
@@ -305,6 +309,16 @@ export function brancherMulti(
       torchesAutres?.definir([]);
     },
   };
+}
+
+// Le succès « À deux lampes » du carnet de visite : le carnet ne le compte qu'une fois.
+export const SUCCES_COMMUN = 'reveil-commun';
+const URL_SUCCES = '/succes.js';
+export function debloquerSuccesCarnet(id, importer = () => import(/* @vite-ignore */ URL_SUCCES)) {
+  return Promise.resolve()
+    .then(importer)
+    .then((m) => m.succes.debloquer(id))
+    .catch(() => null);
 }
 
 // Bonus du réveil commun : un jeton de plus dans la caisse de la machine à souvenirs.
