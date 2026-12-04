@@ -58,6 +58,10 @@ export function creerTableReseau({ table = 1, url = urlTable(table), WS = global
     const avant = vue;
     vue = traduire(m, moi);
     const p0 = avant?.places[moi];
+    // pendant la fin de manche, le serveur renvoie son état (le compte à rebours) : le résultat déjà reçu reste affiché
+    if (p0?.resultat && vue.phase === 'reglement' && avant.phase === 'reglement' && vue.places[moi]) {
+      vue.places[moi] = { ...vue.places[moi], resultat: p0.resultat, retour: p0.retour };
+    }
     const p1 = vue.places[moi];
     if (!p1) return;
     // la mise acceptée sort de la caisse ; la moitié d'un doublé aussi
@@ -74,12 +78,14 @@ export function creerTableReseau({ table = 1, url = urlTable(table), WS = global
   }
 
   function surResultat(m) {
-    const p = vue?.places[moi];
+    const avant = vue?.places[moi];
     const g = m.gains?.[String(moi + 1)];
-    if (!p || g === undefined) return;
-    p.resultat = g > 0 ? 'gagne' : g === 0 ? 'egalite' : 'perd';
-    p.retour = g >= 0 ? p.mise + g : 0;
-    if (g >= 0) pousser({ type: 'credit', n: p.mise + g });
+    if (!avant || g === undefined) return;
+    // une nouvelle vue (et non la même modifiée) : la table voit le changement et réécrit sa ligne d'état,
+    // même quand le résultat arrive après l'état de fin de manche
+    const p = { ...avant, resultat: g > 0 ? 'gagne' : g === 0 ? 'egalite' : 'perd', retour: g >= 0 ? avant.mise + g : 0 };
+    vue = { ...vue, places: vue.places.map((q, i) => (i === moi ? p : q)) };
+    if (g >= 0) pousser({ type: 'credit', n: p.retour });
     pousser({ type: 'annonce', voix: { gagne: 'gagne', egalite: 'egalite', perd: 'perd' }[p.resultat] });
   }
 
